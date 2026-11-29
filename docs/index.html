@@ -237,6 +237,8 @@ button{cursor:pointer}
 .en-form select,.en-form input{flex:1 1 160px;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font:inherit}
 .en-form .primary{flex:none}
 .rated-tag{display:inline-block;font:800 10px/1 var(--f-body);letter-spacing:.04em;color:#fff;background:var(--cue);border-radius:4px;padding:3px 5px 2px;margin-right:6px;vertical-align:1px}
+.hist-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.hist-acts .rated-btn{grid-column:auto}
+.hist-del{font:700 12px/1 var(--f-body);padding:7px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:transparent;color:var(--red);cursor:pointer}.hist-del[data-armed]{background:var(--red);color:#fff;border-color:var(--red)}
 .rated-btn{grid-column:1/-1;justify-self:start;font:700 12px/1 var(--f-body);padding:7px 10px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);cursor:pointer}
 .rated-btn.on{border-style:solid;border-color:var(--cue);color:var(--cue);background:color-mix(in srgb,var(--cue) 8%,transparent)}
 .hist-item .approve{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -1887,7 +1889,12 @@ function renderHistory(){
     if(isOwner&&m.id){
       const rb=document.createElement("button");rb.type="button";rb.className="rated-btn"+(rated?" on":"");
       rb.setAttribute("aria-pressed",rated);rb.textContent=rated?"レートに反映中（タップで外す）":"レートに反映する";
-      rb.onclick=()=>setRated(m,!rated);row.appendChild(rb);
+      rb.onclick=()=>setRated(m,!rated);const acts=document.createElement("div");acts.className="hist-acts";acts.appendChild(rb);row.appendChild(acts);
+      const db2=document.createElement("button");db2.type="button";db2.className="hist-del";db2.textContent="この試合を消す";
+      db2.setAttribute("aria-label",`${m.names[0]} 対 ${m.names[1]} の試合を履歴から消す`);
+      db2.onclick=()=>{if(!db2.dataset.armed){db2.dataset.armed="1";db2.textContent="もう一度押すと完全に消えます";setTimeout(()=>{if(db2.isConnected){delete db2.dataset.armed;db2.textContent="この試合を消す"}},3500);return}
+        deleteMatch(m)};
+      acts.appendChild(db2);
     }
     if(pend){
       const ap=document.createElement("div");ap.className="approve";
@@ -1905,6 +1912,13 @@ function renderHistory(){
     el.appendChild(row);
   });
   renderPlayers(ok);lastHist=ok;renderRanking();
+}
+/* admin: remove one match from the shared history (and from the rating lists) */
+function deleteMatch(m){
+  const label=`${m.names[0]} 対 ${m.names[1]}`;
+  if(ratedCfg.on.includes(m.id)||ratedCfg.off.includes(m.id)){ratedCfg={...ratedCfg,on:ratedCfg.on.filter(x=>x!==m.id),off:ratedCfg.off.filter(x=>x!==m.id)};saveRated()}
+  if(shared&&db){db.collection("matches").doc(m.id).delete().then(()=>toast(`${label} の試合を消しました`)).catch(()=>toast("消せませんでした"));return}
+  store.set("cb_hist",store.get("cb_hist",[]).filter(x=>x.id!==m.id));renderHistory();toast(`${label} の試合を消しました`);
 }
 /* who won a recorded match: the saved winner; otherwise whoever reached their own target (handicaps differ),
    then whoever got closer to it. Only an exact tie in an old record is a draw (-1). */
