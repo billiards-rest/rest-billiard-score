@@ -752,7 +752,7 @@ let tgSide=0;function openTgt(i){tgSide=i;$('tgTitle').textContent=`${G.p[i].nam
 const ballOf=i=>G&&G.ballSwap?1-i:i;
 const canOrder=()=>G&&!G.over&&G.turn===0&&G.p[0].inn===1&&G.p[1].inn===0&&G.run===0&&G.p[0].score===0;
 function swapOrder(){if(!canOrder()){toast('先攻・後攻の交代は、1イニング目の最初の1打の前だけできます');return}
-  snap();G.p.reverse();G.p[0].inn=1;G.p[1].inn=0;save();renderGame();resetClock();toast(`先攻は ${G.p[0].name}`);say('Change break')}
+  snap();G.p.reverse();G.p[0].inn=1;G.p[1].inn=0;save();renderGame();resetClock();toast(`先攻は ${G.p[0].name}`);say('Players switched')}
 function swapBall(){if(!G||G.over)return;snap();G.ballSwap=!G.ballSwap;save();renderGame();
   toast(`${G.p[0].name}：${ballOf(0)?'黄玉':'白玉'}　${G.p[1].name}：${ballOf(1)?'黄玉':'白玉'}`)}
 let clkLast=-1,shotStart=Date.now(),clkPaused=false,pausedLeft=0,clkTold=false,clkN=-1;
