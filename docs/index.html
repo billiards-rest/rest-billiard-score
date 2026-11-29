@@ -237,6 +237,8 @@ button{cursor:pointer}
 .en-form select,.en-form input{flex:1 1 160px;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font:inherit}
 .en-form .primary{flex:none}
 .rated-tag{display:inline-block;font:800 10px/1 var(--f-body);letter-spacing:.04em;color:#fff;background:var(--cue);border-radius:4px;padding:3px 5px 2px;margin-right:6px;vertical-align:1px}
+.tarc{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column}.tarc li{padding:10px 0;border-top:1px solid var(--line)}.tarc li:first-child{border-top:0}
+.tarc-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.tarc-h b{font-size:14px}.tarc-h span{font-size:12px;color:var(--muted)}.tarc-h .linkish{margin-left:auto}.tarc-p{font-size:13px;margin-top:4px;line-height:1.6}
 .hist-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}.hist-acts .rated-btn{grid-column:auto}
 .hist-del{font:700 12px/1 var(--f-body);padding:7px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:transparent;color:var(--red);cursor:pointer}.hist-del[data-armed]{background:var(--red);color:#fff;border-color:var(--red)}
 .rated-btn{grid-column:1/-1;justify-self:start;font:700 12px/1 var(--f-body);padding:7px 10px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--muted);cursor:pointer}
@@ -1114,6 +1116,10 @@ img,svg{-webkit-user-drag:none;user-drag:none}
     <p class="hint" id="histNote">履歴はこの端末のブラウザに保存されます。</p>
     <button class="ghost" id="pushLocal" type="button" hidden></button>
   </section>
+  <section class="sheet" id="tourArcSheet" aria-labelledby="h-tarc" hidden>
+    <h2 id="h-tarc">ハウストーナメントの記録</h2>
+    <ul class="tarc" id="tourArc"></ul>
+  </section>
   <section class="sheet" id="bowlHistSheet" aria-labelledby="h-bh" hidden>
     <h2 id="h-bh">ボーラード履歴</h2>
     <div class="hist" id="bowlHist"></div>
@@ -1861,7 +1867,7 @@ $("startBtn").onclick=()=>{
 $("resumeBtn").onclick=()=>{undoStack=[];openPlay()};
 
 function renderHistory(){
-  renderBowlLists();
+  renderBowlLists();try{renderTourArc()}catch(e){}
   const real=(shared||store.get("cb_hist",[])).filter(m=>GAMES[m.game]).sort((a,b)=>b.end-a.end);
   const local=store.get("cb_hist",[]);
   $("pushLocal").hidden=!(shared&&local.length&&canWrite!==false);
@@ -3017,7 +3023,61 @@ function clearTourResult(mid){
   if(tourResCol){tourResCol.doc(key).delete().catch(()=>toast("取り消せませんでした"));return}
   delete tourRes[key];store.set("cb_tourRes",tourRes);renderTour();
 }
+/* ---------- finished tournaments: hide the old entry card, keep a short record (config/tourArchive) ---------- */
+var tourArc=store.get("cb_tourarc",[]),tourArcDb=null,tourArcLoaded=false,entryOverShown=null;
+function tourPlaces(T){
+  const B=buildBracket(T),st=resolveBracket(T,B,tourResults()),fin=B.M[B.M.length-1],f=st[fin.id];
+  if(!f||!f.done||typeof f.winner!=="string")return null;
+  const out={};B.M.forEach(m=>{const x=st[m.id];if(!x.done||x.auto||typeof x.loser!=="string")return;
+    const elim=m.side==="S"||m.side==="L"||(!B.de&&m.side==="W");if(!elim)return;
+    out[x.loser]=(m.side==="S"||(!B.de&&m.side==="W")?1000:0)+m.round});
+  delete out[f.loser];
+  const keys=[...new Set(Object.values(out))].sort((a,b)=>b-a);
+  const third=keys.length?Object.keys(out).filter(n=>out[n]===keys[0]).sort((a,b)=>a.localeCompare(b,"ja")):[];
+  return {champ:f.winner,runner:typeof f.loser==="string"?f.loser:"",third};
+}
+function tourFinished(){try{return !!(tour&&tourPlaces(tour))}catch(e){return false}}
+function entryDatePassed(c){
+  const m=((c&&c.when)||"").match(/(\d{1,2})月(\d{1,2})日/);if(!m)return false;
+  const now=new Date(),d=new Date(now.getFullYear(),+m[1]-1,+m[2]);
+  if(d-now>200*864e5)d.setFullYear(d.getFullYear()-1);
+  return ymd(d)<ymd(now);
+}
+/* the entry card goes away once its tournament is over (closed and finished, or closed and the day has passed) */
+function entryOver(){
+  if(!entryCfg||!entryCfg.name||entryCfg.open)return false;
+  const sameTour=tour&&(tour.entryId?tour.entryId===entryCfg.id:tour.name===entryCfg.name);
+  return (sameTour&&tourFinished())||entryDatePassed(entryCfg);
+}
+function tourArcRec(){
+  if(!tour)return null;let P;try{P=tourPlaces(tour)}catch(e){return null}if(!P)return null;
+  let what="";try{const gf=tourGameFmt(),GL={"9":"9ボール","8":"8ボール","10":"10ボール"};what=[gf.game&&(GL[gf.game]||(GAMES[gf.game]&&GAMES[gf.game].label)),gf.fmt&&FMT_LABEL[gf.fmt]].filter(Boolean).join("・")}catch(e){}
+  return {id:tour.id,name:tour.name||"トーナメント",at:tour.created||Date.now(),what,n:(tour.players||[]).length,team:tour.kind==="team",...P};
+}
+function archiveTour(){
+  if(!isOwner||!tour||(tourArcDb&&!tourArcLoaded)||tourArc.some(a=>a.id===tour.id))return;
+  const rec=tourArcRec();if(!rec)return;
+  tourArc=[rec,...tourArc].sort((a,b)=>b.at-a.at).slice(0,60);store.set("cb_tourarc",tourArc);
+  if(tourArcDb)tourArcDb.set({list:tourArc}).catch(()=>{});renderTourArc();
+}
+function renderTourArc(){
+  const ul=$("tourArc");if(!ul)return;ul.innerHTML="";
+  let list=tourArc;if(tour&&!list.some(a=>a.id===tour.id)){const r=tourArcRec();if(r)list=[r,...list]}
+  $("tourArcSheet").hidden=!list.length;
+  list.forEach(a=>{const d=new Date(a.at),li=document.createElement("li");
+    li.innerHTML=`<div class="tarc-h"><b></b><span></span></div><div class="tarc-p"></div>`;
+    li.querySelector("b").textContent=a.name;
+    li.querySelector("span").textContent=[`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,a.what,a.n?`${a.n}${a.team?"チーム":"人"}`:""].filter(Boolean).join(" ・ ");
+    li.querySelector(".tarc-p").textContent=[`🏆 ${a.champ}`,a.runner&&`🥈 ${a.runner}`,a.third&&a.third.length&&`🥉 ${a.third.join("・")}`].filter(Boolean).join("　");
+    if(isOwner&&tourArc.some(r=>r.id===a.id)){const x=document.createElement("button");x.type="button";x.className="linkish";x.textContent="記録を消す";
+      x.onclick=()=>{if(!x.dataset.armed){x.dataset.armed="1";x.textContent="もう一度押すと消えます";return}
+        tourArc=tourArc.filter(r=>r.id!==a.id);store.set("cb_tourarc",tourArc);if(tourArcDb)tourArcDb.set({list:tourArc}).catch(()=>{});renderTourArc()};
+      li.querySelector(".tarc-h").appendChild(x)}
+    ul.appendChild(li)});
+}
 function renderTour(){
+  try{archiveTour()}catch(e){}
+  try{const o=entryOver();if(o!==entryOverShown){entryOverShown=o;renderEntry()}}catch(e){}
   const head=$("tourHead"),body=$("tourBody"),me=$("tourMe");
   body.innerHTML="";me.hidden=true;
   const admin=!$("openSettings").hidden;
@@ -3268,7 +3328,7 @@ function renderEntry(){
   const L=entryList(),members=entryMembers();
   ["entryCard","entryCard2"].forEach(cid=>{
     const el=$(cid);if(!el)return;el.innerHTML="";
-    if(!entryCfg||!entryCfg.name){el.hidden=true;return}
+    if(!entryCfg||!entryCfg.name||entryOver()){el.hidden=true;return}
     el.hidden=false;
     const full=!!entryCfg.cap&&L.length>=entryCfg.cap,open=!!entryCfg.open&&!full;
     const top=document.createElement("div");top.className="en-top";
@@ -4683,6 +4743,8 @@ $("pwSetForm").onsubmit=async ev=>{ev.preventDefault();const A=window.restAdmin;
   entryCol.onSnapshot(sn=>{entries=sn.docs.map(d=>d.data());renderEntry()},()=>{});
   unlockDb=db.doc("config/nameUnlock");
   unlockDb.onSnapshot(sn=>{const d=sn.exists?sn.data()||{}:{};nameUnlock={names:d.names&&typeof d.names==="object"?d.names:{}};store.set("cb_unlock",nameUnlock);renderMe();renderUnlock()},()=>{});
+  tourArcDb=db.doc("config/tourArchive");
+  tourArcDb.onSnapshot(sn=>{const d=sn.exists?sn.data()||{}:{};tourArc=Array.isArray(d.list)?d.list:[];tourArcLoaded=true;store.set("cb_tourarc",tourArc);renderTourArc();try{archiveTour()}catch(e){}},()=>{});
   awardsDb=db.doc("config/awards");
   awardsDb.onSnapshot(sn=>{const d=sn.exists?sn.data()||{}:{};awardsCfg={list:Array.isArray(d.list)?d.list:[]};store.set("cb_awards",awardsCfg);renderMe();renderAwardAdmin()},()=>{});
   ratedDb=db.doc("config/rated");
