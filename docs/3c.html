@@ -1285,8 +1285,8 @@ function lgTable(L,g,res){const pl=L.groups[g].players,pairs=lgPairs(L,g);
     R.cells[op]=s;R[s.out]++;R.TP+=s.score;R.TI+=s.inn;R.HR=Math.max(R.HR,s.hr);
     if(s.out==='W'&&s.reached){if(!R.BG||s.inn<R.BG)R.BG=s.inn;if(s.inn===1)R.cut++}}}
   for(const R of rows){R.G=R.W+R.D+R.L;R.WP=R.W*2+R.D;R.GA=R.TI?Math.floor(R.TP/R.TI*1000)/1000:0;R.GAH=R.TI?Math.floor(R.TP/R.TI/R.hc*10000)/10000:0;R.hrr=R.HR/R.hc}
-  const ord=rows.filter(R=>R.G).sort((a,b)=>b.WP-a.WP||b.GAH-a.GAH||b.cut-a.cut);
-  ord.forEach((R,k)=>{R.rank=k&&ord[k-1].WP===R.WP&&ord[k-1].GAH===R.GAH&&ord[k-1].cut===R.cut?ord[k-1].rank:k+1});
+  const ord=rows.filter(R=>R.G).sort((a,b)=>b.WP-a.WP||b.GAH-a.GAH);
+  ord.forEach((R,k)=>{R.rank=k&&ord[k-1].WP===R.WP&&ord[k-1].GAH===R.GAH?ord[k-1].rank:k+1});
   const top=f=>Math.max(0,...rows.map(f));const hrTop=top(R=>R.hrr),gaTop=top(R=>R.GAH),bgTop=Math.min(...rows.filter(R=>R.BG).map(R=>R.BG));
   for(const R of rows){R.topHR=R.HR&&R.hrr===hrTop;R.topGA=R.GAH&&R.GAH===gaTop;R.topBG=R.BG&&R.BG===bgTop}
   const tp=rows.reduce((s,R)=>s+R.TP,0),ti=rows.reduce((s,R)=>s+R.TI,0);
@@ -1339,9 +1339,9 @@ function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'?'W':s.out==='D'?'D'
   return`<b class="lc-${s.out}">${big}</b><span class="lc-hr" title="HR">${s.hr||0}</span><span class="lc-in" title="イニング">${s.inn}</span>`}
 function lgGroupHTML(L,g,res){const T=lgTable(L,g,res),pl=L.groups[g].players,n=pl.length;
   const st2=(a,b,ca='',cb='')=>`<div class="st2"><span class="${ca}">${a}</span><span class="${cb}">${b}</span></div>`;
-  const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th>持点</th>${pl.map((p,j)=>`<th class="lg-op"><small>${j+1}</small><span>${esc(p.name)}</span></th>`).join('')}<th class="sum">${st2('<i>W</i><i>L</i>','D')}</th><th class="sum hl">WP</th><th class="sum">撞切</th><th class="sum">${st2('H.R','B.G')}</th><th class="sum">${st2('T.P','T.I')}</th><th class="sum hl">${st2('G.A.','G.A./H.C.')}</th><th class="sum hl">R</th></tr></thead><tbody>
+  const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th>持点</th>${pl.map((p,j)=>`<th class="lg-op"><small>${j+1}</small><span>${esc(p.name)}</span></th>`).join('')}<th class="sum">${st2('<i>W</i><i>L</i>','D')}</th><th class="sum hl">WP</th><th class="sum">${st2('H.R','B.G')}</th><th class="sum">${st2('T.P','T.I')}</th><th class="sum hl">${st2('G.A.','G.A./H.C.')}</th><th class="sum hl">R</th></tr></thead><tbody>
   ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num">${R.hc}</td>${pl.map((p,j)=>i===j?'<td class="lg-x"></td>':!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?'<td class="lc lg-skip" title="対戦なし">★</td>':`<td class="lc">${cellHTML(R.cells[j],R.hc)}</td>`).join('')}
-  <td class="num sum">${R.G?st2(`<i>${R.W}</i><i class="lsl">${R.L}</i>`,R.D):''}</td><td class="num hl wp"><b>${R.G?R.WP:''}</b></td><td class="num">${R.cut||''}</td><td class="num sum">${R.G?st2(R.HR||'0',R.BG||'—',R.topHR?'lgtop':'',R.topBG?'lgtop':''):''}</td><td class="num sum">${R.G?st2(R.TP,R.TI):''}</td><td class="num sum hl">${R.TI?st2(R.GA.toFixed(3),'['+R.GAH.toFixed(4)+']',R.topGA?'lgtop':'','gah'):''}</td><td class="num hl rk ${R.rank&&R.rank<=(L.prize||3)?'pz':''}">${R.rank||''}</td></tr>`).join('')}
+  <td class="num sum">${R.G?st2(`<i>${R.W}</i><i class="lsl">${R.L}</i>`,R.D):''}</td><td class="num hl wp"><b>${R.G?R.WP:''}</b></td><td class="num sum">${R.G?st2(R.HR||'0',R.BG||'—',R.topHR?'lgtop':'',R.topBG?'lgtop':''):''}</td><td class="num sum">${R.G?st2(R.TP,R.TI):''}</td><td class="num sum hl">${R.TI?st2(R.GA.toFixed(3),'['+R.GAH.toFixed(4)+']',R.topGA?'lgtop':'','gah'):''}</td><td class="num hl rk ${R.rank&&R.rank<=(L.prize||3)?'pz':''}">${R.rank||''}</td></tr>`).join('')}
   </tbody></table></div><p class="lg-foot">Total Average = ${T.total}　・　${T.done} / ${T.pairs.length} 試合終了　・　順位は WP（勝ち×2＋引き分け）→ G.A./H.C. の順。<b class="top-k">赤字</b>は組の最高（HR は持ち点に対する割合、BG は最少イニングの勝ち）。</p>`;
   const byR={};for(const q of T.pairs)(byR[q.r]=byR[q.r]||[]).push(q);
   const list=Object.keys(byR).map(r=>`<div class="lg-setsu"><h3>第${r}節</h3>${byR[r].map(q=>lgMatchRow(L,q,pl[q.a],pl[q.b],res[q.m],lgLabel(L,q))).join('')}</div>`).join('');
