@@ -639,7 +639,7 @@ function startCloud(){if(!fsdb)return;
     const arr=q.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(Boolean);
     if(!store.get('migrated',false)){store.set('migrated',true);const have=new Set(arr.map(x=>x.id));for(const x of store.get('hist',[])){if(!x.id)x.id=gid();if(!have.has(x.id)){arr.push(x);cloudPutGame(x)}}}
     arr.sort((a,b)=>b.date-a.date);store.set('hist',arr);refreshViews()},e=>{cloudOK=false;renderCloud()});
-  fsdb.collection('tcLeagues').onSnapshot(q=>{const arr=q.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(Boolean);
+  fsdb.collection('tcLeagues').onSnapshot(q=>{const arr=q.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(x=>x&&x.id&&Array.isArray(x.groups)&&x.ko);
     leagues=arr;store.set('leagues',leagues);if($('vLeague').classList.contains('on')&&!lgEdit&&!document.activeElement.closest('#vLeague'))renderLeague()},e=>{});
   fsdb.collection('tcPlayers').onSnapshot(q=>{const arr=[];cloudPl={};q.docs.forEach(d=>{try{const p=JSON.parse(d.data().j);arr.push(p);cloudPl[p.name]=d.data().j}catch(e){}});
     if(!store.get('migratedP',false)){store.set('migratedP',true);for(const p of players)if(!arr.some(x=>x.name===p.name))arr.push(p)}
