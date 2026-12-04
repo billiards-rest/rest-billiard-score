@@ -466,6 +466,23 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .lg-m.st-wait{background:transparent;border:2px dashed color-mix(in srgb,var(--cink) 30%,transparent)}.st-wait .lg-st{background:color-mix(in srgb,var(--cink) 45%,transparent)}
 :root[data-theme=dark] .lg-m.st-done,:root[data-theme=dark] .lg-m.st-live,:root[data-theme=dark] .lg-m.st-next{color:#0b1c38}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lg-m.st-done,:root:not([data-theme=light]) .lg-m.st-live,:root:not([data-theme=light]) .lg-m.st-next{color:#0b1c38}}
+
+/* manual entry like the slip */
+#mLgIn .card{max-width:760px}
+.li-top{display:flex;justify-content:flex-end}.li-top label{display:flex;align-items:center;gap:8px;color:var(--cink)}.li-top select{width:auto;min-height:40px}
+.li-pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.li-nm{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.li-nm>b{font-size:22px}.li-nm small{font-size:13px;opacity:.75}.li-nm small b{font-size:16px}
+.li-fs{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:13px;color:var(--cink)}.li-fs input{width:20px;min-height:20px}
+.li-box{position:relative;height:150px;border:3px solid var(--cink);border-radius:12px}
+.li-box input{border-radius:8px;text-align:center;font-weight:800}
+.li-l{position:absolute;font-size:12px;font-weight:900;opacity:.6}.li-lhr{right:86px;top:16px}.li-lin{left:10px;bottom:50px}
+.li-hr{position:absolute;right:6px;top:6px;width:74px;min-height:40px;font-size:18px}
+.li-in{position:absolute;left:6px;bottom:6px;width:96px;min-height:40px;font-size:18px}
+.li-sc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:6px;align-items:center}
+.li-sc input{width:96px;min-height:56px;font-size:30px}.li-wb{min-height:56px;padding:0 14px;font-size:22px;font-weight:900;background:var(--cink);color:var(--card)}
+.li-tm{display:flex;align-items:center;gap:6px;margin-top:14px;flex-wrap:wrap}.li-tm span{font-weight:700;margin:0 4px 0 10px}.li-tm span:first-child{margin-left:0}
+.li-tm input{width:64px;min-height:44px;text-align:center;font-size:20px;padding:0 4px}.li-tm b{font-size:20px}
+@media(max-width:600px){.li-pair{grid-template-columns:1fr}}
 @media(max-width:700px){.lg-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lg-pairs{grid-template-columns:minmax(0,1fr)}.lg-head{flex-direction:column;gap:8px}}
 </style>
 </head>
@@ -683,7 +700,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
   <button class="dng" id="uAbort">試合を中止する（記録に残す）</button>
   <button class="pri" id="uClose">閉じる</button>
 </div></div></div>
-<div class="modal" id="mLgIn"><div class="card"><h2 style="font-size:24px" id="liTitle"></h2><p style="margin:0 0 8px;font-size:14px;opacity:.75">紙の試合票などで行った試合の結果を入れます。</p><div id="liBody"></div><div class="tools"><button class="pri" id="liOk">保存</button><button class="sec" id="liNo">キャンセル</button></div></div></div>
+<div class="modal" id="mLgIn"><div class="card"><h2 style="font-size:24px" id="liTitle"></h2><p style="margin:0 0 4px;font-size:14px;opacity:.75">試合票と同じ並びで入れます。持ち点に届いた人は「W」、HRは右上、イニングは左下。</p><div id="liBody"></div><div class="tools"><button class="pri" id="liOk">保存</button><button class="sec" id="liNo">キャンセル</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1356,7 +1373,7 @@ const lgRoundsAll=(L,g)=>{const n=L.groups[g].players.length;return n<2?0:(n%2?n
 /* the result of one league match: the latest finished game linked to it, unless an admin entered or voided one */
 function lgResults(L){const res={},hist=gamesAll(),vo=new Set(L.voidG||[]);
   for(const x of hist){if(!x.lg||x.lg.id!==L.id||x.abort||vo.has(x.id))continue;const o=res[x.lg.m];if(!o||(x.end||x.date)>o.at)res[x.lg.m]={p:x.p,w:x.w,at:x.end||x.date,gid:x.id,table:x.table}}
-  for(const m in (L.man||{})){const x=L.man[m];if(!res[m]||x.at>res[m].at)res[m]={p:x.p,w:x.w,at:x.at,man:true}}
+  for(const m in (L.man||{})){const x=L.man[m];if(!res[m]||x.at>res[m].at)res[m]={p:x.p,w:x.w,at:x.at,man:true,table:x.table||0,start:x.start||0,end:x.end||0}}
   return res}
 /* one player's side of a result: W, D or L, with points, innings, high run */
 function lgSide(r,name){const k=r.p.findIndex(p=>p.name===name);if(k<0)return null;const p=r.p[k],o=r.p[1-k];
@@ -1484,7 +1501,8 @@ function lgBadge(L,m,res){if(!lgBadge.P||lgBadge.id!==L.id+'|'+Object.keys(res).
   const P=lgBadge.P;for(const t in P.live)if(P.live[t].m===m)return{k:'live',t:`${TB(+t)}で試合中`};for(const t in P.next)if(P.next[t].m===m)return{k:'next',t:`次 → ${TB(+t)}`};return{k:'wait',t:'待ち'}}
 function lgMatchRow(L,q,a,b,r,label,grp){const sc=p=>{if(!r)return'';const k=r.p.findIndex(x=>x.name===p.name);const x=r.p[k];return`<span class="num">${x?x.score:''}</span>`};
   const win=r?(r.w<0?'引き分け':r.p[r.w]?'勝ち：'+esc(r.p[r.w].name):''):'';
-  const inn=r?`${Math.max(...r.p.map(p=>p.inn))}イニング${r.man?'・手入力':r.table?'・'+TB(r.table):''}`:'';
+  const hm=t=>{const d=new Date(t);return`${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
+  const inn=r?`${Math.max(...r.p.map(p=>p.inn))}イニング${r.table?'・'+TB(r.table):''}${r.man?'・手入力':''}${r.start&&r.end?`・${hm(r.start)}〜${hm(r.end)}`:''}`:'';
   const st=r?{k:'done',t:'終了'}:lgBadge(L,q.m,lgResults(L));
   return`<div class="lg-m st-${st.k}"><div class="lg-mh"><span class="lg-st">${st.t}</span>${grp?`<span class="lg-grp">${grp}</span>`:''}</div><div class="lg-mp"><span>${esc(a.name)} <small>${lgHC(L,a)}</small></span>${r?`<b>${sc(a)} – ${sc(b)}</b>`:'<b class="vs">vs</b>'}<span>${esc(b.name)} <small>${lgHC(L,b)}</small></span></div>
   <div class="lg-ma">${r?`<small>${win}・${inn}</small>`:''}${r?'':`<button class="pri" data-act="start" data-m="${q.m}">開始</button>`}${isAdmin()?`<button class="sec" data-act="man" data-m="${q.m}">${r?'直す':'手入力'}</button>${r?`<button class="sec" data-act="void" data-m="${q.m}">取消</button>`:''}`:''}</div></div>`}
@@ -1545,17 +1563,35 @@ function lgSnake(){const E=lgEdit,all=E.groups.flatMap(g=>g.players).sort((a,b)=
 function lgNew(){const d=new Date();return{id:'L'+Date.now().toString(36),name:'',date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,place:'ビリヤードREST',mode:'hc',pts:20,ratio:100,limit:setup.limit||25,eq:setup.eq!==false,prize:3,groups:[{players:[]}],ko:{size:0,third:false,seeds:[]},tables:[1,2,3,4,5],rounds:0,skip:'front',man:{},koWin:{},voidG:[],created:Date.now()}}
 
 /* manual result entry (games played on paper, or fixes) */
+/* manual entry, laid out like the printed slip: left / right box (score or W, HR top-right, innings bottom-left), 確認, start / end time */
 function openLgIn(L,m){const f=lgFind(L,m);if(!f){toast('この試合はまだ組み合わせが決まっていません');return}
   const r=lgResults(L)[m];lgIn={L,m,f};const pv=(p,k)=>{if(!r)return'';const x=r.p.find(y=>y.name===p.name);return x?x[k]:''};
+  const tm=t=>t?{h:new Date(t).getHours(),m:String(new Date(t).getMinutes()).padStart(2,'0')}:{h:'',m:''};const st=tm(r&&r.start),en=tm(r&&r.end);
+  const first=r&&r.p[0]?r.p[0].name:'';
   $('liTitle').textContent=f.label;
-  $('liBody').innerHTML=[f.a,f.b].map((p,i)=>`<div class="li-row"><b>${esc(p.name)} <small>持ち点 ${lgHC(L,p)}</small></b><label>得点<input type="number" inputmode="numeric" min="0" id="li${i}s" value="${pv(p,'score')}"></label><label>イニング<input type="number" inputmode="numeric" min="1" id="li${i}i" value="${pv(p,'inn')}"></label><label>HR<input type="number" inputmode="numeric" min="0" id="li${i}h" value="${pv(p,'hr')}"></label></div>`).join('')+
-  `<label class="li-w">勝敗<select id="liW"><option value="auto">自動（持ち点に先に届いた人／到達率の高い人）</option><option value="0">${esc(f.a.name)} の勝ち</option><option value="1">${esc(f.b.name)} の勝ち</option><option value="-1">引き分け</option></select></label>`;
+  $('liBody').innerHTML=`<div class="li-top"><label>台<select id="liT"><option value="0">－</option>${[1,2,3,4,5].map(t=>`<option value="${t}" ${r&&r.table===t?'selected':''}>${TB(t)}</option>`).join('')}</select></label></div>
+  <div class="li-pair">${[f.a,f.b].map((p,i)=>{const tg=lgHC(L,p),sc=pv(p,'score');return`<div class="li-side">
+    <div class="li-nm"><b>${esc(p.name)}</b><small>持点 <b>${tg}</b></small><label class="li-fs"><input type="radio" name="liF" value="${i}" ${first===p.name?'checked':''}>先攻</label></div>
+    <div class="li-box"><span class="li-l li-lhr">HR</span><span class="li-l li-lin">イニング</span><input class="li-hr" id="li${i}h" type="number" inputmode="numeric" min="0" placeholder="HR" value="${pv(p,'hr')}" aria-label="${esc(p.name)} のHR">
+      <div class="li-sc"><input id="li${i}s" type="text" inputmode="numeric" placeholder="得点" value="${sc!==''&&+sc>=tg?'W':sc}" aria-label="${esc(p.name)} の得点（届いたらW）"><button type="button" class="li-wb" data-w="${i}">W</button></div>
+      <input class="li-in" id="li${i}i" type="number" inputmode="numeric" min="1" placeholder="イニング" value="${pv(p,'inn')}" aria-label="${esc(p.name)} のイニング"></div>
+    </div>`}).join('')}</div>
+  <div class="li-tm"><span>開始</span><input id="liSh" type="number" min="0" max="23" inputmode="numeric" value="${st.h}" aria-label="開始の時"><b>:</b><input id="liSm" type="number" min="0" max="59" inputmode="numeric" value="${st.m}" aria-label="開始の分">
+    <span>終了</span><input id="liEh" type="number" min="0" max="23" inputmode="numeric" value="${en.h}" aria-label="終了の時"><b>:</b><input id="liEm" type="number" min="0" max="59" inputmode="numeric" value="${en.m}" aria-label="終了の分"></div>
+  <label class="li-w">勝敗<select id="liW"><option value="auto">自動（W の人／どちらも届かなければ到達率の高い人）</option><option value="0">${esc(f.a.name)} の勝ち</option><option value="1">${esc(f.b.name)} の勝ち</option><option value="-1">引き分け</option></select></label>`;
+  $('liBody').querySelectorAll('.li-wb').forEach(b=>b.onclick=()=>{$('li'+b.dataset.w+'s').value='W'});
   $('mLgIn').classList.add('on')}
-function saveLgIn(){const {L,m,f}=lgIn;const ps=[f.a,f.b].map((p,i)=>({name:p.name,target:lgHC(L,p),score:Math.max(0,+$(`li${i}s`).value||0),inn:Math.max(1,+$(`li${i}i`).value||1),hr:Math.max(0,+$(`li${i}h`).value||0)}));
-  if(ps.some((p,i)=>$(`li${i}s`).value===''||$(`li${i}i`).value==='')){toast('得点とイニングを入れてください');return}
+function saveLgIn(){const {L,m,f}=lgIn;
+  const scoreOf=(i,tg)=>{const v=String($(`li${i}s`).value).trim().toUpperCase();return v==='W'||v==='Ｗ'?tg:Math.max(0,+v||0)};
+  if([0,1].some(i=>String($(`li${i}s`).value).trim()===''||$(`li${i}i`).value==='')){toast('得点（またはW）とイニングを入れてください');return}
+  let ps=[f.a,f.b].map((p,i)=>{const tg=lgHC(L,p);return{name:p.name,target:tg,score:scoreOf(i,tg),inn:Math.max(1,+$(`li${i}i`).value||1),hr:Math.max(0,+$(`li${i}h`).value||0)}});
   let w=$('liW').value;if(w==='auto'){const ha=ps[0].score>=ps[0].target,hb=ps[1].score>=ps[1].target;if(ha&&hb)w=-1;else if(ha||hb)w=ha?0:1;else{const ra=ps[0].score/ps[0].target,rb=ps[1].score/ps[1].target;w=ra===rb?-1:ra>rb?0:1}}else w=+w;
   for(const p of ps)if(p.hr>p.score)p.hr=p.score;
-  L.man=L.man||{};L.man[m]={p:ps,w,at:Date.now()};if(L.koWin)delete L.koWin[m];lgSave(L);$('mLgIn').classList.remove('on');renderLeague();toast('結果を入れました')}
+  const fs=document.querySelector('input[name=liF]:checked');if(fs&&fs.value==='1'){ps=[ps[1],ps[0]];if(w>=0)w=1-w}
+  const base=(()=>{const d=L.date?new Date(L.date+'T00:00:00'):new Date();d.setHours(0,0,0,0);return d.getTime()})();
+  const tAt=(h,mi)=>{const H=$(h).value,M=$(mi).value;return H===''?0:base+(+H)*3600e3+(+M||0)*60e3};
+  const start=tAt('liSh','liSm'),end=tAt('liEh','liEm');
+  L.man=L.man||{};L.man[m]={p:ps,w,at:end||Date.now(),start:start||0,end:end||0,table:+$('liT').value||0};if(L.koWin)delete L.koWin[m];lgSave(L);$('mLgIn').classList.remove('on');renderLeague();toast('結果を入れました')}
 
 $('lgBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,L=lgCur&&lgGet(lgCur);
   if(a==='open'){lgCur=b.dataset.id;store.set('lgCur',lgCur);lgGrp=0;renderLeague();return}
