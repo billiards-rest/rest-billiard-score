@@ -423,6 +423,31 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .lgban{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,760px);padding:10px 14px;border-radius:16px;background:#fff;color:#0b1c38;box-shadow:0 10px 30px rgba(0,0,0,.45);border:3px solid var(--y)}
 .lgban .lb-t{width:100%;text-align:center;font-size:13px;font-weight:900;color:#0b3f8c}.lgban b{font-size:clamp(18px,2.4vw,26px)}.lgban b small{font-size:.6em;opacity:.6}.lgban .lb-r{font-size:13px;font-weight:700;opacity:.7}
 .lgban button{min-height:44px;font-size:16px}
+
+/* print controls */
+.lg-prt{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:18px;padding:10px 12px;border:2px dashed color-mix(in srgb,var(--cink) 35%,transparent);border-radius:12px}
+.lg-prt select{width:auto;min-height:42px}.lg-prt small{opacity:.7;font-size:12px}
+#printArea{display:none}
+@media print{
+  @page{size:A4 portrait;margin:8mm}
+  body.printing>*:not(#printArea){display:none!important}
+  body.printing{background:#fff!important}
+  body.printing #printArea{display:block}
+  .slip{box-sizing:border-box;height:69mm;padding:3mm 2mm 4mm;border-bottom:.4mm dashed #888;position:relative;break-inside:avoid;page-break-inside:avoid;font-family:"Zen Kaku Gothic New",sans-serif;color:#000}
+  .slip:nth-child(4n){border-bottom:0;break-after:page;page-break-after:always}
+  .slip::after{content:"✂";position:absolute;left:-1mm;bottom:-2.4mm;font-size:9pt;color:#888;background:#fff;padding:0 1mm}
+  .slip:nth-child(4n)::after{display:none}
+  .sp-h{display:flex;gap:5mm;align-items:baseline;font-size:9pt;margin-bottom:2mm}.sp-h b{font-size:11pt;margin-right:auto}
+  .sp-t{width:100%;border-collapse:collapse;table-layout:fixed}
+  .sp-t th,.sp-t td{border:.3mm solid #000;text-align:center;font-size:7pt;padding:0}
+  .sp-t thead th{height:4.5mm;font-weight:700}
+  .sp-t tbody td{height:13mm}
+  .sp-t .sp-n{width:30mm;text-align:left;padding:0 1.5mm}
+  .sp-n b{display:block;font-size:12pt}.sp-n small{font-size:7pt}.sp-n small b{display:inline;font-size:9pt}
+  .sp-b{display:inline-block;width:3mm;height:3mm;border-radius:50%;border:.3mm solid #000;margin-right:1mm;vertical-align:middle}.sp-b.y{background:#f2c230}
+  .sp-t .sp-s{width:11.5mm}.sp-t .sp-w{width:9mm}
+  .sp-f{display:flex;gap:6mm;font-size:8.5pt;margin-top:2.5mm}
+}
 @media(max-width:700px){.lg-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lg-pairs{grid-template-columns:minmax(0,1fr)}.lg-head{flex-direction:column;gap:8px}}
 </style>
 </head>
@@ -1374,6 +1399,26 @@ function lgTablesHTML(L,res){const P=lgPlan(L,res),me=myTable(),mine=lgTables(L)
     if(l)return`<div class="lg-tc busy"><span class="tc-tn">${TB(t)}</span><span class="tc-st">試合中</span><span class="tc-mt">${esc(l.label.split('・').pop())}</span><span class="tc-pl">${esc((lgFindQ(L,l.m)||{a:{name:''}}).a.name)} – ${esc((lgFindQ(L,l.m)||{b:{name:''}}).b.name)}</span><button class="lnk" data-act="unlive" data-t="${t}">解除</button></div>`;
     if(n)return`<div class="lg-tc next ${t===me?'me':''}"><span class="tc-tn">${TB(t)}</span><span class="tc-st">次の試合</span><span class="tc-mt">${esc(n.label.split('・').pop())}</span><span class="tc-pl">${esc(n.a.name)} – ${esc(n.b.name)}</span>${t===me?`<button class="pri" data-act="start" data-m="${n.m}">この台で開始</button>`:''}</div>`;
     return`<div class="lg-tc free"><span class="tc-tn">${TB(t)}</span><span class="tc-st">空き</span><span class="tc-pl">${lgQueue(L,res).length?'（出られる組み合わせ待ち）':'全試合終了'}</span></div>`}).join('')}</div></div>`}
+/* ---- printed match slips (試合票): A4, four per page, cut along the dashed lines ---- */
+function lgSlipList(L,which){const res=lgResults(L),out=[];
+  L.groups.forEach((G0,g)=>lgPairs(L,g).forEach((q,i)=>out.push({q,a:G0.players[q.a],b:G0.players[q.b],g,r:q.r,i,done:!!res[q.m]})));
+  out.sort((x,y)=>x.r-y.r||x.g-y.g||x.i-y.i);out.forEach((x,k)=>x.no=k+1);
+  if(L.ko&&L.ko.size){const B=lgBracket(L,res);if(B)for(const x of [...B.rounds.flat(),...(B.third?[B.third]:[])])if(x.a&&x.b)out.push({q:x,a:x.a,b:x.b,ko:true,label:lgLabel(L,x).split('・').pop(),done:!!res[x.m]})}
+  if(which==='todo')return out.filter(x=>!x.done);
+  if(which==='ko')return out.filter(x=>x.ko);
+  if(/^r\d+$/.test(which))return out.filter(x=>!x.ko&&x.r===+which.slice(1));
+  return out.filter(x=>!x.ko)}
+function slipHTML(L,x){const N=L.limit||30,cols=Array.from({length:N},(_,k)=>`<th>${k+1}</th>`).join(''),blank=Array.from({length:N},()=>'<td></td>').join('');
+  const where=x.ko?x.label:`${L.groups.length>1?GL(x.g)+'組・':''}第${x.r}節`;
+  const row=(p,ball,side)=>`<tr><td class="sp-n"><span class="sp-b ${ball}"></span><b>${esc(p.name)}</b><small>${side}・持ち点 <b>${lgHC(L,p)}</b></small></td>${blank}<td class="sp-s"></td><td class="sp-s"></td><td class="sp-s"></td><td class="sp-w"></td></tr>`;
+  return`<section class="slip"><div class="sp-h"><b>${esc(L.name)}</b><span>${where}${x.no?`　No.${x.no}`:''}</span><span>台：＿＿＿</span><span>${L.limit?L.limit+'イニング制限・':''}${L.eq?'裏撞き有':'裏撞き無'}</span></div>
+  <table class="sp-t"><thead><tr><th class="sp-n">選手</th>${cols}<th class="sp-s">得点</th><th class="sp-s">イニング</th><th class="sp-s">HR</th><th class="sp-w">勝敗</th></tr></thead><tbody>${row(x.a,'w','先攻・白')}${row(x.b,'y','後攻・黄')}</tbody></table>
+  <div class="sp-f"><span>開始 ＿＿：＿＿</span><span>終了 ＿＿：＿＿</span><span>審判 ＿＿＿＿＿＿＿＿</span><span>確認 ＿＿＿＿＿＿＿＿</span></div></section>`}
+function printSlips(L,which){const list=lgSlipList(L,which);if(!list.length){toast('印刷する試合がありません');return}
+  let pa=$('printArea');if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa)}
+  pa.innerHTML=list.map(x=>slipHTML(L,x)).join('');document.body.classList.add('printing');
+  const done=()=>{document.body.classList.remove('printing');pa.innerHTML='';window.removeEventListener('afterprint',done)};
+  window.addEventListener('afterprint',done);setTimeout(()=>{try{window.print()}catch(e){toast('この画面では印刷できません');done()}},50)}
 function lgStart(L,m,a,b,label){const go=()=>{begin([a.name,b.name],[lgHC(L,a),lgHC(L,b)],L.limit,L.eq);const t=myTable();G.lg={id:L.id,m,label,t};save();setLive(L,t,m,label);renderGame();toast(label+' を始めます')};
   if(G&&G.started&&!G.over){ask('今の試合を中止して始めますか？','今の試合は「中止」として記録に残ります。',()=>{G.abort=true;acct();const was=G;finish();go()});return}
   ask(`${a.name} 対 ${b.name}`,`${label}\n先攻（白）${a.name}・持ち点 ${lgHC(L,a)}\n後攻（黄）${b.name}・持ち点 ${lgHC(L,b)}\n${L.limit?L.limit+'イニング制限・':''}${L.eq?'裏撞き有':'裏撞き無'}\nこの台で始めますか？`,go,'この台で始める','やめる')}
@@ -1398,7 +1443,9 @@ function renderLeague(){const el=$('lgBody');if(!el)return;
   const head=`<div class="lg-head"><button class="sec" data-act="list">‹ 一覧</button><div><h2>${esc(L.name)}</h2><p class="lg-sub">${L.date?L.date.replace(/-/g,'/')+'・':''}${esc(L.place||'')}・${L.mode==='scr'?`スクラッチ W=${L.pts}`:`持ち点制${(L.ratio||100)!==100?'（×'+L.ratio+'%）':''}`}・${L.limit?L.limit+'イニング制限':'イニング制限なし'}・${L.eq?'裏撞き有':'裏撞き無'}${L.rounds?`・${L.rounds}節まで（${L.skip==='back'?'後ろ':'前'}の節を省略）`:''}</p></div></div><div class="lg-tabs">${tabs}</div>`;
   let body='';
   if(lgGrp<G0)body=lgGroupHTML(L,lgGrp,res);else body=lgKoHTML(L,res);
-  el.innerHTML=head.replace('<div class="lg-tabs">',lgTablesHTML(L,res)+'<div class="lg-tabs">')+body+`<div class="tools"><button class="sec" data-act="copy">結果をコピー（LINE用）</button><button class="sec" data-act="edit">リーグの設定を直す（管理者）</button>${L.ko.size&&lgGrp<G0?'':''}<button class="dng" data-act="del">このリーグを消す（管理者）</button></div>`;
+  const nR=Math.max(0,...L.groups.map((g,i)=>lgPairs(L,i).reduce((m,q)=>Math.max(m,q.r),0)));
+  const prt=`<div class="lg-prt"><b>試合票を印刷</b><select id="lgPrSel"><option value="todo">まだの試合だけ</option><option value="all">全試合（組の試合）</option>${Array.from({length:nR},(_,k)=>`<option value="r${k+1}">第${k+1}節だけ</option>`).join('')}${L.ko&&L.ko.size&&L.ko.seeds&&L.ko.seeds.length?'<option value="ko">決勝トーナメント</option>':''}</select><button class="sec" data-act="print">印刷する</button><small>A4に4枚ずつ。点線で切って使えます。</small></div>`;
+  el.innerHTML=head.replace('<div class="lg-tabs">',lgTablesHTML(L,res)+'<div class="lg-tabs">')+body+prt+`<div class="tools"><button class="sec" data-act="copy">結果をコピー（LINE用）</button><button class="sec" data-act="edit">リーグの設定を直す（管理者）</button>${L.ko.size&&lgGrp<G0?'':''}<button class="dng" data-act="del">このリーグを消す（管理者）</button></div>`;
 }
 /* win: black W / loss: points in red / draw: D in blue (both sides) */
 function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'?'W':s.out==='D'?'D':s.score;
@@ -1507,6 +1554,7 @@ $('lgBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
     if(old&&JSON.stringify(old.groups)!==JSON.stringify(E.groups)&&Object.keys(lgResults(old)).length){ask('組や選手が変わります','すでに入っている結果は、同じ2人の対戦ならそのまま残ります。決勝トーナメントは作り直しになります。',()=>{E.ko.seeds=[];lgCur=E.id;lgSave(E);lgEdit=null;renderLeague();toast('保存しました')});return}
     lgCur=E.id;store.set('lgCur',lgCur);lgSave(E);lgEdit=null;lgGrp=0;renderLeague();toast('保存しました');return}
   if(!L)return;
+  if(a==='print'){printSlips(L,$('lgPrSel').value);return}
   if(a==='unlive'){const t=+b.dataset.t;ask(`${TB(t)}の「試合中」を解除しますか？`,'試合をやめたのに「試合中」のまま残っているときに使います。解除すると、この台に次の試合が割り振られます。',()=>{clearLive(L.id,t);renderLeague()});return}
   if(a==='start'||a==='kstart'){const f=lgFind(L,b.dataset.m);if(f)lgStart(L,b.dataset.m,f.a,f.b,f.label);return}
   if(a==='man'){needAdmin('試合の結果を手で入れます。',()=>openLgIn(L,b.dataset.m));return}
