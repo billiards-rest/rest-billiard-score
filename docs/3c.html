@@ -338,6 +338,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .lgt .lg-nm{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;font-weight:900;font-size:16px;min-width:6.5em}
 .lgt th.lg-nm{background:color-mix(in srgb,var(--cink) 5%,var(--card))}
 .lg-no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0b3f8c;color:#fff;font-size:12px;margin-right:6px;vertical-align:1px}
+.lgt td.lg-skip{color:color-mix(in srgb,var(--cink) 30%,transparent);font-size:16px}
 .lgt td.lg-x{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cink) 10%,transparent) 0 4px,transparent 4px 9px)}
 .lgt td.lc{min-width:62px;line-height:1.1;position:relative}
 .lc b{display:block;font-family:"Inter Tight";font-size:20px;font-weight:800}.lc small{display:block;font-size:11px;opacity:.7}.lc small i{font-style:normal;font-size:9px}
@@ -1261,7 +1262,10 @@ function lgPairs(L,g){const n=L.groups[g].players.length;if(n<2)return[];const i
   const N=ids.length,out=[];let arr=ids.slice();
   for(let r=0;r<N-1;r++){for(let i=0;i<N/2;i++){let a=arr[i],b=arr[N-1-i];if(a<0||b<0)continue;if((r+i)%2)[a,b]=[b,a];out.push({m:`g${g}-${Math.min(a,b)}-${Math.max(a,b)}`,g,a,b,r:r+1})}
     arr=[arr[0],arr[N-1],...arr.slice(1,N-1)]}
-  return out}
+  /* 節抜き (like the workbook's ゲーム数＋省略個所): keep only L.rounds of the N-1 rounds, dropping the front or the back ones, and number them 1.. again */
+  const R=N-1,k=L.rounds&&L.rounds<R?L.rounds:R;if(k===R)return out;const from=L.skip==='back'?1:R-k+1;
+  return out.filter(q=>q.r>=from&&q.r<from+k).map(q=>({...q,r:q.r-from+1}))}
+const lgRoundsAll=(L,g)=>{const n=L.groups[g].players.length;return n<2?0:(n%2?n:n-1)};
 /* the result of one league match: the latest finished game linked to it, unless an admin entered or voided one */
 function lgResults(L){const res={},hist=gamesAll(),vo=new Set(L.voidG||[]);
   for(const x of hist){if(!x.lg||x.lg.id!==L.id||x.abort||vo.has(x.id))continue;const o=res[x.lg.m];if(!o||(x.end||x.date)>o.at)res[x.lg.m]={p:x.p,w:x.w,at:x.end||x.date,gid:x.id,table:x.table}}
@@ -1281,7 +1285,7 @@ function lgTable(L,g,res){const pl=L.groups[g].players,pairs=lgPairs(L,g);
   const top=f=>Math.max(0,...rows.map(f));const hrTop=top(R=>R.hrr),gaTop=top(R=>R.GAH),bgTop=Math.min(...rows.filter(R=>R.BG).map(R=>R.BG));
   for(const R of rows){R.topHR=R.HR&&R.hrr===hrTop;R.topGA=R.GAH&&R.GAH===gaTop;R.topBG=R.BG&&R.BG===bgTop}
   const tp=rows.reduce((s,R)=>s+R.TP,0),ti=rows.reduce((s,R)=>s+R.TI,0);
-  return{rows,pairs,done:pairs.filter(q=>res[q.m]).length,total:avg(tp,ti)}}
+  return{rows,pairs,has:new Set(pairs.map(q=>`${Math.min(q.a,q.b)}-${Math.max(q.a,q.b)}`)),done:pairs.filter(q=>res[q.m]).length,total:avg(tp,ti)}}
 /* knockout: standard seeding positions, so 1 and 2 can only meet in the final */
 function seedPos(n){let a=[1];while(a.length<n){const m=a.length*2+1;a=a.flatMap(x=>[x,m-x])}return a}
 function lgSeeds(L,res){const all=[];L.groups.forEach((G0,g)=>{for(const R of lgTable(L,g,res).rows)if(R.rank)all.push({name:R.name,hc:R.hc,rank:R.rank,g})});
@@ -1320,7 +1324,7 @@ function renderLeague(){const el=$('lgBody');if(!el)return;
   if(!withMonths(monthsOf(Math.max(FIRST_YM,ymOf(L.created||Date.now())),ymOf(Date.now())),el,renderLeague))return;
   const res=lgResults(L),G0=L.groups.length;if(lgGrp>G0)lgGrp=0;
   const tabs=L.groups.map((g,i)=>`<button class="lg-tab ${lgGrp===i?'on':''}" data-act="grp" data-g="${i}">${G0>1?GL(i)+'組':'リーグ表'}</button>`).join('')+(L.ko.size?`<button class="lg-tab ${lgGrp===G0?'on':''}" data-act="grp" data-g="${G0}">決勝トーナメント</button>`:'');
-  const head=`<div class="lg-head"><button class="sec" data-act="list">‹ 一覧</button><div><h2>${esc(L.name)}</h2><p class="lg-sub">${L.date?L.date.replace(/-/g,'/')+'・':''}${esc(L.place||'')}・${L.mode==='scr'?`スクラッチ W=${L.pts}`:`持ち点制${(L.ratio||100)!==100?'（×'+L.ratio+'%）':''}`}・${L.limit?L.limit+'イニング制限':'イニング制限なし'}・${L.eq?'裏撞き有':'裏撞き無'}</p></div></div><div class="lg-tabs">${tabs}</div>`;
+  const head=`<div class="lg-head"><button class="sec" data-act="list">‹ 一覧</button><div><h2>${esc(L.name)}</h2><p class="lg-sub">${L.date?L.date.replace(/-/g,'/')+'・':''}${esc(L.place||'')}・${L.mode==='scr'?`スクラッチ W=${L.pts}`:`持ち点制${(L.ratio||100)!==100?'（×'+L.ratio+'%）':''}`}・${L.limit?L.limit+'イニング制限':'イニング制限なし'}・${L.eq?'裏撞き有':'裏撞き無'}${L.rounds?`・${L.rounds}節まで（${L.skip==='back'?'後ろ':'前'}の節を省略）`:''}</p></div></div><div class="lg-tabs">${tabs}</div>`;
   let body='';
   if(lgGrp<G0)body=lgGroupHTML(L,lgGrp,res);else body=lgKoHTML(L,res);
   el.innerHTML=head+body+`<div class="tools"><button class="sec" data-act="copy">結果をコピー（LINE用）</button><button class="sec" data-act="edit">リーグの設定を直す（管理者）</button>${L.ko.size&&lgGrp<G0?'':''}<button class="dng" data-act="del">このリーグを消す（管理者）</button></div>`;
@@ -1329,7 +1333,7 @@ function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'&&s.reached?'W':s.sc
   return`<span class="lc-m ${s.out}">${s.out==='W'?'○':s.out==='D'?'△':'✕'}</span><b>${big}</b><small>${s.inn}<i>回</i>${s.hr?` HR${s.hr}`:''}</small>`}
 function lgGroupHTML(L,g,res){const T=lgTable(L,g,res),pl=L.groups[g].players,n=pl.length;
   const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th>持点</th>${pl.map((p,j)=>`<th class="lg-op">${j+1}</th>`).join('')}<th>W</th><th>D</th><th>L</th><th class="hl">WP</th><th>撞切</th><th>HR</th><th>BG</th><th>TP</th><th>TI</th><th class="hl">G.A.</th><th>G.A./H.C.</th><th class="hl">順位</th></tr></thead><tbody>
-  ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num">${R.hc}</td>${pl.map((p,j)=>i===j?'<td class="lg-x"></td>':`<td class="lc">${cellHTML(R.cells[j],R.hc)}</td>`).join('')}
+  ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num">${R.hc}</td>${pl.map((p,j)=>i===j?'<td class="lg-x"></td>':!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?'<td class="lc lg-skip" title="対戦なし">★</td>':`<td class="lc">${cellHTML(R.cells[j],R.hc)}</td>`).join('')}
   <td class="num">${R.G?R.W:''}</td><td class="num">${R.G?R.D:''}</td><td class="num">${R.G?R.L:''}</td><td class="num hl"><b>${R.G?R.WP:''}</b></td><td class="num">${R.cut||''}</td><td class="num ${R.topHR?'lgtop':''}">${R.HR||''}</td><td class="num ${R.topBG?'lgtop':''}">${R.BG||''}</td><td class="num">${R.G?R.TP:''}</td><td class="num">${R.G?R.TI:''}</td><td class="num hl ${R.topGA?'lgtop':''}">${R.TI?R.GA.toFixed(3):''}</td><td class="num">${R.TI?'['+R.GAH.toFixed(4)+']':''}</td><td class="num hl rk ${R.rank&&R.rank<=(L.prize||3)?'pz':''}">${R.rank||''}</td></tr>`).join('')}
   </tbody></table></div><p class="lg-foot">Total Average = ${T.total}　・　${T.done} / ${T.pairs.length} 試合終了　・　順位は WP（勝ち×2＋引き分け）→ G.A./H.C. の順。<b class="top-k">赤字</b>は組の最高（HR は持ち点に対する割合、BG は最少イニングの勝ち）。</p>`;
   const byR={};for(const q of T.pairs)(byR[q.r]=byR[q.r]||[]).push(q);
@@ -1360,7 +1364,7 @@ function lgFind(L,m){for(let g=0;g<L.groups.length;g++){const q=lgPairs(L,g).fin
   const B=lgBracket(L,lgResults(L));if(!B)return null;const all=[...B.rounds.flat(),...(B.third?[B.third]:[])];const x=all.find(y=>y.m===m);return x&&x.a&&x.b?{q:x,a:x.a,b:x.b,label:lgLabel(L,x)}:null}
 
 /* ---- league editor ---- */
-function renderLgEdit(el){const E=lgEdit;
+function renderLgEdit(el){const E=lgEdit;const maxR=Math.max(0,...E.groups.map((g,i)=>lgRoundsAll(E,i)));if(E.rounds&&E.rounds>=maxR)E.rounds=0;
   const reg=[...players].sort((a,b)=>b.target-a.target||(a.yomi||a.name).localeCompare(b.yomi||b.name,'ja'));
   const inL=new Map();E.groups.forEach((g,gi)=>g.players.forEach(p=>inL.set(p.name,{g:gi,hc:p.hc})));
   const gsel=(name,g)=>`<select data-eg="${esc(name)}">${E.groups.map((x,i)=>`<option value="${i}" ${i===g?'selected':''}>${GL(i)}組</option>`).join('')}</select>`;
@@ -1374,6 +1378,8 @@ function renderLgEdit(el){const E=lgEdit;
     <label ${E.mode==='scr'?'hidden':''}>持ち点の割合（%・切り上げ）<input id="leRatio" type="number" min="10" max="300" value="${E.ratio||100}"></label>
     <label>イニング制限<select id="leLimit">${[0,20,25,30,40,50,60].map(v=>`<option value="${v}" ${v===E.limit?'selected':''}>${v||'なし'}</option>`).join('')}</select></label>
     <label class="chk lg-chk"><input type="checkbox" id="leEq" ${E.eq?'checked':''}>裏撞き有</label>
+    <label>行う節の数<select id="leRounds"><option value="0">全節（総当たり${maxR?'・'+maxR+'節':''}）</option>${Array.from({length:Math.max(0,maxR-1)},(_,k)=>k+1).map(v=>`<option value="${v}" ${v===E.rounds?'selected':''}>${v}節（1人${v}試合）</option>`).join('')}</select></label>
+    <label ${E.rounds?'':'hidden'}>省略する節<select id="leSkip"><option value="front" ${E.skip!=='back'?'selected':''}>前の節を省略</option><option value="back" ${E.skip==='back'?'selected':''}>後ろの節を省略</option></select></label>
     <label>組の数<select id="leGroups">${[1,2,3,4,5,6,7,8].map(v=>`<option ${v===E.groups.length?'selected':''}>${v}</option>`).join('')}</select></label>
     <label>入賞順位（組ごと）<select id="lePrize">${[1,2,3,4,5,6].map(v=>`<option ${v===(E.prize||3)?'selected':''}>${v}</option>`).join('')}</select></label>
     <label>決勝トーナメント<select id="leKo">${[0,2,4,8,16].map(v=>`<option value="${v}" ${v===E.ko.size?'selected':''}>${v?v+'名':'なし'}</option>`).join('')}</select></label>
@@ -1387,11 +1393,11 @@ function renderLgEdit(el){const E=lgEdit;
 }
 function lgEditRead(){const E=lgEdit;E.name=$('leName').value.trim();E.date=$('leDate').value;E.place=$('lePlace').value.trim();E.mode=$('leMode').value;
   E.pts=Math.max(1,+$('lePts').value||20);E.ratio=Math.max(10,+$('leRatio').value||100);E.limit=+$('leLimit').value;E.eq=$('leEq').checked;E.prize=+$('lePrize').value;
-  E.ko.size=+$('leKo').value;E.ko.third=$('leThird').checked;const ng=+$('leGroups').value;
+  E.ko.size=+$('leKo').value;E.ko.third=$('leThird').checked;E.rounds=+$('leRounds').value||0;E.skip=$('leSkip').value;const ng=+$('leGroups').value;
   if(ng!==E.groups.length){const all=E.groups.flatMap(g=>g.players);E.groups=Array.from({length:ng},()=>({players:[]}));all.forEach(p=>E.groups[Math.min(ng-1,0)].players.push(p));if(ng>1)lgSnake()}}
 function lgSnake(){const E=lgEdit,all=E.groups.flatMap(g=>g.players).sort((a,b)=>b.hc-a.hc),n=E.groups.length;E.groups.forEach(g=>g.players=[]);
   all.forEach((p,k)=>{const r=Math.floor(k/n),i=k%n;E.groups[r%2?n-1-i:i].players.push(p)})}
-function lgNew(){const d=new Date();return{id:'L'+Date.now().toString(36),name:'',date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,place:'ビリヤードREST',mode:'hc',pts:20,ratio:100,limit:setup.limit||25,eq:setup.eq!==false,prize:3,groups:[{players:[]}],ko:{size:0,third:false,seeds:[]},man:{},koWin:{},voidG:[],created:Date.now()}}
+function lgNew(){const d=new Date();return{id:'L'+Date.now().toString(36),name:'',date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,place:'ビリヤードREST',mode:'hc',pts:20,ratio:100,limit:setup.limit||25,eq:setup.eq!==false,prize:3,groups:[{players:[]}],ko:{size:0,third:false,seeds:[]},rounds:0,skip:'front',man:{},koWin:{},voidG:[],created:Date.now()}}
 
 /* manual result entry (games played on paper, or fixes) */
 function openLgIn(L,m){const f=lgFind(L,m);if(!f){toast('この試合はまだ組み合わせが決まっていません');return}
@@ -1434,7 +1440,7 @@ $('lgBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
   if(a==='del'){needAdmin('リーグを消します。',()=>ask(`「${L.name}」を消しますか？`,'リーグの表と組み合わせが消えます（試合の記録そのものは履歴に残ります）。元に戻せません。',()=>{lgDel(L);lgCur=null;store.set('lgCur',null);renderLeague();toast('リーグを消しました')}));return}
 });
 $('lgBody').addEventListener('change',e=>{if(!lgEdit)return;const t=e.target;
-  if(t.id==='leMode'||t.id==='leGroups'||t.id==='leKo'){lgEditRead();renderLeague();return}
+  if(t.id==='leMode'||t.id==='leGroups'||t.id==='leKo'||t.id==='leRounds'){lgEditRead();renderLeague();return}
   if(t.dataset.ep!==undefined){lgEditRead();const n=t.dataset.ep,E=lgEdit;if(t.checked){const p=players.find(x=>x.name===n);const sz=E.groups.map(g=>g.players.length);E.groups[sz.indexOf(Math.min(...sz))].players.push({name:n,hc:p?p.target:20})}else E.groups.forEach(g=>g.players=g.players.filter(p=>p.name!==n));renderLeague();return}
   if(t.dataset.eh!==undefined){for(const g of lgEdit.groups)for(const p of g.players)if(p.name===t.dataset.eh)p.hc=Math.max(1,+t.value||1);return}
   if(t.dataset.eg!==undefined){lgEditRead();const n=t.dataset.eg,E=lgEdit;let pl=null;E.groups.forEach(g=>{const k=g.players.findIndex(p=>p.name===n);if(k>=0)pl=g.players.splice(k,1)[0]});if(pl)E.groups[+t.value].players.push(pl);renderLeague();return}});
