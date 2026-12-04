@@ -483,6 +483,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
   .rp .lgt th,.rp .lgt td{border:.35mm solid #444!important}.rp .lgt .b1{border-left:.7mm solid #000!important}.rp .lgt thead th{border-bottom:.7mm solid #000!important}
   .rp .lg-foot{font-size:7.5pt}
   .rp-win{font-size:12pt;margin:1mm 0 2mm}
+  .rp-ko{break-before:page;page-break-before:always}.rp-ko .kb-wrap{margin-top:2mm}.rp-ko .kb-m{background:#fff!important;color:#000!important;border:.4mm solid #000!important;opacity:1!important}.rp-ko .kb-ln .w line{-webkit-print-color-adjust:exact}
   .rp-kt{border-collapse:collapse;font-size:10pt}.rp-kt td{border-bottom:.3mm solid #999;padding:1mm 3mm}.rp-kt td.w{font-weight:900}
   body.printing:not(.printing-res) #printArea{display:grid!important;grid-template-columns:1fr 1fr}
   .slip{box-sizing:border-box;height:55.5mm;padding:4mm 4mm 3mm;border-right:.4mm dashed #888;border-bottom:.4mm dashed #888;position:relative;break-inside:avoid;page-break-inside:avoid;font-family:"Zen Kaku Gothic New",sans-serif;color:#000}
@@ -1526,8 +1527,8 @@ function printResults(L){const res=lgResults(L),done=lgAllDone(L,res);
   const head=`<div class="rp-h"><h1>${esc(L.name)}</h1><p>${L.date?L.date.replace(/-/g,'/')+'・':''}${esc(L.place||'')}・${L.mode==='scr'?`スクラッチ W=${L.pts}`:'持ち点制'}・${L.limit?L.limit+'イニング制限':'イニング制限なし'}・${L.eq?'裏撞き有':'裏撞き無'}${done?'':'　<b>（途中経過）</b>'}</p></div>`;
   const groups=L.groups.map((G0,g)=>`<section class="rp-g">${L.groups.length>1?`<h2>${GL(g)}組</h2>`:''}${lgGroupHTML(L,g,res)}</section>`).join('');
   let ko='';if(L.ko&&L.ko.size&&L.ko.seeds&&L.ko.seeds.length){const B=lgBracket(L,res),f=B.rounds[B.rounds.length-1][0];
-    const line=x=>{const r=res[x.m],sc=p=>{if(!r||!p)return'';const k=r.p.findIndex(y=>y.name===p.name);return r.p[k]?r.p[k].score:''};return`<tr><td>${x.r<0?'3位決定戦':rName(L.ko.size,x.r)}</td><td class="${x.w&&x.a&&x.w.name===x.a.name?'w':''}">${x.a?esc(x.a.name):'未定'}</td><td>${sc(x.a)}</td><td>–</td><td>${sc(x.b)}</td><td class="${x.w&&x.b&&x.w.name===x.b.name?'w':''}">${x.b?esc(x.b.name):(x.bye?'不戦勝':'未定')}</td></tr>`};
-    ko=`<section class="rp-ko"><h2>決勝トーナメント</h2>${f.w?`<p class="rp-win">🏆 優勝 <b>${esc(f.w.name)}</b>　🥈 準優勝 <b>${esc(f.l.name)}</b>${B.third&&B.third.w?`　🥉 3位 <b>${esc(B.third.w.name)}</b>`:''}</p>`:''}<table class="rp-kt">${[...B.rounds.flat(),...(B.third?[B.third]:[])].map(line).join('')}</table></section>`}
+    const K=kbBoth(L,res,B,kbNum(B)),z=Math.min(1,1040/K.width);
+    ko=`<section class="rp-ko"><h2>決勝トーナメント</h2>${f.w?`<p class="rp-win">🏆 優勝 <b>${esc(f.w.name)}</b>　🥈 準優勝 <b>${esc(f.l.name)}</b>${B.third&&B.third.w?`　🥉 3位 <b>${esc(B.third.w.name)}</b>`:''}</p>`:''}<div class="kb-wrap" style="zoom:${z.toFixed(3)}">${K.main}${K.third?`<div class="kb-third">${K.third}</div>`:''}</div></section>`}
   pa.innerHTML=`<div class="rp">${head}${groups}${ko}</div>`;document.body.classList.add('printing','printing-res');
   let ps=document.getElementById('pgLand');if(!ps){ps=document.createElement('style');ps.id='pgLand';ps.textContent='@page{size:A4 landscape;margin:8mm}';document.head.appendChild(ps)}
   const fin=()=>{document.body.classList.remove('printing','printing-res');pa.innerHTML='';const x=document.getElementById('pgLand');if(x)x.remove();window.removeEventListener('afterprint',fin)};
@@ -1593,12 +1594,10 @@ function lgKoHTML(L,res){
     <div class="tools"><button class="pri" data-act="komake" ${S.length<2?'disabled':''}>この順で決勝トーナメントを作る（管理者）</button></div>`}
   const B=lgBracket(L,res);const n=L.ko.size;
   /* match numbers: round by round, the 3rd-place match just before the final */
-  const num={};let c=0;B.rounds.forEach((row,r)=>row.forEach(x=>{if(r===B.rounds.length-1&&B.third)num[B.third.m]=++c;num[x.m]=++c}));
+  const num=kbNum(B);
   const f=B.rounds[B.rounds.length-1][0];
   const info=`${L.mode==='scr'?(L.pts||20)+'点':'持ち点制'}・${n}名シングルトーナメント（${L.eq?'裏撞き有':'裏撞き無し'}）${L.limit?'・'+L.limit+'イニング制限':''}`;
-  const seedL=p=>p&&p.rank?`${L.groups.length>1?GL(p.g)+'組':''}${p.rank}位`:'';
-  const main=kbTree(L,res,B.rounds,num,{lw:n<=4?170:n<=8?112:n<=16?64:46,top:'優勝',seedL,bye:true});
-  const third=B.third?kbTree(L,res,[[B.third]],num,{lw:150,top:'3位',seedL:()=>'準決勝 敗者'}):'';
+  const {main,third}=kbBoth(L,res,B,num);
   const admin=isAdmin()?`<div class="kb-adm"><h3>試合ごとの操作（管理者）</h3>${[...B.rounds.flat(),...(B.third?[B.third]:[])].filter(x=>x.a&&x.b).sort((a,b)=>num[a.m]-num[b.m]).map(x=>{const r=res[x.m];
     return`<div class="kb-row"><span class="kb-no">${num[x.m]}</span><span class="kb-rl">${x.r<0?'3位決定戦':rName(n,x.r)}</span><span class="kb-rn">${esc(x.a.name)} − ${esc(x.b.name)}</span><span class="kb-rb">${!r&&!x.w?`<button class="pri" data-act="kstart" data-m="${x.m}">開始</button>`:''}<button class="sec" data-act="man" data-m="${x.m}">${r?'直す':'手入力'}</button>${r?`<button class="sec" data-act="void" data-m="${x.m}">取消</button>`:''}${x.tie?`<button class="pri" data-act="kwin" data-m="${x.m}">勝者を決める</button>`:''}</span></div>`}).join('')}</div>`:'';
   return`${f.w?`<div class="ko-champ">🏆 優勝 <b>${esc(f.w.name)}</b>　🥈 準優勝 ${esc(f.l.name)}${B.third&&B.third.w?`　🥉 3位 ${esc(B.third.w.name)}`:''}</div>`:''}
@@ -1607,6 +1606,9 @@ function lgKoHTML(L,res){
   <p class="lg-foot">番号を押すとその試合を始められます。<b style="color:var(--r)">赤い線</b>が勝ち上がり。マスの中は リーグ表と同じ（黒W＝勝ち、赤＝負けの点数、青D＝引き分け、左下イニング・右上HR）。引き分けは管理者が「勝者を決める」で勝ち上がりを選びます。</p>
   ${admin}
   <div class="tools" ${isAdmin()?'':'hidden'}><button class="sec" data-act="koreset">決勝トーナメントを作り直す（管理者）</button></div>`}
+function kbNum(B){const num={};let c=0;B.rounds.forEach((row,r)=>row.forEach(x=>{if(r===B.rounds.length-1&&B.third)num[B.third.m]=++c;num[x.m]=++c}));return num}
+function kbBoth(L,res,B,num){const n=L.ko.size,lw=n<=4?170:n<=8?112:n<=16?64:46,seedL=p=>p&&p.rank?`${L.groups.length>1?GL(p.g)+'組':''}${p.rank}位`:'';
+  return{main:kbTree(L,res,B.rounds,num,{lw,top:'優勝',seedL,bye:true}),third:B.third?kbTree(L,res,[[B.third]],num,{lw:150,top:'3位',seedL:()=>'準決勝 敗者'}):'',width:n*lw+(B.third?340:0)}}
 /* bracket drawn bottom-up like the paper sheet: names at the bottom, winners climb to the top box */
 function kbTree(L,res,rounds,num,o){const K=rounds.length,nL=rounds[0].length*2,lw=o.lw,W=nL*lw;
   const vert=w=>w<90,NH=136,SC=56,CH=48,SEED=18,TOPH=62,LBL=30;
