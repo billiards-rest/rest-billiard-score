@@ -1076,7 +1076,7 @@ function needAdmin(why,cb){
 }
 function renderAdmin(){const a=isAdmin();const st=document.getElementById('admSt');if(st)st.textContent=a?'管理者モード中（10分間、または終了を押すまで）':store.get('adminPin','')?'管理者モードではありません':'管理者の暗証番号がまだ決まっていません';
   const b=document.getElementById('bAdm');if(b)b.textContent=a?'管理者モードを終了':'管理者モードにする';
-  if($('vHist').classList.contains('on'))renderHist()}
+  if($('vHist').classList.contains('on'))renderHist();if($('vLeague').classList.contains('on')&&!lgEdit)renderLeague()}
 setInterval(()=>{if(adminUntil&&!isAdmin()){adminUntil=0;renderAdmin()}},5000);
 function renderLock(){const L=lockInfo(),sel=$('oTable');
   if(L){sel.value=String(L.table);sel.disabled=true;$('lockMark').textContent='（この端末に固定中）';$('bLock').textContent='固定を解除（暗証番号）'}
@@ -1459,7 +1459,7 @@ function renderLeague(){const el=$('lgBody');if(!el)return;
   if(lgGrp==='p')body=lgPairsHTML(L,res);else if(lgGrp<G0)body=lgGroupHTML(L,lgGrp,res);else body=lgKoHTML(L,res);
   const nR=Math.max(0,...L.groups.map((g,i)=>lgPairs(L,i).reduce((m,q)=>Math.max(m,q.r),0)));
   const prt=`<div class="lg-prt"><b>試合票を印刷</b><select id="lgPrSel"><option value="todo">まだの試合だけ</option><option value="all">全試合（組の試合）</option>${Array.from({length:nR},(_,k)=>`<option value="r${k+1}">第${k+1}節だけ</option>`).join('')}${L.ko&&L.ko.size&&L.ko.seeds&&L.ko.seeds.length?'<option value="ko">決勝トーナメント</option>':''}</select><button class="sec" data-act="print">印刷する</button><small>A4に10枚ずつ（2列×5段）。点線で切って使えます。</small></div>`;
-  el.innerHTML=head.replace('<div class="lg-tabs">',lgTablesHTML(L,res)+'<div class="lg-tabs">')+body+prt+`<div class="tools"><button class="sec" data-act="copy">結果をコピー（LINE用）</button><button class="sec" data-act="edit">リーグの設定を直す（管理者）</button>${L.ko.size&&lgGrp<G0?'':''}<button class="dng" data-act="del">このリーグを消す（管理者）</button></div>`;
+  el.innerHTML=head.replace('<div class="lg-tabs">',lgTablesHTML(L,res)+'<div class="lg-tabs">')+body+prt+`<div class="tools"><button class="sec" data-act="copy">結果をコピー（LINE用）</button><button class="sec" data-act="adm">${isAdmin()?'管理者モードを終了':'管理者モード（結果の手入力・直す・取消）'}</button><button class="sec" data-act="edit">リーグの設定を直す（管理者）</button>${L.ko.size&&lgGrp<G0?'':''}<button class="dng" data-act="del">このリーグを消す（管理者）</button></div>`;
 }
 /* win: black W / loss: points in red / draw: D in blue (both sides) */
 function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'?'W':s.out==='D'?'D':s.score;
@@ -1482,7 +1482,7 @@ function lgMatchRow(L,q,a,b,r,label,grp){const sc=p=>{if(!r)return'';const k=r.p
   const inn=r?`${Math.max(...r.p.map(p=>p.inn))}イニング${r.man?'・手入力':r.table?'・'+TB(r.table):''}`:'';
   const st=r?{k:'done',t:'終了'}:lgBadge(L,q.m,lgResults(L));
   return`<div class="lg-m st-${st.k}"><div class="lg-mh"><span class="lg-st">${st.t}</span>${grp?`<span class="lg-grp">${grp}</span>`:''}</div><div class="lg-mp"><span>${esc(a.name)} <small>${lgHC(L,a)}</small></span>${r?`<b>${sc(a)} – ${sc(b)}</b>`:'<b class="vs">vs</b>'}<span>${esc(b.name)} <small>${lgHC(L,b)}</small></span></div>
-  <div class="lg-ma">${r?`<small>${win}・${inn}</small>`:''}${r?'':`<button class="pri" data-act="start" data-m="${q.m}">開始</button>`}<button class="sec" data-act="man" data-m="${q.m}">${r?'直す':'手入力'}</button>${r?`<button class="sec" data-act="void" data-m="${q.m}">取消</button>`:''}</div></div>`}
+  <div class="lg-ma">${r?`<small>${win}・${inn}</small>`:''}${r?'':`<button class="pri" data-act="start" data-m="${q.m}">開始</button>`}${isAdmin()?`<button class="sec" data-act="man" data-m="${q.m}">${r?'直す':'手入力'}</button>${r?`<button class="sec" data-act="void" data-m="${q.m}">取消</button>`:''}`:''}</div></div>`}
 function lgKoHTML(L,res){
   if(!L.ko.seeds||!L.ko.seeds.length){const S=lgSeeds(L,res);
     return`<p style="margin:14px 0 0">組の順位から、上位 ${L.ko.size} 名で決勝トーナメントを作ります（${L.groups.length>1?'A組1位、B組1位、A組2位…の順にシード。':''}1位と2位は決勝まで当たりません）。組の試合が終わってから作ってください。</p>
@@ -1493,12 +1493,12 @@ function lgKoHTML(L,res){
     const sc=p=>{if(!r||!p)return'';const k=r.p.findIndex(y=>y.name===p.name);return r.p[k]?r.p[k].score:''};
     const wn=p=>x.w&&p&&x.w.name===p.name?'win':'';
     return`<div class="ko-m"><div class="ko-l">${label}</div><div class="ko-p ${wn(x.a)}">${nm(x.a)} ${hc(x.a)}<b class="num">${sc(x.a)}</b></div><div class="ko-p ${wn(x.b)}">${nm(x.b)} ${hc(x.b)}<b class="num">${sc(x.b)}</b></div>
-    <div class="lg-ma">${x.bye?'<small>不戦勝</small>':''}${x.a&&x.b&&!r&&!x.w?`<button class="pri" data-act="kstart" data-m="${x.m}">開始</button>`:''}${x.a&&x.b?`<button class="sec" data-act="man" data-m="${x.m}">${r?'直す':'手入力'}</button>`:''}${r?`<button class="sec" data-act="void" data-m="${x.m}">取消</button>`:''}${x.tie?`<button class="pri" data-act="kwin" data-m="${x.m}">勝者を決める</button>`:''}</div></div>`};
+    <div class="lg-ma">${x.bye?'<small>不戦勝</small>':''}${x.a&&x.b&&!r&&!x.w?`<button class="pri" data-act="kstart" data-m="${x.m}">開始</button>`:''}${isAdmin()&&x.a&&x.b?`<button class="sec" data-act="man" data-m="${x.m}">${r?'直す':'手入力'}</button>`:''}${isAdmin()&&r?`<button class="sec" data-act="void" data-m="${x.m}">取消</button>`:''}${x.tie?(isAdmin()?`<button class="pri" data-act="kwin" data-m="${x.m}">勝者を決める</button>`:'<small>引き分け：管理者が勝者を決めます</small>'):''}</div></div>`};
   const f=B.rounds[B.rounds.length-1][0];
   return`${f.w?`<div class="ko-champ">🏆 優勝 <b>${esc(f.w.name)}</b>　🥈 準優勝 ${esc(f.l.name)}${B.third&&B.third.w?`　🥉 3位 ${esc(B.third.w.name)}`:''}</div>`:''}
   <div class="scroll"><div class="ko">${B.rounds.map((row,r)=>`<div class="ko-col"><h3>${rName(n,r)}</h3><div class="ko-ms">${row.map((x,i)=>card(x,`${rName(n,r)} ${row.length>1?i+1:''}`)).join('')}</div></div>`).join('')}${B.third?`<div class="ko-col"><h3>3位決定戦</h3><div class="ko-ms">${card(B.third,'3位決定戦')}</div></div>`:''}</div></div>
   <p class="lg-foot">引き分け（両者が持ち点に到達など）のときは「勝者を決める」で勝ち上がる人を選んでください。</p>
-  <div class="tools"><button class="sec" data-act="koreset">決勝トーナメントを作り直す（管理者）</button></div>`}
+  <div class="tools" ${isAdmin()?'':'hidden'}><button class="sec" data-act="koreset">決勝トーナメントを作り直す（管理者）</button></div>`}
 function lgFind(L,m){for(let g=0;g<L.groups.length;g++){const q=lgPairs(L,g).find(x=>x.m===m);if(q)return{q,a:L.groups[g].players[q.a],b:L.groups[g].players[q.b],label:lgLabel(L,q)}}
   const B=lgBracket(L,lgResults(L));if(!B)return null;const all=[...B.rounds.flat(),...(B.third?[B.third]:[])];const x=all.find(y=>y.m===m);return x&&x.a&&x.b?{q:x,a:x.a,b:x.b,label:lgLabel(L,x)}:null}
 
@@ -1571,6 +1571,7 @@ $('lgBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
     if(old&&JSON.stringify(old.groups)!==JSON.stringify(E.groups)&&Object.keys(lgResults(old)).length){ask('組や選手が変わります','すでに入っている結果は、同じ2人の対戦ならそのまま残ります。決勝トーナメントは作り直しになります。',()=>{E.ko.seeds=[];lgCur=E.id;lgSave(E);lgEdit=null;renderLeague();toast('保存しました')});return}
     lgCur=E.id;store.set('lgCur',lgCur);lgSave(E);lgEdit=null;lgGrp=0;renderLeague();toast('保存しました');return}
   if(!L)return;
+  if(a==='adm'){if(isAdmin()){adminUntil=0;renderAdmin();toast('管理者モードを終了しました')}else needAdmin('',()=>{toast('管理者モードになりました');renderLeague()});return}
   if(a==='print'){printSlips(L,$('lgPrSel').value);return}
   if(a==='unlive'){const t=+b.dataset.t;ask(`${TB(t)}の「試合中」を解除しますか？`,'試合をやめたのに「試合中」のまま残っているときに使います。解除すると、この台に次の試合が割り振られます。',()=>{clearLive(L.id,t);renderLeague()});return}
   if(a==='start'||a==='kstart'){const f=lgFind(L,b.dataset.m);if(f)lgStart(L,b.dataset.m,f.a,f.b,f.label);return}
