@@ -399,7 +399,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 #lgBody{max-width:none;padding:clamp(14px,2vw,26px)}
 .lgt th,.lgt td{font-size:16px;padding:4px 5px}
 .lgt th{font-size:14px}
-.lgt .lg-nm{font-size:19px;min-width:5.6em}.lg-no{width:24px;height:24px;font-size:13px}
+.lgt .lg-nm{font-size:25px;min-width:4.2em;padding:4px 10px}.lg-no{width:24px;height:24px;font-size:13px}
 .lgt th.lg-op{min-width:74px}.lgt th.lg-op span{font-size:20px}
 .lgt td.lc{min-width:74px;height:68px}
 .lc b{font-size:31px}.lc .lc-hr,.lc .lc-in{font-size:13px;opacity:.85}.lc .lc-hr{right:5px;top:3px}.lc .lc-in{left:5px;bottom:3px}
@@ -1523,7 +1523,7 @@ function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'?(s.reached?'W':s.sc
 function lgGroupHTML(L,g,res){const T=lgTable(L,g,res),pl=L.groups[g].players,n=pl.length;
   const st2=(a,b,ca='',cb='')=>`<div class="st2"><span class="${ca}">${a}</span><span class="${cb}">${b}</span></div>`;
   const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th class="lg-hc">持点</th>${pl.map((p,j)=>`<th class="lg-op${j===0?' b1':''}"><span>${esc(p.name)}</span></th>`).join('')}<th class="sum b1">${st2('<i>W</i><i>L</i>','D')}</th><th class="sum hl">WP</th><th class="sum">${st2('H.R','B.G')}</th><th class="sum">${st2('T.P','T.I')}</th><th class="sum hl">${st2('G.A.','G.A./H.C.')}</th><th class="sum hl">R</th></tr></thead><tbody>
-  ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num lg-hc">${R.hc}</td>${pl.map((p,j)=>{const b=j===0?' b1':'';return i===j?`<td class="lg-x${b}"></td>`:!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?`<td class="lc lg-skip${b}" title="対戦なし">★</td>`:`<td class="lc${b}">${cellHTML(R.cells[j],R.hc)}</td>`}).join('')}
+  ${T.rows.map((R,i)=>`<tr><td class="lg-nm">${esc(R.name)}</td><td class="num lg-hc">${R.hc}</td>${pl.map((p,j)=>{const b=j===0?' b1':'';return i===j?`<td class="lg-x${b}"></td>`:!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?`<td class="lc lg-skip${b}" title="対戦なし">★</td>`:`<td class="lc${b}">${cellHTML(R.cells[j],R.hc)}</td>`}).join('')}
   <td class="num sum b1">${R.G?st2(`<i>${R.W}</i><i class="lsl">${R.L}</i>`,R.D):''}</td><td class="num hl wp"><b>${R.G?R.WP:''}</b></td><td class="num sum">${R.G?st2(R.HR||'0',R.BG||'—',R.topHR?'lgtop':'',R.topBG?'lgtop':''):''}</td><td class="num sum">${R.G?st2(R.TP,R.TI):''}</td><td class="num sum hl">${R.TI?st2(R.GA.toFixed(3),'['+R.GAH.toFixed(4)+']',R.topGA?'lgtop':'','gah'):''}</td><td class="num hl rk ${R.rank&&R.rank<=(L.prize||3)?'pz':''}">${R.rank||''}</td></tr>`).join('')}
   </tbody></table></div><p class="lg-foot">Total Average = ${T.total}　・　${T.done} / ${T.pairs.length} 試合終了　・　順位は WP（勝ち×2＋引き分け）→ G.A./H.C. の順。<b class="top-k">赤字</b>は組の最高（HR は持ち点に対する割合、BG は最少イニングの勝ち）。</p>`;
   return tbl}
