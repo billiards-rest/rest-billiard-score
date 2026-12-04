@@ -444,7 +444,8 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
   .sp-tm{display:flex;gap:8mm;margin-top:1.6mm;font-size:9pt}.sp-tm span{border-bottom:.3mm solid #000;min-width:30mm;padding-bottom:.5mm}
   .sp-pair{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
   .sp-nm{display:flex;align-items:baseline;gap:1.2mm;margin-bottom:1mm;white-space:nowrap;overflow:hidden}.sp-nm>b{font-size:12pt}.sp-nm small{font-size:7pt}.sp-nm small b{font-size:9pt}
-  .sp-sg{margin-top:1.2mm;font-size:7pt;border-bottom:.3mm solid #000;height:5.5mm;display:flex;align-items:flex-end;padding-bottom:.4mm;color:#333}
+  .sp-sg{margin-top:1.2mm;font-size:7pt;border-bottom:.3mm solid #000;height:5.5mm;display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:.4mm;color:#333}
+  .sp-ck{display:flex;align-items:center;gap:.8mm;font-size:5.5pt}.sp-ck i{display:inline-block;width:3.6mm;height:3.6mm;border:.3mm solid #000}
   .sp-box{position:relative;height:21.5mm;border:.4mm solid #000;border-radius:1.5mm}
   .sp-hr,.sp-in{position:absolute;font-size:6.5pt;border:.3mm solid #000;display:flex;align-items:flex-start;justify-content:flex-start;padding:.5mm 1mm;box-sizing:border-box}
   .sp-hr{right:0;top:0;width:11mm;height:8mm;border-top:0;border-right:0;border-bottom-left-radius:1mm}
@@ -1412,7 +1413,7 @@ function lgSlipList(L,which){const res=lgResults(L),out=[];
   if(/^r\d+$/.test(which))return out.filter(x=>!x.ko&&x.r===+which.slice(1));
   return out.filter(x=>!x.ko)}
 function slipHTML(L,x){const where=x.ko?x.label:`${L.groups.length>1?GL(x.g)+'組・':''}第${x.r}節`;
-  const side=(p,ball,lab)=>`<div class="sp-side"><div class="sp-nm"><span class="sp-b ${ball}"></span><b>${esc(p.name)}</b><small>${lab}・持点 <b>${lgHC(L,p)}</b></small></div><div class="sp-box"><span class="sp-hr">HR</span><span class="sp-in">イニング</span></div><div class="sp-sg">確認サイン</div></div>`;
+  const side=(p,ball,lab)=>`<div class="sp-side"><div class="sp-nm"><span class="sp-b ${ball}"></span><b>${esc(p.name)}</b><small>${lab}・持点 <b>${lgHC(L,p)}</b></small></div><div class="sp-box"><span class="sp-hr">HR</span><span class="sp-in">イニング</span></div><div class="sp-sg"><span>確認サイン</span><span class="sp-ck"><i></i>略式はレ点</span></div></div>`;
   return`<section class="slip"><div class="sp-h"><b>${where}${x.no?` No.${x.no}`:''}</b><span>${esc(L.name)}</span><span>台＿＿</span></div>
   <div class="sp-pair">${side(x.a,'w','先攻')}${side(x.b,'y','後攻')}</div><div class="sp-tm"><span>開始　　：</span><span>終了　　：</span></div></section>`}
 function printSlips(L,which){const list=lgSlipList(L,which);if(!list.length){toast('印刷する試合がありません');return}
