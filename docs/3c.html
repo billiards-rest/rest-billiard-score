@@ -322,6 +322,65 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 #burst i{position:absolute;top:-20px;width:12px;height:20px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{top:110vh;transform:rotate(720deg) translateX(60px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#burst{display:none}}
+/* league */
+.lg-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.lg-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:color-mix(in srgb,var(--cink) 7%,transparent);color:var(--cink);padding:12px 16px;min-height:64px}
+.lg-item b{font-size:20px}.lg-item span{font-size:13px;opacity:.7;font-weight:700}
+.lg-head{display:flex;gap:14px;align-items:flex-start}.lg-head h2{font-size:clamp(24px,4vw,34px);margin:0}.lg-head>.sec{flex:none}
+.lg-sub{margin:4px 0 0;font-size:13px;opacity:.7;font-weight:700}
+.lg-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 10px}
+.lg-tab{background:color-mix(in srgb,var(--cink) 8%,transparent);color:var(--cink);min-height:42px;border-radius:999px;padding:0 18px}
+.lg-tab.on{background:#0b3f8c;color:#fff}
+.lg-scroll{overflow-x:auto;border:1px solid color-mix(in srgb,var(--cink) 18%,transparent);border-radius:12px}
+.lgt{border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:100%}
+.lgt th,.lgt td{border:1px solid color-mix(in srgb,var(--cink) 14%,transparent);padding:4px 6px;text-align:center;white-space:nowrap;font-size:14px}
+.lgt th{font-size:12px;color:color-mix(in srgb,var(--cink) 65%,transparent);background:color-mix(in srgb,var(--cink) 5%,var(--card))}
+.lgt .lg-nm{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;font-weight:900;font-size:16px;min-width:6.5em}
+.lgt th.lg-nm{background:color-mix(in srgb,var(--cink) 5%,var(--card))}
+.lg-no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0b3f8c;color:#fff;font-size:12px;margin-right:6px;vertical-align:1px}
+.lgt td.lg-x{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cink) 10%,transparent) 0 4px,transparent 4px 9px)}
+.lgt td.lc{min-width:62px;line-height:1.1;position:relative}
+.lc b{display:block;font-family:"Inter Tight";font-size:20px;font-weight:800}.lc small{display:block;font-size:11px;opacity:.7}.lc small i{font-style:normal;font-size:9px}
+.lc-m{position:absolute;left:3px;top:1px;font-size:11px;font-weight:900}.lc-m.W{color:#0b3f8c}.lc-m.L{color:var(--r)}.lc-m.D{color:#b07a00}
+.lgt td.num{font-family:"Inter Tight";font-weight:700;font-size:15px}
+.lgt .hl{background:color-mix(in srgb,#0b3f8c 8%,transparent)}
+.lgt td.lgtop{color:var(--r);font-weight:900}
+.lgt td.rk{font-size:20px;font-weight:900}.lgt td.pz{color:var(--r)}
+.lg-foot{font-size:12px;opacity:.75;margin:8px 0 0}.top-k{color:var(--r)}
+.lg-h3{margin:22px 0 8px;font-size:20px}.lg-h3 small{font-size:13px;opacity:.65}
+.lg-pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.lg-setsu h3{margin:0 0 6px;font-size:15px;opacity:.75}
+.lg-m{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--cink) 6%,transparent);margin-bottom:8px}
+.lg-m.done{background:color-mix(in srgb,#0b3f8c 9%,transparent)}
+.lg-mp{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-weight:900;font-size:17px}
+.lg-mp span:last-child{text-align:right}.lg-mp small{font-size:12px;opacity:.6;font-weight:700}
+.lg-mp b{font-family:"Inter Tight";font-size:20px}.lg-mp b.vs{font-size:13px;opacity:.5}
+.lg-ma{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}.lg-ma small{margin-right:auto;font-size:12px;opacity:.75}
+.lg-ma button{min-height:38px;padding:0 14px;font-size:14px;border-radius:10px}
+.lg-seed{margin:10px 0 0;padding-left:1.6em;font-weight:900}.lg-seed small{font-weight:700;opacity:.65;margin-left:6px}
+.ko{display:flex;gap:14px;align-items:stretch;padding:6px 2px}
+.ko-col{display:flex;flex-direction:column;gap:8px;min-width:220px}.ko-ms{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.ko-col h3{margin:0;font-size:14px;opacity:.7;text-align:center}
+.ko-m{border-radius:12px;background:color-mix(in srgb,var(--cink) 6%,transparent);padding:8px 10px}
+.ko-l{font-size:11px;opacity:.6;font-weight:700}
+.ko-p{display:flex;gap:8px;align-items:center;font-weight:900;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--cink) 12%,transparent)}
+.ko-p small{opacity:.6;font-weight:700}.ko-p i{opacity:.45;font-weight:700}.ko-p b{font-family:"Inter Tight";margin-left:auto}
+.ko-p.win{color:#0b3f8c}.ko-p.win b::before{content:"WIN";font-family:inherit;font-size:10px;background:var(--y);color:var(--blk);border-radius:6px;padding:1px 5px;margin-right:6px;vertical-align:2px}
+.ko-champ{margin:12px 0;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--y) 35%,transparent);font-weight:900;font-size:17px}
+.lg-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.lg-form label{color:color-mix(in srgb,var(--cink) 70%,transparent)}.lg-form .w2{grid-column:span 2}
+.lg-form label[hidden]{display:none}
+.lg-chk.chk{color:var(--cink);align-self:end}
+.lg-pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.lg-pr{display:grid;grid-template-columns:minmax(0,1fr) 74px auto;gap:6px;align-items:center;padding:6px 8px;border-radius:12px;background:color-mix(in srgb,var(--cink) 5%,transparent)}
+.lg-pr.on{background:color-mix(in srgb,#0b3f8c 12%,transparent)}
+.lg-pr input[type=number]{min-height:40px;font-size:16px;text-align:center;padding:0 4px}.lg-pr input[disabled]{opacity:.4}
+.lg-pr select{min-height:40px;font-size:15px;width:auto;padding:0 6px}
+.lg-ck{display:flex;align-items:center;gap:8px;color:var(--cink);font-size:17px}.lg-ck input{width:22px;min-height:22px;accent-color:#0b3f8c}
+#mLgIn .li-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#mLgIn .li-row b{grid-column:1/-1;font-size:18px}#mLgIn .li-row b small{font-size:12px;opacity:.6}
+#mLgIn label{color:color-mix(in srgb,var(--cink) 70%,transparent)}#mLgIn .li-w{margin-top:6px}
+@media(max-width:700px){.lg-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lg-pairs{grid-template-columns:minmax(0,1fr)}.lg-head{flex-direction:column;gap:8px}}
 </style>
 </head>
 <body>
@@ -331,6 +390,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
   <nav class="tabs">
     <button class="tab on" data-tab="vSetup" id="tMatch">試合</button>
     <button class="tab" data-tab="vPlayers">選手</button>
+    <button class="tab" data-tab="vLeague">リーグ</button>
     <button class="tab" data-tab="vMonthly">Avg</button>
     <button class="tab" data-tab="vReport">月報</button>
     <button class="tab" data-tab="vHist">履歴</button>
@@ -351,6 +411,10 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
     </div>
     <div id="pList"></div>
   </div>
+</section>
+
+<section class="view" id="vLeague">
+  <div class="card mcard" id="lgBody"></div>
 </section>
 
 <section class="view on" id="vSetup">
@@ -407,6 +471,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
       <button class="pri" id="bCopy">結果をコピー（LINE用）</button>
       <button class="sec" id="bAgain">同じ設定でもう1試合</button>
       <button class="sec" id="bNew">新しい試合</button>
+      <button class="pri" id="bLgBack" hidden>リーグ表へ</button>
       <button class="sec" id="bToBoard">スコアボードに戻る</button>
     </div>
   </div>
@@ -517,6 +582,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 <div class="modal" id="mMenu"><div class="card"><h2 style="font-size:26px">設定・メニュー</h2><div class="tools" style="flex-direction:column">
   <div class="mgrid">
     <button class="mbtn" data-go="vPlayers">選手</button>
+    <button class="mbtn" data-go="vLeague">リーグ</button>
     <button class="mbtn" data-go="vMonthly">Avg</button>
     <button class="mbtn" data-go="vReport">月報</button>
     <button class="mbtn" data-go="vHist">履歴</button>
@@ -528,6 +594,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
   <button class="dng" id="uAbort">試合を中止する（記録に残す）</button>
   <button class="pri" id="uClose">閉じる</button>
 </div></div></div>
+<div class="modal" id="mLgIn"><div class="card"><h2 style="font-size:24px" id="liTitle"></h2><p style="margin:0 0 8px;font-size:14px;opacity:.75">紙の試合票などで行った試合の結果を入れます。</p><div id="liBody"></div><div class="tools"><button class="pri" id="liOk">保存</button><button class="sec" id="liNo">キャンセル</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -565,13 +632,15 @@ function cloudDelGame(id){if(fsdb&&id)fsdb.collection('tcGames').doc(id).delete(
 const savePlayers=()=>{store.set('players',players);if(!fsdb)return;const now={};players.forEach(p=>now[p.name]=JSON.stringify(p));
   for(const n in now)if(cloudPl[n]!==now[n]){cloudPl[n]=now[n];fsdb.collection('tcPlayers').doc(pid(n)).set({j:now[n]}).catch(cloudFail)}
   for(const n in cloudPl)if(!(n in now)){delete cloudPl[n];fsdb.collection('tcPlayers').doc(pid(n)).delete().catch(cloudFail)}};
-function refreshViews(){const on=v=>$(v).classList.contains('on');if(on('vGame'))renderGame();if(on('vHist'))renderHist();if(on('vMonthly'))renderMonthly();if(on('vReport'))renderReport();if(on('vPlayers')&&!document.activeElement.closest('#vPlayers'))renderPlayers()}
+function refreshViews(){const on=v=>$(v).classList.contains('on');if(on('vGame'))renderGame();if(on('vHist'))renderHist();if(on('vMonthly'))renderMonthly();if(on('vReport'))renderReport();if(on('vLeague')&&!lgEdit)renderLeague();if(on('vPlayers')&&!document.activeElement.closest('#vPlayers'))renderPlayers()}
 function renderCloud(){const e=document.getElementById('cloudSt');if(!e)return;e.textContent=!fsdb?'共有：使っていません（この画面では記録はこの端末だけに残ります）':cloudOK?'共有：つながっています（5台の記録が1つにまとまります）':'共有：接続を待っています…';e.className='cloudst '+(fsdb&&cloudOK?'ok':'')}
 function startCloud(){if(!fsdb)return;
   fsdb.collection('tcGames').onSnapshot(q=>{cloudOK=true;renderCloud();
     const arr=q.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(Boolean);
     if(!store.get('migrated',false)){store.set('migrated',true);const have=new Set(arr.map(x=>x.id));for(const x of store.get('hist',[])){if(!x.id)x.id=gid();if(!have.has(x.id)){arr.push(x);cloudPutGame(x)}}}
     arr.sort((a,b)=>b.date-a.date);store.set('hist',arr);refreshViews()},e=>{cloudOK=false;renderCloud()});
+  fsdb.collection('tcLeagues').onSnapshot(q=>{const arr=q.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(Boolean);
+    leagues=arr;store.set('leagues',leagues);if($('vLeague').classList.contains('on')&&!lgEdit&&!document.activeElement.closest('#vLeague'))renderLeague()},e=>{});
   fsdb.collection('tcPlayers').onSnapshot(q=>{const arr=[];cloudPl={};q.docs.forEach(d=>{try{const p=JSON.parse(d.data().j);arr.push(p);cloudPl[p.name]=d.data().j}catch(e){}});
     if(!store.get('migratedP',false)){store.set('migratedP',true);for(const p of players)if(!arr.some(x=>x.name===p.name))arr.push(p)}
     players=arr;savePlayers();refreshViews()},e=>{});}
@@ -792,7 +861,7 @@ function result(){
 function finish(){
   G.over=true;G.end=Date.now();const r=result();
   const h=store.get('hist',[]);
-  const entry={id:gid(),date:G.start,end:G.end,w:r.w,how:r.how,limit:G.limit,table:G.table||0,abort:!!G.abort,p:G.p.map(p=>({name:p.name,target:p.target,score:p.score,inn:p.inn,hr:p.hr}))};h.unshift(entry);G.histId=entry.id;
+  const entry={id:gid(),date:G.start,end:G.end,w:r.w,how:r.how,limit:G.limit,table:G.table||0,abort:!!G.abort,p:G.p.map(p=>({name:p.name,target:p.target,score:p.score,inn:p.inn,hr:p.hr}))};if(G.lg)entry.lg=G.lg;h.unshift(entry);G.histId=entry.id;
   store.set('hist',h.slice(0,5000));cloudPutGame(entry);
   G.saved=true;save();
   renderGame();renderResult();show('vResult');
@@ -845,7 +914,7 @@ function renderSheet(){
   $('sheet').innerHTML=`<table><tr><th>Inning</th>${cols.map(k=>`<th>${k+1}</th>`).join('')}<th>計</th><th>Avg</th></tr>${G.p.map((p,i)=>`<tr class="r${i}"><td>${esc(p.name)}</td>${cols.map(k=>cell(p,i,k)).join('')}<td>${p.score}</td><td>${avg(p.score,p.inn)}</td></tr>`).join('')}</table>`;
 }
 function renderResult(){
-  const r=result();
+  const r=result();$('bLgBack').hidden=!(G&&G.lg);
   $('rTitle').textContent=r.w<0?(G.abort?'試合中止':'引き分け'):`${G.p[r.w].name} の勝ち`;
   $('rSub').textContent=`${r.how}・試合時間 ${durJ(elapsed())}`;
   $('rBody').innerHTML=G.p.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.score} / ${p.target}</td><td class="num">${p.inn}</td><td class="num">${avg(p.score,p.inn)}</td><td class="num">${p.hr}</td></tr>`).join('');
@@ -1091,6 +1160,7 @@ $('bNew').onclick=()=>newBoard(false);
 $('bToBoard').onclick=()=>{show('vGame');renderGame()};
 for(const t of document.querySelectorAll('.tab'))t.onclick=()=>{const v=t.dataset.tab;
   if(v==='vPlayers')renderPlayers();
+  if(v==='vLeague')renderLeague();
   if(v==='vHist')renderHist();
   if(v==='vMonthly')renderMonthly();
   if(v==='vReport')renderReport();
@@ -1108,6 +1178,201 @@ $('hList').addEventListener('click',e=>{const b=e.target.closest('[data-hdel]');
 $('hList').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)renderHist(b.dataset.pl)});
 $('bFull').onclick=full;
 document.addEventListener('keydown',e=>{if(!$('vGame').classList.contains('on')||e.target.tagName==='INPUT')return;if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();point()}else if(e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();miss()}else if(e.key==='Backspace'){e.preventDefault();undo()}else if(e.key==='-'){minus()}});
+
+/* ---- league (リーグ戦・決勝トーナメント) ----
+   Modeled on the carom league workbook the shop uses: groups play a round robin, each cell keeps
+   points / innings / high run, the table shows W D L, WP (W×2+D), 撞切, HR, BG, TP, TI, G.A. and G.A./H.C.,
+   and the order is WP first, then G.A./H.C. Group places feed a knockout (A1, B1, A2, B2 … seeded). */
+let leagues=store.get('leagues',[]),lgCur=store.get('lgCur',null),lgGrp=0,lgEdit=null,lgIn=null;
+const GL=i=>String.fromCharCode(65+i);
+const lgGet=id=>leagues.find(x=>x.id===id);
+function lgSave(L){L.upd=Date.now();const k=leagues.findIndex(x=>x.id===L.id);if(k<0)leagues.unshift(L);else leagues[k]=L;store.set('leagues',leagues);
+  if(fsdb)fsdb.collection('tcLeagues').doc(L.id).set({j:JSON.stringify(L)}).catch(cloudFail)}
+function lgDel(L){leagues=leagues.filter(x=>x.id!==L.id);store.set('leagues',leagues);if(fsdb)fsdb.collection('tcLeagues').doc(L.id).delete().catch(cloudFail)}
+const lgHC=(L,p)=>L.mode==='scr'?L.pts:Math.max(1,Math.ceil(p.hc*(L.ratio||100)/100));
+/* round robin by the circle method; an odd group gets a bye. Returns [{m,g,a,b,r}] with a/b = indexes in the group */
+function lgPairs(L,g){const n=L.groups[g].players.length;if(n<2)return[];const ids=[...Array(n).keys()];if(n%2)ids.push(-1);
+  const N=ids.length,out=[];let arr=ids.slice();
+  for(let r=0;r<N-1;r++){for(let i=0;i<N/2;i++){let a=arr[i],b=arr[N-1-i];if(a<0||b<0)continue;if((r+i)%2)[a,b]=[b,a];out.push({m:`g${g}-${Math.min(a,b)}-${Math.max(a,b)}`,g,a,b,r:r+1})}
+    arr=[arr[0],arr[N-1],...arr.slice(1,N-1)]}
+  return out}
+/* the result of one league match: the latest finished game linked to it, unless an admin entered or voided one */
+function lgResults(L){const res={},hist=store.get('hist',[]),vo=new Set(L.voidG||[]);
+  for(const x of hist){if(!x.lg||x.lg.id!==L.id||x.abort||vo.has(x.id))continue;const o=res[x.lg.m];if(!o||(x.end||x.date)>o.at)res[x.lg.m]={p:x.p,w:x.w,at:x.end||x.date,gid:x.id,table:x.table}}
+  for(const m in (L.man||{})){const x=L.man[m];if(!res[m]||x.at>res[m].at)res[m]={p:x.p,w:x.w,at:x.at,man:true}}
+  return res}
+/* one player's side of a result: W, D or L, with points, innings, high run */
+function lgSide(r,name){const k=r.p.findIndex(p=>p.name===name);if(k<0)return null;const p=r.p[k],o=r.p[1-k];
+  const out=r.w===k?'W':r.w<0?'D':'L';return{out,score:p.score,inn:p.inn,hr:p.hr||0,reached:p.score>=p.target,opp:o}}
+function lgTable(L,g,res){const pl=L.groups[g].players,pairs=lgPairs(L,g);
+  const rows=pl.map((p,i)=>({i,name:p.name,hc:lgHC(L,p),W:0,D:0,L:0,TP:0,TI:0,HR:0,BG:0,cut:0,cells:{}}));
+  for(const q of pairs){const r=res[q.m];if(!r)continue;for(const [me,op] of [[q.a,q.b],[q.b,q.a]]){const R=rows[me],s=lgSide(r,R.name);if(!s)continue;
+    R.cells[op]=s;R[s.out]++;R.TP+=s.score;R.TI+=s.inn;R.HR=Math.max(R.HR,s.hr);
+    if(s.out==='W'&&s.reached){if(!R.BG||s.inn<R.BG)R.BG=s.inn;if(s.inn===1)R.cut++}}}
+  for(const R of rows){R.G=R.W+R.D+R.L;R.WP=R.W*2+R.D;R.GA=R.TI?Math.floor(R.TP/R.TI*1000)/1000:0;R.GAH=R.TI?Math.floor(R.TP/R.TI/R.hc*10000)/10000:0;R.hrr=R.HR/R.hc}
+  const ord=rows.filter(R=>R.G).sort((a,b)=>b.WP-a.WP||b.GAH-a.GAH||b.cut-a.cut);
+  ord.forEach((R,k)=>{R.rank=k&&ord[k-1].WP===R.WP&&ord[k-1].GAH===R.GAH&&ord[k-1].cut===R.cut?ord[k-1].rank:k+1});
+  const top=f=>Math.max(0,...rows.map(f));const hrTop=top(R=>R.hrr),gaTop=top(R=>R.GAH),bgTop=Math.min(...rows.filter(R=>R.BG).map(R=>R.BG));
+  for(const R of rows){R.topHR=R.HR&&R.hrr===hrTop;R.topGA=R.GAH&&R.GAH===gaTop;R.topBG=R.BG&&R.BG===bgTop}
+  const tp=rows.reduce((s,R)=>s+R.TP,0),ti=rows.reduce((s,R)=>s+R.TI,0);
+  return{rows,pairs,done:pairs.filter(q=>res[q.m]).length,total:avg(tp,ti)}}
+/* knockout: standard seeding positions, so 1 and 2 can only meet in the final */
+function seedPos(n){let a=[1];while(a.length<n){const m=a.length*2+1;a=a.flatMap(x=>[x,m-x])}return a}
+function lgSeeds(L,res){const all=[];L.groups.forEach((G0,g)=>{for(const R of lgTable(L,g,res).rows)if(R.rank)all.push({name:R.name,hc:R.hc,rank:R.rank,g})});
+  return all.sort((a,b)=>a.rank-b.rank||a.g-b.g).slice(0,L.ko.size)}
+function lgBracket(L,res){const S=L.ko.seeds||[];if(!S.length)return null;const n=L.ko.size,pos=seedPos(n),rounds=[];
+  let cur=[];for(let i=0;i<n/2;i++)cur.push([S[pos[2*i]-1]||null,S[pos[2*i+1]-1]||null]);
+  const winOf=(m,a,b,r0)=>{if(r0&&a&&!b)return{w:a,l:null,bye:true};if(r0&&b&&!a)return{w:b,l:null,bye:true};if(!a||!b)return null;const r=res[m];let k=-1;
+    if(r){const ia=r.p.findIndex(p=>p.name===a.name);k=r.w>=0?(r.w===ia?0:1):(L.koWin&&L.koWin[m]!==undefined?L.koWin[m]:-1)}
+    else if(L.koWin&&L.koWin[m]!==undefined)k=L.koWin[m];
+    return k<0?{tie:!!r}:{w:k?b:a,l:k?a:b}};
+  let r=0;while(cur.length){const row=cur.map(([a,b],i)=>{const m=`ko-${r}-${i}`;return{m,a,b,r,...(winOf(m,a,b,r===0)||{})}});rounds.push(row);
+    if(row.length===1)break;const nx=[];for(let i=0;i<row.length;i+=2)nx.push([row[i].w||null,row[i+1].w||null]);cur=nx;r++}
+  let third=null;if(L.ko.third&&n>=4){const sf=rounds[rounds.length-2];const a=sf[0].l||null,b=sf[1].l||null;third={m:'ko-3rd',a,b,r:-1,...(a&&b?winOf('ko-3rd',a,b)||{}:{})}}
+  return{rounds,third}}
+const rName=(n,r)=>{const left=n>>r;return left===2?'決勝':left===4?'準決勝':left===8?'準々決勝':`${left}名`};
+function lgLabel(L,q){return q.g!==undefined?`${L.name}・${L.groups.length>1?GL(q.g)+'組 ':''}第${q.r}節`:`${L.name}・${q.r<0?'3位決定戦':rName(L.ko.size,q.r)}`}
+/* start a league match on this table */
+function lgStart(L,m,a,b,label){const go=()=>{begin([a.name,b.name],[lgHC(L,a),lgHC(L,b)],L.limit,L.eq);G.lg={id:L.id,m,label};save();renderGame();toast(label+' を始めます')};
+  if(G&&G.started&&!G.over){ask('今の試合を中止して始めますか？','今の試合は「中止」として記録に残ります。',()=>{G.abort=true;acct();const was=G;finish();go()});return}
+  ask(`${a.name} 対 ${b.name}`,`${label}\n先攻（白）${a.name}・持ち点 ${lgHC(L,a)}\n後攻（黄）${b.name}・持ち点 ${lgHC(L,b)}\n${L.limit?L.limit+'イニング制限・':''}${L.eq?'裏撞き有':'裏撞き無'}\nこの台で始めますか？`,go,'この台で始める','やめる')}
+function lgText(L){const res=lgResults(L),out=[`【${L.name}】${L.date?L.date.replace(/-/g,'/'):''}`];
+  L.groups.forEach((G0,g)=>{const T=lgTable(L,g,res);if(L.groups.length>1)out.push('',`■ ${GL(g)}組`);
+    for(const R of [...T.rows].sort((a,b)=>(a.rank||99)-(b.rank||99)))out.push(`${R.rank?R.rank+'位':'－'} ${R.name}（${R.hc}）${R.W}勝${R.D?R.D+'分':''}${R.L}敗 WP${R.WP} G.A. ${R.GA.toFixed(3)}${R.HR?' HR'+R.HR:''}`);
+    out.push(`Total Average ${T.total}`)});
+  const B=L.ko.size&&lgBracket(L,res);if(B){const f=B.rounds[B.rounds.length-1][0];out.push('','■ 決勝トーナメント');if(f.w)out.push(`🏆 優勝 ${f.w.name}`,`🥈 準優勝 ${f.l.name}`);if(B.third&&B.third.w)out.push(`🥉 3位 ${B.third.w.name}`)}
+  return out.join('\n')}
+
+/* ---- league screens ---- */
+function renderLeague(){const el=$('lgBody');if(!el)return;
+  if(lgEdit)return renderLgEdit(el);
+  const L=lgCur&&lgGet(lgCur);
+  if(!L){const list=[...leagues].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created);
+    el.innerHTML=`<h2>リーグ戦</h2><p style="margin:0">組ごとの総当たりと、組の上位による決勝トーナメントを運営します。対戦表の「開始」で、その台のスコアボードに選手と持ち点が入り、終わった試合は自動で成績表に入ります（共有している5台どこからでも）。リーグを作る・直すには管理者の暗証番号が必要です。</p>
+    <div class="lg-list">${list.length?list.map(x=>{const n=x.groups.reduce((s,g)=>s+g.players.length,0);return`<button class="lg-item" data-act="open" data-id="${x.id}"><b>${esc(x.name)}</b><span>${x.date?x.date.replace(/-/g,'/'):''}・${x.groups.length}組・${n}人${x.ko.size?`・決勝${x.ko.size}名`:''}${x.done?'・終了':''}</span></button>`}).join(''):'<div class="empty">まだリーグがありません。</div>'}</div>
+    <div class="tools"><button class="pri" data-act="new">＋ 新しいリーグを作る</button></div>`;return}
+  const res=lgResults(L),G0=L.groups.length;if(lgGrp>G0)lgGrp=0;
+  const tabs=L.groups.map((g,i)=>`<button class="lg-tab ${lgGrp===i?'on':''}" data-act="grp" data-g="${i}">${G0>1?GL(i)+'組':'リーグ表'}</button>`).join('')+(L.ko.size?`<button class="lg-tab ${lgGrp===G0?'on':''}" data-act="grp" data-g="${G0}">決勝トーナメント</button>`:'');
+  const head=`<div class="lg-head"><button class="sec" data-act="list">‹ 一覧</button><div><h2>${esc(L.name)}</h2><p class="lg-sub">${L.date?L.date.replace(/-/g,'/')+'・':''}${esc(L.place||'')}・${L.mode==='scr'?`スクラッチ W=${L.pts}`:`持ち点制${(L.ratio||100)!==100?'（×'+L.ratio+'%）':''}`}・${L.limit?L.limit+'イニング制限':'イニング制限なし'}・${L.eq?'裏撞き有':'裏撞き無'}</p></div></div><div class="lg-tabs">${tabs}</div>`;
+  let body='';
+  if(lgGrp<G0)body=lgGroupHTML(L,lgGrp,res);else body=lgKoHTML(L,res);
+  el.innerHTML=head+body+`<div class="tools"><button class="sec" data-act="copy">結果をコピー（LINE用）</button><button class="sec" data-act="edit">リーグの設定を直す（管理者）</button>${L.ko.size&&lgGrp<G0?'':''}<button class="dng" data-act="del">このリーグを消す（管理者）</button></div>`;
+}
+function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'&&s.reached?'W':s.score;
+  return`<span class="lc-m ${s.out}">${s.out==='W'?'○':s.out==='D'?'△':'✕'}</span><b>${big}</b><small>${s.inn}<i>回</i>${s.hr?` HR${s.hr}`:''}</small>`}
+function lgGroupHTML(L,g,res){const T=lgTable(L,g,res),pl=L.groups[g].players,n=pl.length;
+  const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th>持点</th>${pl.map((p,j)=>`<th class="lg-op">${j+1}</th>`).join('')}<th>W</th><th>D</th><th>L</th><th class="hl">WP</th><th>撞切</th><th>HR</th><th>BG</th><th>TP</th><th>TI</th><th class="hl">G.A.</th><th>G.A./H.C.</th><th class="hl">順位</th></tr></thead><tbody>
+  ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num">${R.hc}</td>${pl.map((p,j)=>i===j?'<td class="lg-x"></td>':`<td class="lc">${cellHTML(R.cells[j],R.hc)}</td>`).join('')}
+  <td class="num">${R.G?R.W:''}</td><td class="num">${R.G?R.D:''}</td><td class="num">${R.G?R.L:''}</td><td class="num hl"><b>${R.G?R.WP:''}</b></td><td class="num">${R.cut||''}</td><td class="num ${R.topHR?'lgtop':''}">${R.HR||''}</td><td class="num ${R.topBG?'lgtop':''}">${R.BG||''}</td><td class="num">${R.G?R.TP:''}</td><td class="num">${R.G?R.TI:''}</td><td class="num hl ${R.topGA?'lgtop':''}">${R.TI?R.GA.toFixed(3):''}</td><td class="num">${R.TI?'['+R.GAH.toFixed(4)+']':''}</td><td class="num hl rk ${R.rank&&R.rank<=(L.prize||3)?'pz':''}">${R.rank||''}</td></tr>`).join('')}
+  </tbody></table></div><p class="lg-foot">Total Average = ${T.total}　・　${T.done} / ${T.pairs.length} 試合終了　・　順位は WP（勝ち×2＋引き分け）→ G.A./H.C. の順。<b class="top-k">赤字</b>は組の最高（HR は持ち点に対する割合、BG は最少イニングの勝ち）。</p>`;
+  const byR={};for(const q of T.pairs)(byR[q.r]=byR[q.r]||[]).push(q);
+  const list=Object.keys(byR).map(r=>`<div class="lg-setsu"><h3>第${r}節</h3>${byR[r].map(q=>lgMatchRow(L,q,pl[q.a],pl[q.b],res[q.m],lgLabel(L,q))).join('')}</div>`).join('');
+  return tbl+`<h3 class="lg-h3">取組表</h3><div class="lg-pairs">${list||'<div class="empty">選手が2人以上いる組に取組ができます。</div>'}</div>`}
+function lgMatchRow(L,q,a,b,r,label){const sc=p=>{if(!r)return'';const k=r.p.findIndex(x=>x.name===p.name);const x=r.p[k];return`<span class="num">${x?x.score:''}</span>`};
+  const win=r?(r.w<0?'引き分け':r.p[r.w]?'勝ち：'+esc(r.p[r.w].name):''):'';
+  const inn=r?`${Math.max(...r.p.map(p=>p.inn))}イニング${r.man?'・手入力':r.table?'・'+TB(r.table):''}`:'';
+  return`<div class="lg-m ${r?'done':''}"><div class="lg-mp"><span>${esc(a.name)} <small>${lgHC(L,a)}</small></span>${r?`<b>${sc(a)} – ${sc(b)}</b>`:'<b class="vs">vs</b>'}<span>${esc(b.name)} <small>${lgHC(L,b)}</small></span></div>
+  <div class="lg-ma">${r?`<small>${win}・${inn}</small>`:''}${r?'':`<button class="pri" data-act="start" data-m="${q.m}">開始</button>`}<button class="sec" data-act="man" data-m="${q.m}">${r?'直す':'手入力'}</button>${r?`<button class="sec" data-act="void" data-m="${q.m}">取消</button>`:''}</div></div>`}
+function lgKoHTML(L,res){
+  if(!L.ko.seeds||!L.ko.seeds.length){const S=lgSeeds(L,res);
+    return`<p style="margin:14px 0 0">組の順位から、上位 ${L.ko.size} 名で決勝トーナメントを作ります（${L.groups.length>1?'A組1位、B組1位、A組2位…の順にシード。':''}1位と2位は決勝まで当たりません）。組の試合が終わってから作ってください。</p>
+    <ol class="lg-seed">${S.map(s=>`<li>${esc(s.name)} <small>${L.groups.length>1?GL(s.g)+'組':''}${s.rank}位・持ち点 ${s.hc}</small></li>`).join('')}</ol>
+    <div class="tools"><button class="pri" data-act="komake" ${S.length<2?'disabled':''}>この順で決勝トーナメントを作る（管理者）</button></div>`}
+  const B=lgBracket(L,res);const n=L.ko.size;
+  const card=(x,label)=>{const r=res[x.m],nm=p=>p?esc(p.name):'<i>未定</i>',hc=p=>p?`<small>${lgHC(L,p)}</small>`:'';
+    const sc=p=>{if(!r||!p)return'';const k=r.p.findIndex(y=>y.name===p.name);return r.p[k]?r.p[k].score:''};
+    const wn=p=>x.w&&p&&x.w.name===p.name?'win':'';
+    return`<div class="ko-m"><div class="ko-l">${label}</div><div class="ko-p ${wn(x.a)}">${nm(x.a)} ${hc(x.a)}<b class="num">${sc(x.a)}</b></div><div class="ko-p ${wn(x.b)}">${nm(x.b)} ${hc(x.b)}<b class="num">${sc(x.b)}</b></div>
+    <div class="lg-ma">${x.bye?'<small>不戦勝</small>':''}${x.a&&x.b&&!r&&!x.w?`<button class="pri" data-act="kstart" data-m="${x.m}">開始</button>`:''}${x.a&&x.b?`<button class="sec" data-act="man" data-m="${x.m}">${r?'直す':'手入力'}</button>`:''}${r?`<button class="sec" data-act="void" data-m="${x.m}">取消</button>`:''}${x.tie?`<button class="pri" data-act="kwin" data-m="${x.m}">勝者を決める</button>`:''}</div></div>`};
+  const f=B.rounds[B.rounds.length-1][0];
+  return`${f.w?`<div class="ko-champ">🏆 優勝 <b>${esc(f.w.name)}</b>　🥈 準優勝 ${esc(f.l.name)}${B.third&&B.third.w?`　🥉 3位 ${esc(B.third.w.name)}`:''}</div>`:''}
+  <div class="scroll"><div class="ko">${B.rounds.map((row,r)=>`<div class="ko-col"><h3>${rName(n,r)}</h3><div class="ko-ms">${row.map((x,i)=>card(x,`${rName(n,r)} ${row.length>1?i+1:''}`)).join('')}</div></div>`).join('')}${B.third?`<div class="ko-col"><h3>3位決定戦</h3><div class="ko-ms">${card(B.third,'3位決定戦')}</div></div>`:''}</div></div>
+  <p class="lg-foot">引き分け（両者が持ち点に到達など）のときは「勝者を決める」で勝ち上がる人を選んでください。</p>
+  <div class="tools"><button class="sec" data-act="koreset">決勝トーナメントを作り直す（管理者）</button></div>`}
+function lgFind(L,m){for(let g=0;g<L.groups.length;g++){const q=lgPairs(L,g).find(x=>x.m===m);if(q)return{q,a:L.groups[g].players[q.a],b:L.groups[g].players[q.b],label:lgLabel(L,q)}}
+  const B=lgBracket(L,lgResults(L));if(!B)return null;const all=[...B.rounds.flat(),...(B.third?[B.third]:[])];const x=all.find(y=>y.m===m);return x&&x.a&&x.b?{q:x,a:x.a,b:x.b,label:lgLabel(L,x)}:null}
+
+/* ---- league editor ---- */
+function renderLgEdit(el){const E=lgEdit;
+  const reg=[...players].sort((a,b)=>b.target-a.target||(a.yomi||a.name).localeCompare(b.yomi||b.name,'ja'));
+  const inL=new Map();E.groups.forEach((g,gi)=>g.players.forEach(p=>inL.set(p.name,{g:gi,hc:p.hc})));
+  const gsel=(name,g)=>`<select data-eg="${esc(name)}">${E.groups.map((x,i)=>`<option value="${i}" ${i===g?'selected':''}>${GL(i)}組</option>`).join('')}</select>`;
+  el.innerHTML=`<h2>${E.id&&lgGet(E.id)?'リーグの設定':'新しいリーグ'}</h2>
+  <div class="lg-form">
+    <label class="w2">大会名<input id="leName" value="${esc(E.name)}" placeholder="例 第1回 REST スリークッションリーグ"></label>
+    <label>日付<input id="leDate" type="date" value="${E.date||''}"></label>
+    <label>会場<input id="lePlace" value="${esc(E.place||'')}"></label>
+    <label>方式<select id="leMode"><option value="hc" ${E.mode!=='scr'?'selected':''}>持ち点（ハンディ）</option><option value="scr" ${E.mode==='scr'?'selected':''}>スクラッチ（全員同じ点数）</option></select></label>
+    <label ${E.mode==='scr'?'':'hidden'}>スクラッチの点数（W=）<input id="lePts" type="number" min="1" value="${E.pts||20}"></label>
+    <label ${E.mode==='scr'?'hidden':''}>持ち点の割合（%・切り上げ）<input id="leRatio" type="number" min="10" max="300" value="${E.ratio||100}"></label>
+    <label>イニング制限<select id="leLimit">${[0,20,25,30,40,50,60].map(v=>`<option value="${v}" ${v===E.limit?'selected':''}>${v||'なし'}</option>`).join('')}</select></label>
+    <label class="chk lg-chk"><input type="checkbox" id="leEq" ${E.eq?'checked':''}>裏撞き有</label>
+    <label>組の数<select id="leGroups">${[1,2,3,4,5,6,7,8].map(v=>`<option ${v===E.groups.length?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label>入賞順位（組ごと）<select id="lePrize">${[1,2,3,4,5,6].map(v=>`<option ${v===(E.prize||3)?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label>決勝トーナメント<select id="leKo">${[0,2,4,8,16].map(v=>`<option value="${v}" ${v===E.ko.size?'selected':''}>${v?v+'名':'なし'}</option>`).join('')}</select></label>
+    <label class="chk lg-chk"><input type="checkbox" id="leThird" ${E.ko.third?'checked':''}>3位決定戦をする</label>
+  </div>
+  <h3 class="lg-h3">出場選手 <small>${E.groups.map((g,i)=>`${E.groups.length>1?GL(i)+'組 ':''}${g.players.length}人`).join('・')}</small></h3>
+  <p class="hint2">チェックした選手が出場します。持ち点は「選手」タブの持ち点が入ります（ここで変えるとこのリーグだけの持ち点になります）。一覧にいない選手は「選手」タブで登録してください。</p>
+  <div class="tools" style="margin-top:6px"><button class="sec" data-act="snake">持ち点順に組分け（均等）</button><button class="sec" data-act="allon">全員チェック</button><button class="sec" data-act="alloff">全員外す</button></div>
+  <div class="lg-pl">${reg.map(p=>{const s=inL.get(p.name);return`<div class="lg-pr ${s?'on':''}"><label class="lg-ck"><input type="checkbox" data-ep="${esc(p.name)}" ${s?'checked':''}><b>${esc(p.name)}</b></label><input type="number" min="1" data-eh="${esc(p.name)}" value="${s?s.hc:p.target}" ${s?'':'disabled'}>${E.groups.length>1&&s?gsel(p.name,s.g):''}</div>`}).join('')||'<div class="empty">「選手」タブで選手を登録してください。</div>'}</div>
+  <div class="tools"><button class="pri" data-act="esave">保存する（管理者）</button><button class="sec" data-act="ecancel">やめる</button></div>`;
+}
+function lgEditRead(){const E=lgEdit;E.name=$('leName').value.trim();E.date=$('leDate').value;E.place=$('lePlace').value.trim();E.mode=$('leMode').value;
+  E.pts=Math.max(1,+$('lePts').value||20);E.ratio=Math.max(10,+$('leRatio').value||100);E.limit=+$('leLimit').value;E.eq=$('leEq').checked;E.prize=+$('lePrize').value;
+  E.ko.size=+$('leKo').value;E.ko.third=$('leThird').checked;const ng=+$('leGroups').value;
+  if(ng!==E.groups.length){const all=E.groups.flatMap(g=>g.players);E.groups=Array.from({length:ng},()=>({players:[]}));all.forEach(p=>E.groups[Math.min(ng-1,0)].players.push(p));if(ng>1)lgSnake()}}
+function lgSnake(){const E=lgEdit,all=E.groups.flatMap(g=>g.players).sort((a,b)=>b.hc-a.hc),n=E.groups.length;E.groups.forEach(g=>g.players=[]);
+  all.forEach((p,k)=>{const r=Math.floor(k/n),i=k%n;E.groups[r%2?n-1-i:i].players.push(p)})}
+function lgNew(){const d=new Date();return{id:'L'+Date.now().toString(36),name:'',date:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,place:'ビリヤードREST',mode:'hc',pts:20,ratio:100,limit:setup.limit||25,eq:setup.eq!==false,prize:3,groups:[{players:[]}],ko:{size:0,third:false,seeds:[]},man:{},koWin:{},voidG:[],created:Date.now()}}
+
+/* manual result entry (games played on paper, or fixes) */
+function openLgIn(L,m){const f=lgFind(L,m);if(!f){toast('この試合はまだ組み合わせが決まっていません');return}
+  const r=lgResults(L)[m];lgIn={L,m,f};const pv=(p,k)=>{if(!r)return'';const x=r.p.find(y=>y.name===p.name);return x?x[k]:''};
+  $('liTitle').textContent=f.label;
+  $('liBody').innerHTML=[f.a,f.b].map((p,i)=>`<div class="li-row"><b>${esc(p.name)} <small>持ち点 ${lgHC(L,p)}</small></b><label>得点<input type="number" inputmode="numeric" min="0" id="li${i}s" value="${pv(p,'score')}"></label><label>イニング<input type="number" inputmode="numeric" min="1" id="li${i}i" value="${pv(p,'inn')}"></label><label>HR<input type="number" inputmode="numeric" min="0" id="li${i}h" value="${pv(p,'hr')}"></label></div>`).join('')+
+  `<label class="li-w">勝敗<select id="liW"><option value="auto">自動（持ち点に先に届いた人／到達率の高い人）</option><option value="0">${esc(f.a.name)} の勝ち</option><option value="1">${esc(f.b.name)} の勝ち</option><option value="-1">引き分け</option></select></label>`;
+  $('mLgIn').classList.add('on')}
+function saveLgIn(){const {L,m,f}=lgIn;const ps=[f.a,f.b].map((p,i)=>({name:p.name,target:lgHC(L,p),score:Math.max(0,+$(`li${i}s`).value||0),inn:Math.max(1,+$(`li${i}i`).value||1),hr:Math.max(0,+$(`li${i}h`).value||0)}));
+  if(ps.some((p,i)=>$(`li${i}s`).value===''||$(`li${i}i`).value==='')){toast('得点とイニングを入れてください');return}
+  let w=$('liW').value;if(w==='auto'){const ha=ps[0].score>=ps[0].target,hb=ps[1].score>=ps[1].target;if(ha&&hb)w=-1;else if(ha||hb)w=ha?0:1;else{const ra=ps[0].score/ps[0].target,rb=ps[1].score/ps[1].target;w=ra===rb?-1:ra>rb?0:1}}else w=+w;
+  for(const p of ps)if(p.hr>p.score)p.hr=p.score;
+  L.man=L.man||{};L.man[m]={p:ps,w,at:Date.now()};if(L.koWin)delete L.koWin[m];lgSave(L);$('mLgIn').classList.remove('on');renderLeague();toast('結果を入れました')}
+
+$('lgBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,L=lgCur&&lgGet(lgCur);
+  if(a==='open'){lgCur=b.dataset.id;store.set('lgCur',lgCur);lgGrp=0;renderLeague();return}
+  if(a==='list'){lgCur=null;store.set('lgCur',null);renderLeague();return}
+  if(a==='grp'){lgGrp=+b.dataset.g;renderLeague();return}
+  if(a==='new'){needAdmin('リーグを作ります。',()=>{lgEdit=lgNew();renderLeague()});return}
+  if(a==='edit'){needAdmin('リーグの設定を直します。',()=>{lgEdit=JSON.parse(JSON.stringify(L));renderLeague()});return}
+  if(a==='ecancel'){lgEdit=null;renderLeague();return}
+  if(lgEdit&&(a==='snake'||a==='allon'||a==='alloff'||a==='esave')){lgEditRead();const E=lgEdit;
+    if(a==='snake'){if(E.groups.length<2){toast('組が1つなので組分けはありません');return}lgSnake();renderLeague();return}
+    if(a==='allon'){const have=new Set(E.groups.flatMap(g=>g.players.map(p=>p.name)));for(const p of players)if(!have.has(p.name))E.groups[0].players.push({name:p.name,hc:p.target});if(E.groups.length>1)lgSnake();renderLeague();return}
+    if(a==='alloff'){E.groups.forEach(g=>g.players=[]);renderLeague();return}
+    if(!E.name){toast('大会名を入れてください');$('leName').focus();return}
+    const n=E.groups.reduce((s,g)=>s+g.players.length,0);if(n<2){toast('出場選手を2人以上選んでください');return}
+    if(E.groups.some(g=>g.players.length<2)){toast('選手が2人未満の組があります');return}
+    const old=lgGet(E.id);
+    if(old&&JSON.stringify(old.groups)!==JSON.stringify(E.groups)&&Object.keys(lgResults(old)).length){ask('組や選手が変わります','すでに入っている結果は、同じ2人の対戦ならそのまま残ります。決勝トーナメントは作り直しになります。',()=>{E.ko.seeds=[];lgCur=E.id;lgSave(E);lgEdit=null;renderLeague();toast('保存しました')});return}
+    lgCur=E.id;store.set('lgCur',lgCur);lgSave(E);lgEdit=null;lgGrp=0;renderLeague();toast('保存しました');return}
+  if(!L)return;
+  if(a==='start'||a==='kstart'){const f=lgFind(L,b.dataset.m);if(f)lgStart(L,b.dataset.m,f.a,f.b,f.label);return}
+  if(a==='man'){needAdmin('試合の結果を手で入れます。',()=>openLgIn(L,b.dataset.m));return}
+  if(a==='void'){const m=b.dataset.m;needAdmin('この試合の結果を取り消します。',()=>ask('結果を取り消しますか？','この試合はまだ行っていない状態に戻ります（試合の記録そのものは履歴に残ります）。',()=>{const r=lgResults(L)[m];if(r){if(r.man)delete L.man[m];else(L.voidG=L.voidG||[]).push(r.gid)}if(L.koWin)delete L.koWin[m];lgSave(L);renderLeague()}));return}
+  if(a==='kwin'){const f=lgFind(L,b.dataset.m);if(!f)return;needAdmin('引き分けの試合の勝者を決めます。',()=>ask('勝ち上がる選手は？',`${f.a.name} 対 ${f.b.name}`,()=>{L.koWin=L.koWin||{};L.koWin[b.dataset.m]=0;lgSave(L);renderLeague()},f.a.name,f.b.name,()=>{L.koWin=L.koWin||{};L.koWin[b.dataset.m]=1;lgSave(L);renderLeague()}));return}
+  if(a==='komake'){needAdmin('決勝トーナメントを作ります。',()=>{L.ko.seeds=lgSeeds(L,lgResults(L)).map(s=>({name:s.name,hc:s.hc,g:s.g,rank:s.rank}));lgSave(L);renderLeague();toast('決勝トーナメントを作りました')});return}
+  if(a==='koreset'){needAdmin('決勝トーナメントを作り直します。',()=>ask('決勝トーナメントを作り直しますか？','組み合わせを組の順位から作り直します。決勝トーナメントの結果は外れます。',()=>{L.ko.seeds=[];for(const k in L.man||{})if(k.startsWith('ko-'))delete L.man[k];L.koWin={};L.voidG=[...(L.voidG||[]),...store.get('hist',[]).filter(x=>x.lg&&x.lg.id===L.id&&String(x.lg.m).startsWith('ko-')).map(x=>x.id)];lgSave(L);renderLeague()}));return}
+  if(a==='copy'){const t=lgText(L);navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>ask('コピーできませんでした','次の文章を長押ししてコピーしてください：\n'+t,()=>{}));return}
+  if(a==='del'){needAdmin('リーグを消します。',()=>ask(`「${L.name}」を消しますか？`,'リーグの表と組み合わせが消えます（試合の記録そのものは履歴に残ります）。元に戻せません。',()=>{lgDel(L);lgCur=null;store.set('lgCur',null);renderLeague();toast('リーグを消しました')}));return}
+});
+$('lgBody').addEventListener('change',e=>{if(!lgEdit)return;const t=e.target;
+  if(t.id==='leMode'||t.id==='leGroups'||t.id==='leKo'){lgEditRead();renderLeague();return}
+  if(t.dataset.ep!==undefined){lgEditRead();const n=t.dataset.ep,E=lgEdit;if(t.checked){const p=players.find(x=>x.name===n);const sz=E.groups.map(g=>g.players.length);E.groups[sz.indexOf(Math.min(...sz))].players.push({name:n,hc:p?p.target:20})}else E.groups.forEach(g=>g.players=g.players.filter(p=>p.name!==n));renderLeague();return}
+  if(t.dataset.eh!==undefined){for(const g of lgEdit.groups)for(const p of g.players)if(p.name===t.dataset.eh)p.hc=Math.max(1,+t.value||1);return}
+  if(t.dataset.eg!==undefined){lgEditRead();const n=t.dataset.eg,E=lgEdit;let pl=null;E.groups.forEach(g=>{const k=g.players.findIndex(p=>p.name===n);if(k>=0)pl=g.players.splice(k,1)[0]});if(pl)E.groups[+t.value].players.push(pl);renderLeague();return}});
+$('liOk').onclick=saveLgIn;$('liNo').onclick=()=>$('mLgIn').classList.remove('on');
+$('bLgBack').onclick=()=>{if(G&&G.lg){lgCur=G.lg.id;store.set('lgCur',lgCur)}document.querySelector('.tab[data-tab="vLeague"]').click()};
 
 /* ---- start ---- */
 if(!/github\.io$/.test(location.hostname)){document.body.classList.add('solo');}
