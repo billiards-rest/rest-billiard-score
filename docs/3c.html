@@ -440,14 +440,15 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
   .slip:nth-child(10n+1),.slip:nth-child(10n+2){break-before:page;page-break-before:always}
   .slip:nth-child(1),.slip:nth-child(2){break-before:auto;page-break-before:auto}
   .sp-h{display:flex;justify-content:space-between;align-items:baseline;font-size:10pt;margin-bottom:2mm}.sp-h b{font-size:12pt}
-  .sp-t{width:100%;border-collapse:collapse;table-layout:fixed}
-  .sp-t th,.sp-t td{border:.35mm solid #000;text-align:center;padding:0}
-  .sp-t thead th{height:6mm;font-size:8pt;font-weight:700;line-height:1.1}.sp-t thead th small{display:block;font-size:5.5pt;font-weight:400}
-  .sp-t tbody td{height:13mm}
-  .sp-t .sp-n{width:30mm;text-align:left;padding:0 1.5mm}.sp-n b{font-size:12pt}
-  .sp-t .sp-hc{width:9mm;font-size:11pt;font-weight:700}.sp-t thead .sp-hc{font-size:8pt}
-  .sp-b{display:inline-block;width:3mm;height:3mm;border-radius:50%;border:.3mm solid #000;margin-right:1.5mm;vertical-align:middle}.sp-b.y{background:#f2c230}
-  .sp-f{font-size:7pt;color:#444;margin-top:1.5mm}
+  .sp-h span{font-size:7pt;color:#444}.sp-h span:last-child{font-size:10pt;color:#000}
+  .sp-tm{display:flex;gap:8mm;margin-top:1.8mm;font-size:9pt}.sp-tm span{border-bottom:.3mm solid #000;min-width:30mm;padding-bottom:.5mm}
+  .sp-pair{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+  .sp-nm{display:flex;align-items:baseline;gap:1.2mm;margin-bottom:1mm;white-space:nowrap;overflow:hidden}.sp-nm>b{font-size:12pt}.sp-nm small{font-size:7pt}.sp-nm small b{font-size:9pt}
+  .sp-box{position:relative;height:27mm;border:.4mm solid #000;border-radius:1.5mm}
+  .sp-hr,.sp-in{position:absolute;font-size:6.5pt;border:.3mm solid #000;display:flex;align-items:flex-start;justify-content:flex-start;padding:.5mm 1mm;box-sizing:border-box}
+  .sp-hr{right:0;top:0;width:11mm;height:8mm;border-top:0;border-right:0;border-bottom-left-radius:1mm}
+  .sp-in{left:0;bottom:0;width:15mm;height:8mm;border-bottom:0;border-left:0;border-top-right-radius:1mm}
+  .sp-b{display:inline-block;width:3mm;height:3mm;border-radius:50%;border:.3mm solid #000;vertical-align:middle;align-self:center}.sp-b.y{background:#f2c230}
 }
 @media(max-width:700px){.lg-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lg-pairs{grid-template-columns:minmax(0,1fr)}.lg-head{flex-direction:column;gap:8px}}
 </style>
@@ -1410,10 +1411,9 @@ function lgSlipList(L,which){const res=lgResults(L),out=[];
   if(/^r\d+$/.test(which))return out.filter(x=>!x.ko&&x.r===+which.slice(1));
   return out.filter(x=>!x.ko)}
 function slipHTML(L,x){const where=x.ko?x.label:`${L.groups.length>1?GL(x.g)+'組・':''}第${x.r}節`;
-  const row=(p,ball)=>`<tr><td class="sp-n"><span class="sp-b ${ball}"></span><b>${esc(p.name)}</b></td><td class="sp-hc">${lgHC(L,p)}</td><td class="sp-v"></td><td class="sp-v"></td><td class="sp-v"></td></tr>`;
-  return`<section class="slip"><div class="sp-h"><b>${where}${x.no?` No.${x.no}`:''}</b><span>台＿＿</span></div>
-  <table class="sp-t"><thead><tr><th class="sp-n">選手</th><th class="sp-hc">持点</th><th>得点<small>（届いたらW）</small></th><th>イニング</th><th>HR</th></tr></thead><tbody>${row(x.a,'w')}${row(x.b,'y')}</tbody></table>
-  <div class="sp-f">${esc(L.name)}</div></section>`}
+  const side=(p,ball,lab)=>`<div class="sp-side"><div class="sp-nm"><span class="sp-b ${ball}"></span><b>${esc(p.name)}</b><small>${lab}・持点 <b>${lgHC(L,p)}</b></small></div><div class="sp-box"><span class="sp-hr">HR</span><span class="sp-in">イニング</span></div></div>`;
+  return`<section class="slip"><div class="sp-h"><b>${where}${x.no?` No.${x.no}`:''}</b><span>${esc(L.name)}</span><span>台＿＿</span></div>
+  <div class="sp-pair">${side(x.a,'w','先攻')}${side(x.b,'y','後攻')}</div><div class="sp-tm"><span>開始　　：</span><span>終了　　：</span></div></section>`}
 function printSlips(L,which){const list=lgSlipList(L,which);if(!list.length){toast('印刷する試合がありません');return}
   let pa=$('printArea');if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa)}
   pa.innerHTML=list.map(x=>slipHTML(L,x)).join('');document.body.classList.add('printing');
