@@ -446,6 +446,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
   .sp-pair{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
   .sp-nm{display:flex;align-items:baseline;gap:1.2mm;margin-bottom:1mm;white-space:nowrap;overflow:hidden}.sp-nm>b{font-size:12pt}.sp-nm small{font-size:7pt}.sp-nm small b{font-size:9pt}
   .sp-sg{margin-top:1.2mm;font-size:7pt;border-bottom:.3mm solid #000;height:5.5mm;display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:.4mm;color:#333}
+  .sp-fs{margin-left:auto;display:flex;align-items:center;gap:.6mm;font-size:6.5pt}.sp-fs i{display:inline-block;width:3.2mm;height:3.2mm;border:.3mm solid #000}
   .sp-ck{display:flex;align-items:center;gap:.8mm;font-size:5.5pt}.sp-ck i{display:inline-block;width:3.6mm;height:3.6mm;border:.3mm solid #000}
   .sp-box{position:relative;height:21.5mm;border:.4mm solid #000;border-radius:1.5mm}
   .sp-hr,.sp-in{position:absolute;font-size:6.5pt;border:.3mm solid #000;display:flex;align-items:flex-start;justify-content:flex-start;padding:.5mm 1mm;box-sizing:border-box}
@@ -1425,9 +1426,9 @@ function lgSlipList(L,which){const res=lgResults(L),out=[];
   if(/^r\d+$/.test(which))return out.filter(x=>!x.ko&&x.r===+which.slice(1));
   return out.filter(x=>!x.ko)}
 function slipHTML(L,x){const where=x.ko?x.label:`${L.groups.length>1?GL(x.g)+'組・':''}第${x.r}節`;
-  const side=(p,ball,lab)=>`<div class="sp-side"><div class="sp-nm"><span class="sp-b ${ball}"></span><b>${esc(p.name)}</b><small>${lab}・持点 <b>${lgHC(L,p)}</b></small></div><div class="sp-box"><span class="sp-hr">HR</span><span class="sp-in">イニング</span></div><div class="sp-sg"><span>確認サイン</span><span class="sp-ck"><i></i>略式はレ点</span></div></div>`;
+  const side=(p)=>`<div class="sp-side"><div class="sp-nm"><b>${esc(p.name)}</b><small>持点 <b>${lgHC(L,p)}</b></small><span class="sp-fs"><i></i>先攻</span></div><div class="sp-box"><span class="sp-hr">HR</span><span class="sp-in">イニング</span></div><div class="sp-sg"><span>確認サイン</span><span class="sp-ck"><i></i>略式はレ点</span></div></div>`;
   return`<section class="slip"><div class="sp-h"><b>${where}${x.no?` No.${x.no}`:''}</b><span>${esc(L.name)}</span><span>台＿＿</span></div>
-  <div class="sp-pair">${side(x.a,'w','先攻')}${side(x.b,'y','後攻')}</div><div class="sp-tm"><span><em>開始</em><u></u><b>:</b><u></u></span><span><em>終了</em><u></u><b>:</b><u></u></span></div></section>`}
+  <div class="sp-pair">${side(x.a)}${side(x.b)}</div><div class="sp-tm"><span><em>開始</em><u></u><b>:</b><u></u></span><span><em>終了</em><u></u><b>:</b><u></u></span></div></section>`}
 function printSlips(L,which){const list=lgSlipList(L,which);if(!list.length){toast('印刷する試合がありません');return}
   let pa=$('printArea');if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa)}
   pa.innerHTML=list.map(x=>slipHTML(L,x)).join('');document.body.classList.add('printing');
@@ -1435,7 +1436,7 @@ function printSlips(L,which){const list=lgSlipList(L,which);if(!list.length){toa
   window.addEventListener('afterprint',done);setTimeout(()=>{try{window.print()}catch(e){toast('この画面では印刷できません');done()}},50)}
 function lgStart(L,m,a,b,label){const go=()=>{begin([a.name,b.name],[lgHC(L,a),lgHC(L,b)],L.limit,L.eq);const t=myTable();G.lg={id:L.id,m,label,t};save();setLive(L,t,m,label);renderGame();toast(label+' を始めます')};
   if(G&&G.started&&!G.over){ask('今の試合を中止して始めますか？','今の試合は「中止」として記録に残ります。',()=>{G.abort=true;acct();const was=G;finish();go()});return}
-  ask(`${a.name} 対 ${b.name}`,`${label}\n先攻（白）${a.name}・持ち点 ${lgHC(L,a)}\n後攻（黄）${b.name}・持ち点 ${lgHC(L,b)}\n${L.limit?L.limit+'イニング制限・':''}${L.eq?'裏撞き有':'裏撞き無'}\nこの台で始めますか？`,go,'この台で始める','やめる')}
+  ask(`${a.name} 対 ${b.name}`,`${label}\n${a.name}・持ち点 ${lgHC(L,a)}\n${b.name}・持ち点 ${lgHC(L,b)}\n${L.limit?L.limit+'イニング制限・':''}${L.eq?'裏撞き有':'裏撞き無'}\n先攻・後攻はバンキングで決めて、スコアボードの「先攻⇄後攻」で入れ替えてください。\nこの台で始めますか？`,go,'この台で始める','やめる')}
 function lgText(L){const res=lgResults(L),out=[`【${L.name}】${L.date?L.date.replace(/-/g,'/'):''}`];
   L.groups.forEach((G0,g)=>{const T=lgTable(L,g,res);if(L.groups.length>1)out.push('',`■ ${GL(g)}組`);
     for(const R of [...T.rows].sort((a,b)=>(a.rank||99)-(b.rank||99)))out.push(`${R.rank?R.rank+'位':'－'} ${R.name}（${R.hc}）${R.W}勝${R.D?R.D+'分':''}${R.L}敗 WP${R.WP} G.A. ${R.GA.toFixed(3)}${R.HR?' HR'+R.HR:''}`);
