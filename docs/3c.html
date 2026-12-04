@@ -554,6 +554,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
     <p style="margin:0">お店の試合記録です（共有につながっている端末どうしで1つにまとまります）。選手名をタップするとその選手の通算が見られます。試合の記録はすべて残り、消すときは各記録の「消す」を押して、管理者の暗証番号を入れてください。</p>
     <div id="hStats"></div>
     <div class="hist" id="hList"></div>
+    <div class="tools" id="hMore" hidden style="justify-content:center"><button class="sec" id="hMoreB" style="min-width:220px">もっと見る<small id="hMoreN" style="display:block;font-size:12px;opacity:.7"></small></button></div>
     <div class="tools">
       <button class="pri" id="bBack">戻る</button>
       <button class="sec" id="bClear">履歴をすべて消す（管理者）</button>
@@ -635,8 +636,10 @@ const savePlayers=()=>{store.set('players',players);if(!fsdb)return;const now={}
 function refreshViews(){const on=v=>$(v).classList.contains('on');if(on('vGame'))renderGame();if(on('vHist'))renderHist();if(on('vMonthly'))renderMonthly();if(on('vReport'))renderReport();if(on('vLeague')&&!lgEdit)renderLeague();if(on('vPlayers')&&!document.activeElement.closest('#vPlayers'))renderPlayers()}
 function renderCloud(){const e=document.getElementById('cloudSt');if(!e)return;e.textContent=!fsdb?'共有：使っていません（この画面では記録はこの端末だけに残ります）':cloudOK?'共有：つながっています（5台の記録が1つにまとまります）':'共有：接続を待っています…';e.className='cloudst '+(fsdb&&cloudOK?'ok':'')}
 function startCloud(){if(!fsdb)return;
-  fsdb.collection('tcGames').onSnapshot(q=>{cloudOK=true;renderCloud();
-    const arr=q.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(Boolean);
+  let first=true;
+  fsdb.collection('tcGames').where(firebase.firestore.FieldPath.documentId(),'>=',idAt(ymStart(LIVE_FROM)-2*DAY)).onSnapshot(q=>{cloudOK=true;renderCloud();
+    const arr=q.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(okGame);
+    if(first){first=false;setTimeout(loadSums,1500)}
     if(!store.get('migrated',false)){store.set('migrated',true);const have=new Set(arr.map(x=>x.id));for(const x of store.get('hist',[])){if(!x.id)x.id=gid();if(!have.has(x.id)){arr.push(x);cloudPutGame(x)}}}
     arr.sort((a,b)=>b.date-a.date);store.set('hist',arr);refreshViews()},e=>{cloudOK=false;renderCloud()});
   fsdb.collection('tcLeagues').onSnapshot(q=>{const arr=q.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(x=>x&&x.id&&Array.isArray(x.groups)&&x.ko);
@@ -647,7 +650,57 @@ function startCloud(){if(!fsdb)return;
 const hira=s=>String(s||'').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/\s/g,'');
 const DK={か:'が',き:'ぎ',く:'ぐ',け:'げ',こ:'ご',さ:'ざ',し:'じ',す:'ず',せ:'ぜ',そ:'ぞ',た:'だ',ち:'ぢ',つ:'づ',て:'で',と:'ど',は:'ば',ひ:'び',ふ:'ぶ',へ:'べ',ほ:'ぼ'};
 const HD={は:'ぱ',ひ:'ぴ',ふ:'ぷ',へ:'ぺ',ほ:'ぽ'};
-function career(name){let s=0,i=0;for(const x of store.get('hist',[])){if(x.abort)continue;const p=x.p.find(p=>p.name===name);if(p){s+=p.score;i+=p.inn}}return i?s/i:null}
+/* ---- keeping reads light ----
+   The live listener only covers the last few months (this month and the two before). Older months are
+   read only when a screen needs them (Avg / 月報 of an old month, history "もっと見る", an old league), and
+   all-time player figures come from one summary document per finished month (id "S" + yyyymm, kind "sum"). */
+const FIRST_YM=202611,DAY=864e5;
+const ymOf=t=>{const d=new Date(t);return d.getFullYear()*100+d.getMonth()+1};
+const ymStart=ym=>new Date(Math.floor(ym/100),ym%100-1,1).getTime();
+const ymNext=ym=>ym%100===12?ym+89:ym+1;
+const ymPrev=ym=>ym%100===1?ym-89:ym-1;
+const LIVE_FROM=Math.max(ymPrev(ymPrev(ymOf(Date.now()))),FIRST_YM);
+const idAt=t=>'g'+Math.max(0,Math.floor(t)).toString(36);
+let past={},sums={},statsCache=null,statsKey='',loadingPast=null;
+const okGame=x=>x&&Array.isArray(x.p)&&x.kind!=='sum';
+function gamesAll(){const m=new Map();for(const k in past)for(const x of past[k])m.set(x.id||x.date,x);for(const x of store.get('hist',[]))m.set(x.id||x.date,x);return[...m.values()].sort((a,b)=>b.date-a.date)}
+function monthsOf(a,b){const out=[];for(let y=a;y<=b;y=ymNext(y))out.push(y);return out}
+const pastMonths=()=>LIVE_FROM>FIRST_YM?monthsOf(FIRST_YM,ymPrev(LIVE_FROM)):[];
+/* read the games of old months (game ids begin with the finish time, so a range on the id finds a month) */
+async function fetchMonths(yms){const need=yms.filter(ym=>ym<LIVE_FROM&&ym>=FIRST_YM&&!past[ym]);if(!need.length)return false;
+  if(!fsdb){need.forEach(ym=>past[ym]=[]);return false}
+  const FP=firebase.firestore.FieldPath.documentId();
+  await Promise.all(need.map(async ym=>{const q=await fsdb.collection('tcGames').where(FP,'>=',idAt(ymStart(ym)-2*DAY)).where(FP,'<',idAt(ymStart(ymNext(ym))+2*DAY)).get();
+    past[ym]=q.docs.map(d=>{try{return JSON.parse(d.data().j)}catch(e){return null}}).filter(x=>okGame(x)&&ymOf(x.date)===ym)}));
+  return true}
+/* make sure the months a screen needs are read; if not yet, show a note and render again when they are in */
+function withMonths(yms,el,again){const need=yms.filter(ym=>ym<LIVE_FROM&&ym>=FIRST_YM&&!past[ym]);if(!need.length||!fsdb)return true;
+  if(el)el.innerHTML='<div class="empty">前の月の記録を読み込んでいます…</div>';
+  if(!loadingPast)loadingPast=fetchMonths(need).catch(()=>{need.forEach(ym=>past[ym]=past[ym]||[]);toast('前の記録を読み込めませんでした')}).finally(()=>{loadingPast=null});
+  loadingPast.then(()=>again());return false}
+/* per-player figures of a set of games: wins/losses, and per table (all, 1-5, 0 = no table) games, wins, points, innings, HR, best game */
+const cell0=()=>({g:0,w:0,s:0,i:0,hr:0,hrD:0,bg:-1,bgD:0,bgS:''});
+function sumGames(games){const P={};
+  for(const x of games){if(x.abort||!okGame(x))continue;x.p.forEach((p,k)=>{const r=P[p.name]||(P[p.name]={w:0,l:0,t:{}});if(x.w>=0){x.w===k?r.w++:r.l++}
+    for(const key of ['all',String(x.table>=1&&x.table<=5?x.table:0)]){const c=r.t[key]||(r.t[key]=cell0());
+      c.g++;if(x.w===k)c.w++;c.s+=p.score;c.i+=p.inn;if(p.hr>c.hr){c.hr=p.hr;c.hrD=x.date}const a=p.inn?p.score/p.inn:0;if(a>c.bg){c.bg=a;c.bgD=x.date;c.bgS=`${p.score}点/${p.inn}イニング`}}})}
+  return P}
+function mergeSum(A,B){for(const n in B){const b=B[n],a=A[n]||(A[n]={w:0,l:0,t:{}});a.w+=b.w;a.l+=b.l;
+    for(const k in b.t){const y=b.t[k],c=a.t[k]||(a.t[k]=cell0());c.g+=y.g;c.w+=y.w;c.s+=y.s;c.i+=y.i;if(y.hr>c.hr){c.hr=y.hr;c.hrD=y.hrD}if(y.bg>c.bg){c.bg=y.bg;c.bgD=y.bgD;c.bgS=y.bgS}}}return A}
+/* all-time figures = month summaries before the live window + the live games */
+function allStats(){const h=store.get('hist',[]);const key=h.length+'|'+(h[0]&&h[0].id)+'|'+Object.keys(sums).join()+'|'+Object.keys(past).map(k=>k+':'+past[k].length).join();
+  if(statsCache&&key===statsKey)return statsCache;const A={};
+  for(const ym of pastMonths()){if(past[ym])mergeSum(A,sumGames(past[ym]));else if(sums[ym])mergeSum(A,sums[ym].p)}
+  mergeSum(A,sumGames(h.filter(x=>ymOf(x.date)>=LIVE_FROM)));statsKey=key;return statsCache=A}
+function putSum(ym){if(!fsdb||!past[ym])return;const doc={kind:'sum',ym,n:past[ym].filter(x=>!x.abort).length,at:Date.now(),p:sumGames(past[ym])};sums[ym]=doc;
+  fsdb.collection('tcGames').doc('S'+ym).set({j:JSON.stringify(doc)}).catch(()=>{})}
+/* read the month summaries and make the missing ones (once per finished month, by whichever tablet gets there first) */
+async function loadSums(){if(!fsdb||!pastMonths().length)return;try{const FP=firebase.firestore.FieldPath.documentId();const q=await fsdb.collection('tcGames').where(FP,'>=','S').where(FP,'<','T').get();
+    q.docs.forEach(d=>{try{const x=JSON.parse(d.data().j);if(x&&x.kind==='sum')sums[x.ym]=x}catch(e){}});
+    const miss=pastMonths().filter(ym=>!sums[ym]);if(miss.length){await fetchMonths(miss);miss.forEach(putSum)}
+    refreshViews()}catch(e){}}
+async function allPast(){await fetchMonths(pastMonths());return gamesAll()}
+function career(name){const r=allStats()[name],c=r&&r.t.all;return c&&c.i?c.s/c.i:null}
 function renderPlayers(){
   if(!players.length){$('pList').innerHTML='<div class="empty">まだ選手が登録されていません。</div>';return}
   const base=setup.limit||25;
@@ -840,7 +893,7 @@ function tickClock(){const c=document.getElementById('clk');if(!c||!G)return;con
 setInterval(tickClock,200);
 function acct(){const n=Date.now();G.p[G.turn].time=(G.p[G.turn].time||0)+(n-(G.turnStart||n));G.turnStart=n}
 const ptime=i=>(G.p[i].time||0)+(!G.over&&G.turn===i?Date.now()-(G.turnStart||Date.now()):0);
-function wl(name){let w=0,l=0;for(const x of store.get('hist',[])){if(x.abort||x.w<0)continue;const k=x.p.findIndex(p=>p.name===name);if(k<0)continue;x.w===k?w++:l++}return`${w}W ${l}L`}
+function wl(name){const r=allStats()[name];return`${r?r.w:0}W ${r?r.l:0}L`}
 function miss(){if(!G)return;if(G.over){renderResult();show('vResult');return}if($('bMiss').classList.contains('fin')&&!miss.ok){ask('試合を終了しますか？',`${G.p[1].name} の${G.last?'裏撞き':G.limit+'イニング目'}を終わりにして、結果を出します。`,()=>{miss.ok=true;miss();miss.ok=false},'終了する','まだ');return}if(!ensureStart())return;snap();resetClock();const r=G.run;say(r===0?'turn':r===1?'one point':`${r} points.${tier(r)?' '+tier(r):''}`);endTurn(false)}
 function undo(){
   if(!undoStack.length){toast('これ以上戻せません');return}
@@ -951,23 +1004,18 @@ const TB=t=>`${'ABCDE'[t-1]||'?'}台`;
 const WD='日月火水木金土';const md=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
 const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
 function openDetail(name){
-  const h=store.get('hist',[]).filter(x=>!x.abort&&x.p.some(p=>p.name===name));
-  const groups=[['全台',()=>true],...[1,2,3,4,5].map(t=>[TB(t),x=>x.table===t])];
-  if(h.some(x=>!x.table))groups.push(['台の記録なし',x=>!x.table]);
-  const rows=groups.map(([lab,f])=>{let s=0,i=0,g=0,w=0,hr=0,hrD=0,bg=-1,bgD=0,bgS='';
-    for(const x of h.filter(f)){const k=x.p.findIndex(p=>p.name===name),p=x.p[k];s+=p.score;i+=p.inn;g++;if(x.w===k)w++;
-      if(p.hr>hr){hr=p.hr;hrD=x.date}
-      const a=p.inn?p.score/p.inn:0;if(a>bg){bg=a;bgD=x.date;bgS=`${p.score}点/${p.inn}イニング`}}
-    return{lab,g,w,s,i,hr,hrD,bg,bgD,bgS}});
+  const st=(allStats()[name]||{t:{}}).t;
+  const groups=[['全台','all'],...[1,2,3,4,5].map(t=>[TB(t),String(t)])];if(st['0'])groups.push(['台の記録なし','0']);
+  const rows=groups.map(([lab,k])=>({lab,...(st[k]||cell0())}));
   $('dTitle').textContent=`${name} の成績`;
   $('dBody').innerHTML=`<table class="res dt"><thead><tr><th>台</th><th>試合</th><th>勝ち</th><th>Avg</th><th>HR</th><th>BG</th></tr></thead><tbody>${rows.map((r,k)=>r.g?`<tr class="${k?'':'all'}"><td>${r.lab}</td><td class="num">${r.g}</td><td class="num">${r.w}</td><td class="num">${avg(r.s,r.i)}</td><td><b class="num">${r.hr}</b><small>${r.hr?ymd(r.hrD):''}</small></td><td><b class="num">${r.bg.toFixed(3)}</b><small>${ymd(r.bgD)}・${r.bgS}</small></td></tr>`:`<tr><td>${r.lab}</td><td colspan="5" class="none">まだ試合なし</td></tr>`).join('')}</tbody></table>`;
   $('mDetail').classList.add('on');
 }
 const TBL=['A','B','C','D','E'];const noAward=n=>/^\s*(バンド|フリー)/.test(n||'');
-function monthKeys(){const h=store.get('hist',[]).filter(x=>!x.abort);const ks=new Set(h.map(x=>{const d=new Date(x.date);return d.getFullYear()*100+d.getMonth()+1}));const n=new Date();ks.add(n.getFullYear()*100+n.getMonth()+1);return[...ks].sort((a,b)=>b-a)}
+function monthKeys(){const h=gamesAll().filter(x=>!x.abort);const ks=new Set(h.map(x=>{const d=new Date(x.date);return d.getFullYear()*100+d.getMonth()+1}));for(const ym of pastMonths())if(!sums[ym]||sums[ym].n)ks.add(ym);const n=new Date();ks.add(n.getFullYear()*100+n.getMonth()+1);return[...ks].sort((a,b)=>b-a)}
 function reportData(key){
   const Y=key<10000?key:Math.floor(key/100),M=key<10000?0:key%100;
-  const h=store.get('hist',[]).filter(x=>{if(x.abort)return false;const d=new Date(x.date);return d.getFullYear()===Y&&(!M||d.getMonth()+1===M)});
+  const h=gamesAll().filter(x=>{if(x.abort)return false;const d=new Date(x.date);return d.getFullYear()===Y&&(!M||d.getMonth()+1===M)});
   const rows={};let bg=null,hr=null;
   for(const x of h)x.p.forEach(p=>{const r=rows[p.name]||(rows[p.name]={name:p.name,t:Array.from({length:5},()=>({s:0,i:0,g:0})),g:0,s:0,i:0,hr:0,hrD:0,bg:0,bgD:0,up:0});
     r.g++;if(p.score>=p.target)r.up++;r.s+=p.score;r.i+=p.inn;if(p.hr>r.hr){r.hr=p.hr;r.hrD=x.date}if(p.inn&&p.score>=p.target&&(!r.bg||p.inn<r.bg)){r.bg=p.inn;r.bgD=x.date}if(x.table>=1&&x.table<=5){const c=r.t[x.table-1];c.s+=p.score;c.i+=p.inn;c.g++}
@@ -1001,6 +1049,7 @@ function reportText(d){
 }
 function renderReport(){const sel=$('rMonth'),cur=+sel.value;const ks=monthKeys();
   sel.innerHTML=ks.map(k=>`<option value="${k}" ${k===(cur||ks[0])?'selected':''}>${Math.floor(k/100)}年${k%100}月</option>`).join('');
+  if(!withMonths([+sel.value],$('rpBody'),renderReport))return;
   $('rTo').value=store.get('mailTo','billiards.rest@gmail.com');
   const d=reportData(+sel.value);$('rpBody').innerHTML=reportHTML(d);
   $('rMail').href=`mailto:${encodeURIComponent($('rTo').value)}?subject=${encodeURIComponent(`REST スリークッション ${d.Y}年${d.M}月 Average`)}&body=${encodeURIComponent(reportText(d))}`;
@@ -1013,7 +1062,7 @@ function reportCSV(d){const rows=[[`${d.Y}年${d.M}月 Average`],['NAME','持ち
   rows.push(['HR賞','日付','達成者','HR','持ち点','割合']);rows.push(d.hr?['',ymd(d.hr.date),d.hr.name,d.hr.hr,d.hr.target,d.hr.q.toFixed(3)]:['','-']);return toCSV(rows)}
 function allCSV(){const rows=[['日付','開始','終了','台','先攻/後攻','選手','相手','持ち点','得点','イニング','Avg','HR','結果','決着','中止']];
   const hm=t=>{const x=new Date(t);return`${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
-  [...store.get('hist',[])].reverse().forEach(x=>x.p.forEach((p,k)=>rows.push([ymd(x.date),hm(x.date),x.end?hm(x.end):'',x.table?TBL[x.table-1]:'',k?'後攻':'先攻',p.name,x.p[1-k].name,p.target,p.score,p.inn,p.inn?(p.score/p.inn).toFixed(3):'',p.hr,x.abort?'中止':x.w<0?'引き分け':x.w===k?'勝ち':'負け',x.how,x.abort?'中止':''])));return toCSV(rows)}
+  [...gamesAll()].reverse().forEach(x=>x.p.forEach((p,k)=>rows.push([ymd(x.date),hm(x.date),x.end?hm(x.end):'',x.table?TBL[x.table-1]:'',k?'後攻':'先攻',p.name,x.p[1-k].name,p.target,p.score,p.inn,p.inn?(p.score/p.inn).toFixed(3):'',p.hr,x.abort?'中止':x.w<0?'引き分け':x.w===k?'勝ち':'負け',x.how,x.abort?'中止':''])));return toCSV(rows)}
 function dlLink(name,blob){try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);return true}catch(e){return false}}
 async function saveCSV(name,data){if(!cdl&&!window.claude){if(dlLink(name,new Blob([data],{type:'text/csv;charset=utf-8'}))){toast(`${name} を保存しました`);return}}if(cdl){try{await cdl.save({filename:name,data:new Blob([data],{type:'text/csv;charset=utf-8'})});toast(`${name} を保存しました`);return}catch(e){if(e&&e.code&&/declin|cancel|abort/i.test(e.code)){toast('保存をやめました');return}}}
   try{await navigator.clipboard.writeText(data);toast('この画面ではファイル保存ができないので、CSVの中身をコピーしました')}catch(e){toast('保存できませんでした')}}
@@ -1063,7 +1112,7 @@ $('rXlsx').onclick=async()=>{const d=reportData(+$('rMonth').value);const name=`
   if(cdl){try{await cdl.save({filename:name,data:blob});toast(`${name} を保存しました`);return}catch(e){toast('保存をやめました');return}}
   window.__lastXlsx=blob;if(!window.claude&&dlLink(name,blob)){toast(`${name} を保存しました`);return}toast('この画面ではファイル保存ができません')};
 $('rCsv').onclick=()=>{const d=reportData(+$('rMonth').value);saveCSV(`REST3C_${d.Y}-${String(d.M).padStart(2,'0')}_月報.csv`,reportCSV(d))};
-$('rCsvAll').onclick=()=>{const n=new Date();saveCSV(`REST3C_全試合_${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}${String(n.getDate()).padStart(2,'0')}.csv`,allCSV())};
+$('rCsvAll').onclick=async()=>{try{await allPast()}catch(e){toast('前の記録を読み込めませんでした');return}const n=new Date();saveCSV(`REST3C_全試合_${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}${String(n.getDate()).padStart(2,'0')}.csv`,allCSV())};
 $('rMonth').onchange=renderReport;
 $('rTo').onchange=e=>{store.set('mailTo',e.target.value.trim());renderReport()};
 $('rCopy').onclick=async()=>{const d=reportData(+$('rMonth').value),html=reportHTML(d),txt=reportText(d);
@@ -1071,13 +1120,14 @@ $('rCopy').onclick=async()=>{const d=reportData(+$('rMonth').value),html=reportH
   catch(e){try{await navigator.clipboard.writeText(txt);toast('文字だけでコピーしました')}catch(e2){toast('コピーできませんでした')}}};
 $('rText').onclick=async()=>{try{await navigator.clipboard.writeText(reportText(reportData(+$('rMonth').value)));toast('コピーしました')}catch(e){toast('コピーできませんでした')}};
 function renderMonthly(){
-  const h=store.get('hist',[]).filter(x=>!x.abort);
-  const years=[...new Set(h.map(x=>new Date(x.date).getFullYear()))].sort((a,b)=>b-a);
+  const h=gamesAll().filter(x=>!x.abort);
+  const years=[...new Set([...h.map(x=>new Date(x.date).getFullYear()),...pastMonths().map(ym=>Math.floor(ym/100))])].sort((a,b)=>b-a);
   const now=new Date().getFullYear();if(!years.includes(now))years.unshift(now);
   const ys=$('mYear'),cur=+ys.value||now;
   ys.innerHTML=years.map(y=>`<option value="${y}" ${y===cur?'selected':''}>${y}年</option>`).join('');
   const Y=+ys.value;
-  const yv=$('mView').value==='year';$('mWrap').hidden=yv;$('yWrap').hidden=!yv;$('mSort').closest('label').hidden=yv;
+  const yv=$('mView').value==='year';
+  if(!withMonths(monthsOf(Math.max(FIRST_YM,Y*100+1),Y*100+12),yv?$('yBody'):$('mTable'),renderMonthly))return;$('mWrap').hidden=yv;$('yWrap').hidden=!yv;$('mSort').closest('label').hidden=yv;
   if(yv){$('yBody').innerHTML=reportHTML(reportData(Y));return}
   const data={};
   for(const x of h){const d=new Date(x.date);if(d.getFullYear()!==Y)continue;const m=d.getMonth();
@@ -1101,18 +1151,29 @@ $('yXlsx').onclick=async()=>{const d=reportData(+$('mYear').value);const name=`R
   if(!window.claude&&dlLink(name,blob)){toast(`${name} を保存しました`);return}toast('この画面ではファイル保存ができません')};
 $('yCopy').onclick=async()=>{const d=reportData(+$('mYear').value);try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([reportHTML(d)],{type:'text/html'}),'text/plain':new Blob([reportText(d)],{type:'text/plain'})})]);toast('表をコピーしました')}catch(e){try{await navigator.clipboard.writeText(reportText(d));toast('文字だけでコピーしました')}catch(e2){toast('コピーできませんでした')}}};
 function renderHist(sel){
-  const h=store.get('hist',[]);
-  if(!h.length){$('hList').innerHTML='<div class="empty">まだ試合がありません。</div>';$('hStats').innerHTML='';return}
-  const list=sel?h.filter(x=>x.p.some(p=>p.name===sel)):h;
+  if(sel&&sel!==histSel){histSel=sel;histN=HIST_STEP}sel=histSel||undefined;
+  const h=gamesAll();
+  const older=pastMonths().filter(ym=>!past[ym]);
+  if(!h.length&&!older.length){$('hList').innerHTML='<div class="empty">まだ試合がありません。</div>';$('hStats').innerHTML='';$('hMore').hidden=true;return}
+  const all=sel?h.filter(x=>x.p.some(p=>p.name===sel)):h;const list=all.slice(0,histN);
   if(sel){
-    let s=0,i=0,hr=0,w=0,n=0;
-    for(const x of list){if(x.abort)continue;const k=x.p.findIndex(p=>p.name===sel),p=x.p[k];s+=p.score;i+=p.inn;hr=Math.max(hr,p.hr);n++;if(x.w===k)w++}
+    const c=((allStats()[sel]||{t:{}}).t.all)||cell0();const s=c.s,i=c.i,hr=c.hr,w=c.w,n=c.g;
     $('hStats').innerHTML=`<table class="res"><thead><tr><th>${esc(sel)} の通算</th><th>試合</th><th>勝ち</th><th>アベレージ</th><th>ハイラン</th></tr></thead><tbody><tr><td><button class="sec" id="hAll">全員に戻す</button></td><td class="num">${n}</td><td class="num">${w}</td><td class="num">${avg(s,i)}</td><td class="num">${hr}</td></tr></tbody></table>`;
-    $('hAll').onclick=()=>renderHist();
+    $('hAll').onclick=()=>{histSel=null;histN=HIST_STEP;renderHist()};
   }else $('hStats').innerHTML='';
   $('hList').innerHTML=list.map(x=>{const d=new Date(x.date);const label=x.abort?'中止':x.w<0?'引き分け':'勝ち：'+esc(x.p[x.w].name);
     return`<div class="hrow"><div>${x.p.map(p=>`<button class="sec" data-pl="${esc(p.name)}" style="min-height:40px;margin:0 6px 6px 0">${esc(p.name)} <span class="num">${p.score}/${p.target}</span> <small>HR ${p.hr}</small></button>`).join('')}<br><small>${label}・${esc(x.how)}${x.end?`・${durJ(x.end-x.date)}`:''}</small></div><div style="text-align:right"><b style="font-size:15px">${d.getFullYear()}/${md(x.date)} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</b>${x.table?`<br><small>${TB(x.table)}</small>`:''}<br><small class="num">Avg ${x.p.map(p=>avg(p.score,p.inn)).join(' / ')}</small><br><button class="dng" data-hdel="${esc(x.id||x.date)}" style="min-height:36px;margin-top:6px;font-size:13px">消す</button></div></div>`}).join('');
+  const more=all.length>histN||older.length>0;$('hMore').hidden=!more;
+  $('hMoreN').textContent=all.length>histN?`（あと${all.length-histN}件${older.length?'＋前の月':''}）`:older.length?`（${Math.floor(older[older.length-1]/100)}年${older[older.length-1]%100}月から前を読み込みます）`:'';
 }
+const HIST_STEP=40;let histN=HIST_STEP,histSel=null;
+/* もっと見る: show the next games; when the loaded ones run out, read the previous month (or a few, for one player) */
+async function histMore(){const sel=histSel||undefined;const shown=()=>gamesAll().filter(x=>!sel||x.p.some(p=>p.name===sel)).length;
+  histN+=HIST_STEP;let older=pastMonths().filter(ym=>!past[ym]);
+  if(shown()<histN&&older.length){$('hMoreB').disabled=true;$('hMoreN').textContent='（読み込み中…）';
+    try{while(shown()<histN&&older.length){await fetchMonths([older[older.length-1]]);older=pastMonths().filter(ym=>!past[ym])}}catch(e){toast('前の記録を読み込めませんでした')}
+    $('hMoreB').disabled=false}
+  renderHist(sel)}
 
 /* ---- wake lock & fullscreen ---- */
 let lock=null;async function wake(){try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -1161,22 +1222,27 @@ $('bToBoard').onclick=()=>{show('vGame');renderGame()};
 for(const t of document.querySelectorAll('.tab'))t.onclick=()=>{const v=t.dataset.tab;
   if(v==='vPlayers')renderPlayers();
   if(v==='vLeague')renderLeague();
-  if(v==='vHist')renderHist();
+  if(v==='vHist'){histSel=null;histN=HIST_STEP;renderHist()}
   if(v==='vMonthly')renderMonthly();
   if(v==='vReport')renderReport();
   if(v==='vSettings'){fillVoices();renderSetup();renderAdmin()}
   if(v==='vSetup'){if(!G||G.abort)newBoard(false);show('vGame');renderGame();return}
   show(v)};
 $('bBack').onclick=()=>{if(!G||G.abort)newBoard(false);show('vGame');renderGame()};
-$('bClear').onclick=()=>needAdmin('',()=>ask('履歴をすべて消しますか？','すべての試合記録（共有している5台分すべて）が消え、元に戻せません。',()=>{for(const x of store.get('hist',[]))cloudDelGame(x.id);store.set('hist',[]);renderHist();toast('すべての記録を消しました')}));
+$('bClear').onclick=()=>needAdmin('',()=>ask('履歴をすべて消しますか？','すべての試合記録（共有している5台分すべて）が消え、元に戻せません。',async()=>{let all;try{all=await allPast()}catch(e){toast('前の記録を読み込めず、消せませんでした');return}
+  for(const x of all)cloudDelGame(x.id);for(const ym in sums)if(fsdb)fsdb.collection('tcGames').doc('S'+ym).delete().catch(()=>{});
+  store.set('hist',[]);past={};sums={};renderHist();toast('すべての記録を消しました')}));
 $('bAdm').onclick=()=>{if(isAdmin()){adminUntil=0;renderAdmin();toast('管理者モードを終了しました')}else needAdmin('',()=>toast('管理者モードになりました'))};
 $('bPinChg').onclick=()=>needAdmin('暗証番号を変更します。',()=>askPin('新しい暗証番号','新しい暗証番号（4〜8桁の数字）を入れてください。',v=>{if(!/^\d{4,8}$/.test(v)){toast('4〜8桁の数字にしてください');return}askPin('もう一度入力','確認のため、もう一度入れてください。',v2=>{if(v2!==v){toast('一致しません');return}store.set('adminPin',v);toast('暗証番号を変更しました')})}));
-$('bBackup').onclick=()=>needAdmin('',async()=>{const t=JSON.stringify({hist:store.get('hist',[]),players:store.get('players',[])});try{await navigator.clipboard.writeText(t);toast('記録をコピーしました。メモなどに貼り付けて保管してください')}catch(e){toast('コピーできませんでした')}});
+$('bBackup').onclick=()=>needAdmin('',async()=>{let h;try{h=await allPast()}catch(e){toast('前の記録を読み込めませんでした');return}const t=JSON.stringify({hist:h,players:store.get('players',[])});try{await navigator.clipboard.writeText(t);toast('記録をコピーしました。メモなどに貼り付けて保管してください')}catch(e){toast('コピーできませんでした')}});
 $('hList').addEventListener('click',e=>{const b=e.target.closest('[data-hdel]');if(!b)return;e.stopPropagation();const id=b.dataset.hdel;
-  const del=()=>{const all=store.get('hist',[]),hit=all.find(x=>String(x.id||x.date)===id);if(hit)cloudDelGame(hit.id);store.set('hist',all.filter(x=>x!==hit));renderHist();toast('記録を消しました')};
+  const del=()=>{const all=store.get('hist',[]),hit=all.find(x=>String(x.id||x.date)===id);if(hit){cloudDelGame(hit.id);store.set('hist',all.filter(x=>x!==hit))}
+    else for(const ym in past){const k=past[ym].findIndex(x=>String(x.id||x.date)===id);if(k>=0){cloudDelGame(past[ym][k].id);past[ym].splice(k,1);putSum(+ym)}}
+    renderHist(histSel||undefined);toast('記録を消しました')};
   if(isAdmin())ask('この試合の記録を消しますか？','消した記録は元に戻せません。',del);else needAdmin('この試合の記録を消します（消した記録は元に戻せません）。',del)});
 $('hList').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)renderHist(b.dataset.pl)});
 $('bFull').onclick=full;
+$('hMoreB').onclick=histMore;
 document.addEventListener('keydown',e=>{if(!$('vGame').classList.contains('on')||e.target.tagName==='INPUT')return;if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();point()}else if(e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();miss()}else if(e.key==='Backspace'){e.preventDefault();undo()}else if(e.key==='-'){minus()}});
 
 /* ---- league (リーグ戦・決勝トーナメント) ----
@@ -1197,7 +1263,7 @@ function lgPairs(L,g){const n=L.groups[g].players.length;if(n<2)return[];const i
     arr=[arr[0],arr[N-1],...arr.slice(1,N-1)]}
   return out}
 /* the result of one league match: the latest finished game linked to it, unless an admin entered or voided one */
-function lgResults(L){const res={},hist=store.get('hist',[]),vo=new Set(L.voidG||[]);
+function lgResults(L){const res={},hist=gamesAll(),vo=new Set(L.voidG||[]);
   for(const x of hist){if(!x.lg||x.lg.id!==L.id||x.abort||vo.has(x.id))continue;const o=res[x.lg.m];if(!o||(x.end||x.date)>o.at)res[x.lg.m]={p:x.p,w:x.w,at:x.end||x.date,gid:x.id,table:x.table}}
   for(const m in (L.man||{})){const x=L.man[m];if(!res[m]||x.at>res[m].at)res[m]={p:x.p,w:x.w,at:x.at,man:true}}
   return res}
@@ -1251,6 +1317,7 @@ function renderLeague(){const el=$('lgBody');if(!el)return;
     el.innerHTML=`<h2>リーグ戦</h2><p style="margin:0">組ごとの総当たりと、組の上位による決勝トーナメントを運営します。対戦表の「開始」で、その台のスコアボードに選手と持ち点が入り、終わった試合は自動で成績表に入ります（共有している5台どこからでも）。リーグを作る・直すには管理者の暗証番号が必要です。</p>
     <div class="lg-list">${list.length?list.map(x=>{const n=x.groups.reduce((s,g)=>s+g.players.length,0);return`<button class="lg-item" data-act="open" data-id="${x.id}"><b>${esc(x.name)}</b><span>${x.date?x.date.replace(/-/g,'/'):''}・${x.groups.length}組・${n}人${x.ko.size?`・決勝${x.ko.size}名`:''}${x.done?'・終了':''}</span></button>`}).join(''):'<div class="empty">まだリーグがありません。</div>'}</div>
     <div class="tools"><button class="pri" data-act="new">＋ 新しいリーグを作る</button></div>`;return}
+  if(!withMonths(monthsOf(Math.max(FIRST_YM,ymOf(L.created||Date.now())),ymOf(Date.now())),el,renderLeague))return;
   const res=lgResults(L),G0=L.groups.length;if(lgGrp>G0)lgGrp=0;
   const tabs=L.groups.map((g,i)=>`<button class="lg-tab ${lgGrp===i?'on':''}" data-act="grp" data-g="${i}">${G0>1?GL(i)+'組':'リーグ表'}</button>`).join('')+(L.ko.size?`<button class="lg-tab ${lgGrp===G0?'on':''}" data-act="grp" data-g="${G0}">決勝トーナメント</button>`:'');
   const head=`<div class="lg-head"><button class="sec" data-act="list">‹ 一覧</button><div><h2>${esc(L.name)}</h2><p class="lg-sub">${L.date?L.date.replace(/-/g,'/')+'・':''}${esc(L.place||'')}・${L.mode==='scr'?`スクラッチ W=${L.pts}`:`持ち点制${(L.ratio||100)!==100?'（×'+L.ratio+'%）':''}`}・${L.limit?L.limit+'イニング制限':'イニング制限なし'}・${L.eq?'裏撞き有':'裏撞き無'}</p></div></div><div class="lg-tabs">${tabs}</div>`;
