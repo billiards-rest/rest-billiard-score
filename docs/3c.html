@@ -457,6 +457,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 
 /* match cards: colour by state */
 .lg-m{border:2px solid transparent}
+#bLgNext.big{width:100%;min-height:64px;font-size:20px;background:#0b3f8c}.lg-next-row:has(#bLgNext[hidden]){display:none}
 .lg-mh{display:flex;gap:6px;align-items:center}
 .lg-st{font-size:12px;font-weight:900;border-radius:999px;padding:2px 10px;color:#fff}
 .lg-m.st-done{background:#e7f5ec;border-color:#2e9e5b}.st-done .lg-st{background:#2e9e5b}
@@ -553,11 +554,11 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
     <h2 id="rTitle"></h2>
     <p id="rSub" style="margin:0"></p>
     <table class="res"><thead><tr><th>選手</th><th>得点 / 持ち点</th><th>イニング</th><th>アベレージ</th><th>ハイラン</th></tr></thead><tbody id="rBody"></tbody></table>
+    <div class="tools lg-next-row"><button class="pri big" id="bLgNext" hidden></button></div>
     <div class="tools">
       <button class="pri" id="bCopy">結果をコピー（LINE用）</button>
       <button class="sec" id="bAgain">同じ設定でもう1試合</button>
       <button class="sec" id="bNew">新しい試合</button>
-      <button class="pri" id="bLgNext" hidden></button>
       <button class="pri" id="bLgBack" hidden>リーグ表へ</button>
       <button class="sec" id="bToBoard">スコアボードに戻る</button>
     </div>
@@ -1054,9 +1055,9 @@ function renderSheet(){
   $('sheet').innerHTML=`<table><tr><th>Inning</th>${cols.map(k=>`<th>${k+1}</th>`).join('')}<th>計</th><th>Avg</th></tr>${G.p.map((p,i)=>`<tr class="r${i}"><td>${esc(p.name)}</td>${cols.map(k=>cell(p,i,k)).join('')}<td>${p.score}</td><td>${avg(p.score,p.inn)}</td></tr>`).join('')}</table>`;
 }
 function renderResult(){
-  const r=result();$('bLgBack').hidden=!(G&&G.lg);renderLgNext();
+  const r=result();$('bLgBack').hidden=!(G&&G.lg);$('bAgain').hidden=!!(G&&G.lg);renderLgNext();
   $('rTitle').textContent=r.w<0?(G.abort?'試合中止':'引き分け'):`${G.p[r.w].name} の勝ち`;
-  $('rSub').textContent=`${r.how}・試合時間 ${durJ(elapsed())}`;
+  $('rSub').textContent=`${G.lg&&G.lg.label?G.lg.label+'　':''}${r.how}・試合時間 ${durJ(elapsed())}`;
   $('rBody').innerHTML=G.p.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.score} / ${p.target}</td><td class="num">${p.inn}</td><td class="num">${avg(p.score,p.inn)}</td><td class="num">${p.hr}</td></tr>`).join('');
 }
 function lineText(){
