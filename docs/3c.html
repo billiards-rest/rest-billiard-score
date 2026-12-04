@@ -394,6 +394,18 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 
 .lgt .b1{border-left:3px solid color-mix(in srgb,var(--cink) 75%,transparent)!important}
 .st2>span+span{border-top:1px dashed color-mix(in srgb,var(--cink) 40%,transparent)}
+/* bigger type in the league table */
+#lgBody{max-width:none;padding:clamp(14px,2vw,26px)}
+.lgt th,.lgt td{font-size:16px;padding:4px 5px}
+.lgt th{font-size:14px}
+.lgt .lg-nm{font-size:19px;min-width:5.6em}.lg-no{width:24px;height:24px;font-size:13px}
+.lgt th.lg-op{min-width:74px}.lgt th.lg-op small{font-size:11px}.lgt th.lg-op span{font-size:16px}
+.lgt td.lc{min-width:74px;height:68px}
+.lc b{font-size:31px}.lc .lc-hr,.lc .lc-in{font-size:13px;opacity:.85}.lc .lc-hr{right:5px;top:3px}.lc .lc-in{left:5px;bottom:3px}
+.lgt td.lg-skip{font-size:20px}
+.lgt td.num{font-size:18px}.st2>span{padding:4px 7px}.st2 .gah{font-size:13px}
+.lgt td.wp b{font-size:24px}.lgt td.rk{font-size:26px}
+.lgt td.sum,.lgt th.sum{min-width:60px}
 @media(max-width:700px){.lg-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lg-pairs{grid-template-columns:minmax(0,1fr)}.lg-head{flex-direction:column;gap:8px}}
 </style>
 </head>
