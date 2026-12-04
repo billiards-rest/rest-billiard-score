@@ -1436,7 +1436,8 @@ function lgTable(L,g,res){const pl=L.groups[g].players,pairs=lgPairs(L,g);
   const tp=rows.reduce((s,R)=>s+R.TP,0),ti=rows.reduce((s,R)=>s+R.TI,0);
   return{rows,pairs,has:new Set(pairs.map(q=>`${Math.min(q.a,q.b)}-${Math.max(q.a,q.b)}`)),done:pairs.filter(q=>res[q.m]).length,total:avg(tp,ti)}}
 /* knockout: standard seeding positions, so 1 and 2 can only meet in the final */
-function seedPos(n){let a=[1];while(a.length<n){const m=a.length*2+1;a=a.flatMap(x=>[x,m-x])}return a}
+/* seed 1 at the far left, seed 2 (B組1位 with two groups) at the far right: the right half is mirrored */
+function seedPos(n){let a=[1];while(a.length<n){const m=a.length*2+1;a=a.flatMap(x=>[x,m-x])}return n>=4?[...a.slice(0,n/2),...a.slice(n/2).reverse()]:a}
 function lgSeeds(L,res){const all=[];L.groups.forEach((G0,g)=>{for(const R of lgTable(L,g,res).rows)if(R.rank)all.push({name:R.name,hc:R.hc,rank:R.rank,g})});
   return all.sort((a,b)=>a.rank-b.rank||a.g-b.g).slice(0,L.ko.size)}
 function lgBracket(L,res){const S=L.ko.seeds||[];if(!S.length)return null;const n=L.ko.size,pos=seedPos(n),rounds=[];
