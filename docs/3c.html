@@ -386,6 +386,18 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 #mLgIn .li-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 #mLgIn .li-row b{grid-column:1/-1;font-size:18px}#mLgIn .li-row b small{font-size:12px;opacity:.6}
 #mLgIn label{color:color-mix(in srgb,var(--cink) 70%,transparent)}#mLgIn .li-w{margin-top:6px}
+
+/* clearer grid: darker lines, thick lines between blocks and under each player, zebra rows */
+.lg-scroll{border:2px solid color-mix(in srgb,var(--cink) 55%,transparent)}
+.lgt th,.lgt td{border:1px solid color-mix(in srgb,var(--cink) 26%,transparent)}
+.lgt thead th{border-bottom:2px solid color-mix(in srgb,var(--cink) 60%,transparent)}
+.lgt tbody tr+tr td{border-top:2px solid color-mix(in srgb,var(--cink) 38%,transparent)}
+.lgt .b1{border-left:3px solid color-mix(in srgb,var(--cink) 60%,transparent)!important}
+.lgt tbody tr:nth-child(even) td{background-color:color-mix(in srgb,#0b3f8c 5%,var(--card))}
+.lgt tbody tr:nth-child(even) td.lg-nm{background-color:color-mix(in srgb,#0b3f8c 5%,var(--card))}
+.lgt .hl,.lgt tbody tr:nth-child(even) td.hl{background-color:color-mix(in srgb,#0b3f8c 11%,var(--card))}
+.st2>span+span{border-top:1px dashed color-mix(in srgb,var(--cink) 30%,transparent)}
+.lgt td.lg-x{background-color:color-mix(in srgb,var(--cink) 6%,var(--card))!important}
 @media(max-width:700px){.lg-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lg-pairs{grid-template-columns:minmax(0,1fr)}.lg-head{flex-direction:column;gap:8px}}
 </style>
 </head>
@@ -1339,9 +1351,9 @@ function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'?'W':s.out==='D'?'D'
   return`<b class="lc-${s.out}">${big}</b><span class="lc-hr" title="HR">${s.hr||0}</span><span class="lc-in" title="イニング">${s.inn}</span>`}
 function lgGroupHTML(L,g,res){const T=lgTable(L,g,res),pl=L.groups[g].players,n=pl.length;
   const st2=(a,b,ca='',cb='')=>`<div class="st2"><span class="${ca}">${a}</span><span class="${cb}">${b}</span></div>`;
-  const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th>持点</th>${pl.map((p,j)=>`<th class="lg-op"><small>${j+1}</small><span>${esc(p.name)}</span></th>`).join('')}<th class="sum">${st2('<i>W</i><i>L</i>','D')}</th><th class="sum hl">WP</th><th class="sum">${st2('H.R','B.G')}</th><th class="sum">${st2('T.P','T.I')}</th><th class="sum hl">${st2('G.A.','G.A./H.C.')}</th><th class="sum hl">R</th></tr></thead><tbody>
-  ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num">${R.hc}</td>${pl.map((p,j)=>i===j?'<td class="lg-x"></td>':!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?'<td class="lc lg-skip" title="対戦なし">★</td>':`<td class="lc">${cellHTML(R.cells[j],R.hc)}</td>`).join('')}
-  <td class="num sum">${R.G?st2(`<i>${R.W}</i><i class="lsl">${R.L}</i>`,R.D):''}</td><td class="num hl wp"><b>${R.G?R.WP:''}</b></td><td class="num sum">${R.G?st2(R.HR||'0',R.BG||'—',R.topHR?'lgtop':'',R.topBG?'lgtop':''):''}</td><td class="num sum">${R.G?st2(R.TP,R.TI):''}</td><td class="num sum hl">${R.TI?st2(R.GA.toFixed(3),'['+R.GAH.toFixed(4)+']',R.topGA?'lgtop':'','gah'):''}</td><td class="num hl rk ${R.rank&&R.rank<=(L.prize||3)?'pz':''}">${R.rank||''}</td></tr>`).join('')}
+  const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th class="lg-hc">持点</th>${pl.map((p,j)=>`<th class="lg-op${j===0?' b1':''}"><small>${j+1}</small><span>${esc(p.name)}</span></th>`).join('')}<th class="sum b1">${st2('<i>W</i><i>L</i>','D')}</th><th class="sum hl">WP</th><th class="sum">${st2('H.R','B.G')}</th><th class="sum">${st2('T.P','T.I')}</th><th class="sum hl">${st2('G.A.','G.A./H.C.')}</th><th class="sum hl">R</th></tr></thead><tbody>
+  ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num lg-hc">${R.hc}</td>${pl.map((p,j)=>{const b=j===0?' b1':'';return i===j?`<td class="lg-x${b}"></td>`:!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?`<td class="lc lg-skip${b}" title="対戦なし">★</td>`:`<td class="lc${b}">${cellHTML(R.cells[j],R.hc)}</td>`}).join('')}
+  <td class="num sum b1">${R.G?st2(`<i>${R.W}</i><i class="lsl">${R.L}</i>`,R.D):''}</td><td class="num hl wp"><b>${R.G?R.WP:''}</b></td><td class="num sum">${R.G?st2(R.HR||'0',R.BG||'—',R.topHR?'lgtop':'',R.topBG?'lgtop':''):''}</td><td class="num sum">${R.G?st2(R.TP,R.TI):''}</td><td class="num sum hl">${R.TI?st2(R.GA.toFixed(3),'['+R.GAH.toFixed(4)+']',R.topGA?'lgtop':'','gah'):''}</td><td class="num hl rk ${R.rank&&R.rank<=(L.prize||3)?'pz':''}">${R.rank||''}</td></tr>`).join('')}
   </tbody></table></div><p class="lg-foot">Total Average = ${T.total}　・　${T.done} / ${T.pairs.length} 試合終了　・　順位は WP（勝ち×2＋引き分け）→ G.A./H.C. の順。<b class="top-k">赤字</b>は組の最高（HR は持ち点に対する割合、BG は最少イニングの勝ち）。</p>`;
   const byR={};for(const q of T.pairs)(byR[q.r]=byR[q.r]||[]).push(q);
   const list=Object.keys(byR).map(r=>`<div class="lg-setsu"><h3>第${r}節</h3>${byR[r].map(q=>lgMatchRow(L,q,pl[q.a],pl[q.b],res[q.m],lgLabel(L,q))).join('')}</div>`).join('');
