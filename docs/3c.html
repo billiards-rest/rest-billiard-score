@@ -30,8 +30,8 @@ button,input,select{font:inherit}
 button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 18px;font-weight:700}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .num{font-family:"Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
-header{display:flex;align-items:center;gap:12px;padding:12px max(3vw,14px);border-bottom:1px solid var(--line)}
-header h1{font-size:20px;margin:0;flex:1}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;padding:14px max(3vw,14px) 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:22px;margin:0;flex:1;white-space:nowrap}
 header h1 b{color:var(--y)}
 .ghost{background:rgba(255,255,255,.12);color:#fff}
 .view{display:none;padding:clamp(14px,3vw,32px) max(3vw,14px)}.view.on{display:block}
@@ -168,8 +168,8 @@ input,select{background:#fff;color:#0b1c38;border:2px solid rgba(10,15,28,.15);b
 .sheet td:first-child,.sheet th:first-child{text-align:left;position:sticky;left:0;background:var(--card);font-family:"Zen Kaku Gothic New"}
 .sheet tr.r0 td{background:color-mix(in srgb,var(--cream) 55%,transparent)}.sheet tr.r1 td{background:color-mix(in srgb,var(--must) 35%,transparent)}
 .sheet .hrc{color:var(--r);font-weight:900}
-.tabs{display:flex;gap:4px;background:rgba(0,0,0,.25);border-radius:14px;padding:4px}
-.tab{background:transparent;color:var(--soft);min-height:44px;border-radius:10px;padding:0 16px}
+.tabs{display:flex;gap:6px;background:rgba(0,0,0,.25);border-radius:16px;padding:6px;order:3;width:100%;box-sizing:border-box}
+.tab{background:transparent;color:var(--soft);min-height:54px;border-radius:12px;padding:0 10px;flex:1 1 0;font-size:18px}
 .tab.on{background:var(--y);color:var(--blk)}
 .pickbtn{background:#fff;color:var(--blk);border:2px solid var(--blk);border-radius:12px;min-height:64px;font-size:clamp(22px,3vw,30px);font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:0 16px}
 .pickbtn small{font-size:14px;font-weight:700;opacity:.6;white-space:nowrap}
@@ -196,7 +196,7 @@ input,select{background:#fff;color:#0b1c38;border:2px solid rgba(10,15,28,.15);b
 .prow .meta{font-size:13px;opacity:.7}
 .prow .meta button{min-height:36px;padding:0 10px;font-size:13px;margin-left:6px}
 .prow .del{background:transparent;color:var(--r);border:2px solid var(--r);min-height:44px}
-@media(max-width:600px){.addp,.prow{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap}header h1{flex:1}.tabs{order:3;width:100%;overflow-x:auto;scrollbar-width:none}.tabs .tab{flex:none;padding:0 12px}}
+@media(max-width:600px){.addp,.prow{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap}header h1{flex:1}.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.tabs .tab{padding:0 4px;font-size:16px;min-height:48px}}
 .mcard{max-width:1240px}
 .dt td b{display:block;font-size:20px;font-family:"Inter Tight";font-weight:800}
 .dt td small{display:block;font-size:12px;opacity:.6}
