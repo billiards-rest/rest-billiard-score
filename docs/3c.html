@@ -429,6 +429,25 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .lgt td.wp b{font-size:24px}.lgt td.rk{font-size:26px}
 .lgt td.sum,.lgt th.sum{min-width:60px}
 
+/* on screen the table fills the width: one unit (--u) per match column, everything sized from it */
+#lgBody .lg-scroll{container-type:inline-size}
+#lgBody .lgt{--u:max(48px,calc((100cqi - 4px) / (var(--n) + 8.9)));table-layout:fixed;width:calc(var(--u) * (var(--n) + 8.9));min-width:0}
+#lgBody .lgt th,#lgBody .lgt td{padding:2px;min-width:0}
+#lgBody .lgt th.lg-nm{width:calc(var(--u)*2.7)}#lgBody .lgt th.lg-hc{width:calc(var(--u)*.75)}#lgBody .lgt th.lg-op{width:var(--u)}
+#lgBody .lgt thead th:nth-last-child(6){width:calc(var(--u)*.95)}#lgBody .lgt thead th:nth-last-child(5){width:calc(var(--u)*.8)}#lgBody .lgt thead th:nth-last-child(4){width:calc(var(--u)*.85)}
+#lgBody .lgt thead th:nth-last-child(3){width:calc(var(--u)*.95)}#lgBody .lgt thead th:nth-last-child(2){width:calc(var(--u)*1.4)}#lgBody .lgt thead th:nth-last-child(1){width:calc(var(--u)*.7)}
+#lgBody .lgt th{font-size:clamp(11px,calc(var(--u)*.2),17px)}
+#lgBody .lgt th.lg-op span{font-size:min(calc(var(--u)*.36),calc(var(--u)*.9 / var(--len,2)),30px);white-space:nowrap}
+#lgBody .lgt td.lg-nm{font-size:min(calc(var(--u)*.46),calc((var(--u)*2.6 - var(--u)*.5) / var(--len,2)),40px);padding:0 6px;white-space:nowrap;overflow:hidden}
+#lgBody .lgt .lg-nm .lg-no{width:calc(var(--u)*.38);height:calc(var(--u)*.38);font-size:calc(var(--u)*.2);vertical-align:.15em}
+#lgBody .lgt td.num.lg-hc{font-size:clamp(15px,calc(var(--u)*.32),28px)}
+#lgBody .lgt td.lc{height:max(56px,calc(var(--u)*.95))}
+#lgBody .lgt .lc b{font-size:clamp(24px,calc(var(--u)*.5),50px)}#lgBody .lgt .lc .lc-hr{right:3px;top:1px}#lgBody .lgt .lc .lc-in{left:3px;bottom:1px}
+#lgBody .lgt .lc .lc-hr,#lgBody .lgt .lc .lc-in{font-size:clamp(12px,calc(var(--u)*.21),20px);opacity:1}
+#lgBody .lgt td.lg-skip{font-size:clamp(16px,calc(var(--u)*.3),28px)}
+#lgBody .lgt td.num{font-size:clamp(14px,calc(var(--u)*.27),24px)}#lgBody .st2>span{padding:2px;gap:clamp(6px,calc(var(--u)*.14),14px)}#lgBody .st2 .gah{font-size:clamp(10px,calc(var(--u)*.19),16px)}
+#lgBody .lgt td.wp b{font-size:clamp(20px,calc(var(--u)*.45),40px)}#lgBody .lgt td.rk{font-size:clamp(20px,calc(var(--u)*.45),40px)}
+
 /* table assignment */
 .lg-tb{margin:14px 0 4px;padding:10px 12px;border:2px solid color-mix(in srgb,var(--cink) 55%,transparent);border-radius:12px}
 .lg-tb-h{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.lg-tb-h b{font-size:16px}.lg-tb-h small{font-size:13px;opacity:.7;font-weight:700}
@@ -1549,8 +1568,8 @@ function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'?(s.reached?'W':s.sc
   return`<b class="lc-${s.out}">${big}</b><span class="lc-hr" title="HR">${s.hr||0}</span><span class="lc-in" title="イニング">${s.inn}</span>`}
 function lgGroupHTML(L,g,res){const T=lgTable(L,g,res),pl=L.groups[g].players,n=pl.length;
   const st2=(a,b,ca='',cb='')=>`<div class="st2"><span class="${ca}">${a}</span><span class="${cb}">${b}</span></div>`;
-  const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th class="lg-hc">持点</th>${pl.map((p,j)=>`<th class="lg-op${j===0?' b1':''}"><span>${esc(p.name)}</span></th>`).join('')}<th class="sum b1">${st2('<i>W</i><i>L</i>','D')}</th><th class="sum hl">WP</th><th class="sum">${st2('H.R','B.G')}</th><th class="sum">${st2('T.P','T.I')}</th><th class="sum hl">${st2('G.A.','G.A./H.C.')}</th><th class="sum hl">R</th></tr></thead><tbody>
-  ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num lg-hc">${R.hc}</td>${pl.map((p,j)=>{const b=j===0?' b1':'';return i===j?`<td class="lg-x${b}"></td>`:!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?`<td class="lc lg-skip${b}" title="対戦なし">★</td>`:`<td class="lc${b}">${cellHTML(R.cells[j],R.hc)}</td>`}).join('')}
+  const tbl=`<div class="scroll lg-scroll"><table class="lgt" style="--n:${n}"><thead><tr><th class="lg-nm">選手</th><th class="lg-hc">持点</th>${pl.map((p,j)=>`<th class="lg-op${j===0?' b1':''}"><span style="--len:${[...p.name].length}">${esc(p.name)}</span></th>`).join('')}<th class="sum b1">${st2('<i>W</i><i>L</i>','D')}</th><th class="sum hl">WP</th><th class="sum">${st2('H.R','B.G')}</th><th class="sum">${st2('T.P','T.I')}</th><th class="sum hl">${st2('G.A.','G.A./H.C.')}</th><th class="sum hl">R</th></tr></thead><tbody>
+  ${T.rows.map((R,i)=>`<tr><td class="lg-nm" style="--len:${[...R.name].length}"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num lg-hc">${R.hc}</td>${pl.map((p,j)=>{const b=j===0?' b1':'';return i===j?`<td class="lg-x${b}"></td>`:!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?`<td class="lc lg-skip${b}" title="対戦なし">★</td>`:`<td class="lc${b}">${cellHTML(R.cells[j],R.hc)}</td>`}).join('')}
   <td class="num sum b1">${R.G?st2(`<i>${R.W}</i><i class="lsl">${R.L}</i>`,R.D):''}</td><td class="num hl wp"><b>${R.G?R.WP:''}</b></td><td class="num sum">${R.G?st2(R.HR||'0',R.BG||'—',R.topHR?'lgtop':'',R.topBG?'lgtop':''):''}</td><td class="num sum">${R.G?st2(R.TP,R.TI):''}</td><td class="num sum hl">${R.TI?st2(R.GA.toFixed(3),'['+R.GAH.toFixed(4)+']',R.topGA?'lgtop':'','gah'):''}</td><td class="num hl rk ${R.rank&&R.rank<=(L.prize||3)?'pz':''}">${R.rank||''}</td></tr>`).join('')}
   </tbody></table></div><p class="lg-foot">Total Average = ${T.total}　・　${T.done} / ${T.pairs.length} 試合終了　・　順位は WP（勝ち×2＋引き分け）→ G.A./H.C. の順。<b class="top-k">赤字</b>は組の最高（HR は持ち点に対する割合、BG は最少イニングの勝ち）。</p>`;
   return tbl}
