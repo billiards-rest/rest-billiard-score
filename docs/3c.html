@@ -373,6 +373,27 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .ko-p{display:flex;gap:8px;align-items:center;font-weight:900;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--cink) 12%,transparent)}
 .ko-p small{opacity:.6;font-weight:700}.ko-p i{opacity:.45;font-weight:700}.ko-p b{font-family:"Inter Tight";margin-left:auto}
 .ko-p.win{color:#0b3f8c}.ko-p.win b::before{content:"WIN";font-family:inherit;font-size:10px;background:var(--y);color:var(--blk);border-radius:6px;padding:1px 5px;margin-right:6px;vertical-align:2px}
+.kb-scroll{overflow-x:auto;max-width:100%}.kb-info{text-align:right;font-size:13px;font-weight:700;opacity:.7;margin:8px 0 0}
+.kb-wrap{width:max-content;display:flex;gap:40px;align-items:flex-end;padding:4px 2px 8px}
+.kb{position:relative;flex:none}.kb-ln{position:absolute;left:0;top:0;overflow:visible}
+.kb-ln line{stroke:var(--cink);stroke-width:1.6}.kb-ln .w line{stroke:var(--r);stroke-width:4;stroke-linecap:round}
+.kb-box{position:absolute;border:2px solid var(--cink);background:var(--card,#fff);display:flex;box-sizing:border-box}
+.kb-v{flex-direction:column}.kb-v .kb-nm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-bottom:1.5px solid var(--cink);font-weight:900;font-size:17px;padding:4px 0;overflow:hidden}
+.kb-v.vt .kb-nm .kb-n{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:2px;line-height:1}
+.kb-nm small{font-size:14px;font-weight:800;opacity:.75;font-family:"Inter Tight"}.kb-v.vt .kb-nm{justify-content:space-between;padding:8px 0 5px}
+.kb-v .kb-sc,.kb-h .kb-sc{position:relative;flex:none;height:52px;display:grid;place-items:center}
+.kb-v .kb-sc{flex:1}.kb-sc b{font-size:22px!important}
+.kb-h{align-items:stretch}.kb-h.r{flex-direction:row-reverse}.kb-h .kb-sc{width:62px;height:auto}.kb-h.l .kb-sc{border-right:1.5px solid var(--cink)}.kb-h.r .kb-sc{border-left:1.5px solid var(--cink)}
+.kb-h .kb-nm{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:900;font-size:19px}
+.kb-top{align-items:center;justify-content:center;font-weight:900;font-size:24px}
+.kb-lbl{position:absolute;text-align:center;color:var(--r);font-weight:900;font-size:18px}
+.kb-seed{position:absolute;text-align:center;font-size:10px;font-weight:700;opacity:.6;white-space:nowrap}
+.kb-bye{opacity:.35}
+.kb-m{position:absolute;transform:translate(-50%,-50%);min-width:30px;height:26px;padding:0 6px;border-radius:999px;border:2px solid var(--cink);background:var(--card,#fff);color:var(--cink);font:800 13px "Inter Tight",sans-serif;cursor:pointer;z-index:2}
+.kb-m.st-done{background:#2e9e5b;border-color:#2e9e5b;color:#fff}.kb-m.st-live{background:var(--r);border-color:var(--r);color:#fff}.kb-m.st-next{background:#0b3f8c;border-color:#0b3f8c;color:#fff}
+.kb-m.st-wait{border-style:dashed;opacity:.8}.kb-m.bye{font-size:11px;font-family:inherit;cursor:default;opacity:.7}
+.kb-adm{margin-top:14px}.kb-adm h3{font-size:15px;margin:0 0 6px}.kb-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--cink) 12%,transparent);font-weight:800}
+.kb-no{display:inline-grid;place-items:center;min-width:28px;height:24px;border-radius:999px;background:#0b3f8c;color:#fff;font-size:12px}.kb-rl{font-size:12px;opacity:.6;min-width:70px}.kb-rn{flex:1}.kb-rb{display:flex;gap:6px}.kb-rb button{min-height:36px;padding:0 12px}
 .ko-champ{margin:12px 0;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--y) 35%,transparent);font-weight:900;font-size:17px}
 .lg-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
 .lg-form label{color:color-mix(in srgb,var(--cink) 70%,transparent)}.lg-form .w2{grid-column:span 2}
@@ -1548,16 +1569,45 @@ function lgKoHTML(L,res){
     <ol class="lg-seed">${S.map(s=>`<li>${esc(s.name)} <small>${L.groups.length>1?GL(s.g)+'組':''}${s.rank}位・持ち点 ${s.hc}</small></li>`).join('')}</ol>
     <div class="tools"><button class="pri" data-act="komake" ${S.length<2?'disabled':''}>この順で決勝トーナメントを作る（管理者）</button></div>`}
   const B=lgBracket(L,res);const n=L.ko.size;
-  const card=(x,label)=>{const r=res[x.m],nm=p=>p?esc(p.name):'<i>未定</i>',hc=p=>p?`<small>${lgHC(L,p)}</small>`:'';
-    const sc=p=>{if(!r||!p)return'';const k=r.p.findIndex(y=>y.name===p.name);return r.p[k]?r.p[k].score:''};
-    const wn=p=>x.w&&p&&x.w.name===p.name?'win':'';
-    return`<div class="ko-m"><div class="ko-l">${label}</div><div class="ko-p ${wn(x.a)}">${nm(x.a)} ${hc(x.a)}<b class="num">${sc(x.a)}</b></div><div class="ko-p ${wn(x.b)}">${nm(x.b)} ${hc(x.b)}<b class="num">${sc(x.b)}</b></div>
-    <div class="lg-ma">${x.bye?'<small>不戦勝</small>':''}${x.a&&x.b&&!r&&!x.w?`<button class="pri" data-act="kstart" data-m="${x.m}">開始</button>`:''}${isAdmin()&&x.a&&x.b?`<button class="sec" data-act="man" data-m="${x.m}">${r?'直す':'手入力'}</button>`:''}${isAdmin()&&r?`<button class="sec" data-act="void" data-m="${x.m}">取消</button>`:''}${x.tie?(isAdmin()?`<button class="pri" data-act="kwin" data-m="${x.m}">勝者を決める</button>`:'<small>引き分け：管理者が勝者を決めます</small>'):''}</div></div>`};
+  /* match numbers: round by round, the 3rd-place match just before the final */
+  const num={};let c=0;B.rounds.forEach((row,r)=>row.forEach(x=>{if(r===B.rounds.length-1&&B.third)num[B.third.m]=++c;num[x.m]=++c}));
   const f=B.rounds[B.rounds.length-1][0];
+  const info=`${L.mode==='scr'?(L.pts||20)+'点':'持ち点制'}・${n}名シングルトーナメント（${L.eq?'裏撞き有':'裏撞き無し'}）${L.limit?'・'+L.limit+'イニング制限':''}`;
+  const seedL=p=>p&&p.rank?`${L.groups.length>1?GL(p.g)+'組':''}${p.rank}位`:'';
+  const main=kbTree(L,res,B.rounds,num,{lw:n<=4?170:n<=8?112:n<=16?64:46,top:'優勝',seedL,bye:true});
+  const third=B.third?kbTree(L,res,[[B.third]],num,{lw:150,top:'3位',seedL:()=>'準決勝 敗者'}):'';
+  const admin=isAdmin()?`<div class="kb-adm"><h3>試合ごとの操作（管理者）</h3>${[...B.rounds.flat(),...(B.third?[B.third]:[])].filter(x=>x.a&&x.b).sort((a,b)=>num[a.m]-num[b.m]).map(x=>{const r=res[x.m];
+    return`<div class="kb-row"><span class="kb-no">${num[x.m]}</span><span class="kb-rl">${x.r<0?'3位決定戦':rName(n,x.r)}</span><span class="kb-rn">${esc(x.a.name)} − ${esc(x.b.name)}</span><span class="kb-rb">${!r&&!x.w?`<button class="pri" data-act="kstart" data-m="${x.m}">開始</button>`:''}<button class="sec" data-act="man" data-m="${x.m}">${r?'直す':'手入力'}</button>${r?`<button class="sec" data-act="void" data-m="${x.m}">取消</button>`:''}${x.tie?`<button class="pri" data-act="kwin" data-m="${x.m}">勝者を決める</button>`:''}</span></div>`}).join('')}</div>`:'';
   return`${f.w?`<div class="ko-champ">🏆 優勝 <b>${esc(f.w.name)}</b>　🥈 準優勝 ${esc(f.l.name)}${B.third&&B.third.w?`　🥉 3位 ${esc(B.third.w.name)}`:''}</div>`:''}
-  <div class="scroll"><div class="ko">${B.rounds.map((row,r)=>`<div class="ko-col"><h3>${rName(n,r)}</h3><div class="ko-ms">${row.map((x,i)=>card(x,`${rName(n,r)} ${row.length>1?i+1:''}`)).join('')}</div></div>`).join('')}${B.third?`<div class="ko-col"><h3>3位決定戦</h3><div class="ko-ms">${card(B.third,'3位決定戦')}</div></div>`:''}</div></div>
-  <p class="lg-foot">引き分け（両者が持ち点に到達など）のときは「勝者を決める」で勝ち上がる人を選んでください。</p>
+  <div class="kb-info">${info}</div>
+  <div class="scroll kb-scroll"><div class="kb-wrap">${main}${third?`<div class="kb-third">${third}</div>`:''}</div></div>
+  <p class="lg-foot">番号を押すとその試合を始められます。<b style="color:var(--r)">赤い線</b>が勝ち上がり。マスの中は リーグ表と同じ（黒W＝勝ち、赤＝負けの点数、青D＝引き分け、左下イニング・右上HR）。引き分けは管理者が「勝者を決める」で勝ち上がりを選びます。</p>
+  ${admin}
   <div class="tools" ${isAdmin()?'':'hidden'}><button class="sec" data-act="koreset">決勝トーナメントを作り直す（管理者）</button></div>`}
+/* bracket drawn bottom-up like the paper sheet: names at the bottom, winners climb to the top box */
+function kbTree(L,res,rounds,num,o){const K=rounds.length,nL=rounds[0].length*2,lw=o.lw,W=nL*lw;
+  const vert=w=>w<90,NH=136,SC=56,CH=48,SEED=18,TOPH=62,LBL=30;
+  const lvW=k=>k===0?Math.min(70,Math.max(38,lw-10)):Math.min(lw*(1<<k)-14,240);
+  const lvH=k=>k===K?TOPH:k===0?NH+SC:(vert(lvW(k))?NH+SC:54);
+  const Y=[];let y=LBL;for(let k=K;k>=0;k--){Y[k]=y;y+=lvH(k)+(k?CH:0)}const H=y+SEED+4;
+  const cx=(k,i)=>lw*(1<<k)*(i+.5);
+  const who=(k,i)=>k===0?(i%2?rounds[0][i>>1].b:rounds[0][i>>1].a):rounds[k-1][i].w||null;
+  const cell=(p,k,i)=>{if(k>=K||!p)return'';const x=rounds[k][i>>1],r=res[x.m];if(!r)return'';const q=r.p.find(y=>y.name===p.name);if(!q)return'';
+    const won=x.w&&x.w.name===p.name,out=x.tie?'D':won?'W':x.w?'L':'D';return cellHTML({out,reached:q.score>=q.target,score:q.score,hr:q.hr,inn:q.inn},q.target)};
+  let html='',svg='',red='';const ln=(a,b,c,d,w)=>{const t=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;if(w)red+=t;else svg+=t};
+  for(let k=0;k<=K;k++){const cnt=nL>>k;for(let i=0;i<cnt;i++){const p=who(k,i),w=k===K?Math.min(W-20,320):lvW(k),h=lvH(k),x=cx(k,i)-w/2,v=k===0||(k<K&&vert(w));
+    const nm=p?`<span class="kb-n">${esc(p.name)}</span><small>${lgHC(L,p)}</small>`:(k===0&&o.bye?'<span class="kb-n kb-bye">—</span>':'');
+    if(k===K)html+=`<div class="kb-lbl" style="left:${x}px;top:${Y[k]-26}px;width:${w}px">${o.top}</div><div class="kb-box kb-top" style="left:${x}px;top:${Y[k]}px;width:${w}px;height:${h}px">${p?`<span class="kb-n">${esc(p.name)}</span>`:''}</div>`;
+    else if(v||k===0)html+=`<div class="kb-box kb-v ${v?'vt':''}" style="left:${x}px;top:${Y[k]}px;width:${w}px;height:${h}px"><div class="kb-nm" style="height:${NH}px">${nm}</div><div class="lc kb-sc">${cell(p,k,i)}</div></div>`;
+    else html+=`<div class="kb-box kb-h ${i%2?'r':'l'}" style="left:${x}px;top:${Y[k]}px;width:${w}px;height:${h}px"><div class="lc kb-sc">${cell(p,k,i)}</div><div class="kb-nm">${nm}</div></div>`;
+    if(k===0&&o.seedL)html+=`<div class="kb-seed" style="left:${x}px;top:${Y[0]+h+2}px;width:${w}px">${esc(o.seedL(p))}</div>`}}
+  for(let k=0;k<K;k++)rounds[k].forEach((m,j)=>{const x0=cx(k,2*j),x1=cx(k,2*j+1),xp=cx(k+1,j),yt=Y[k],yh=yt-CH*.5,yb=Y[k+1]+lvH(k+1);
+    const wa=m.w&&m.a&&m.w.name===m.a.name,wb=m.w&&m.b&&m.w.name===m.b.name;
+    ln(x0,yt,x0,yh,wa);ln(x1,yt,x1,yh,wb);ln(x0,yh,xp,yh,wa);ln(xp,yh,x1,yh,wb);ln(xp,yh,xp,yb,!!m.w);
+    if(m.bye)html+=`<div class="kb-m bye" style="left:${xp}px;top:${yh}px">不戦</div>`;
+    else{const r=res[m.m],st=r||m.w?'done':m.a&&m.b?lgBadge(L,m.m,res).k:'wait';
+      html+=`<button class="kb-m st-${st}" style="left:${xp}px;top:${yh}px" data-act="kmatch" data-m="${m.m}" title="${st==='done'?'終了':st==='live'?'試合中':st==='next'?'次の試合':'待ち'}">${num[m.m]}</button>`}});
+  return`<div class="kb" style="width:${W}px;height:${H}px"><svg class="kb-ln" width="${W}" height="${H}"><g>${svg}</g><g class="w">${red}</g></svg>${html}</div>`}
 function lgFind(L,m){for(let g=0;g<L.groups.length;g++){const q=lgPairs(L,g).find(x=>x.m===m);if(q)return{q,a:L.groups[g].players[q.a],b:L.groups[g].players[q.b],label:lgLabel(L,q)}}
   const B=lgBracket(L,lgResults(L));if(!B)return null;const all=[...B.rounds.flat(),...(B.third?[B.third]:[])];const x=all.find(y=>y.m===m);return x&&x.a&&x.b?{q:x,a:x.a,b:x.b,label:lgLabel(L,x)}:null}
 
@@ -1654,6 +1704,9 @@ $('lgBody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');
   if(a==='print'){printSlips(L,$('lgPrSel').value);return}
   if(a==='unlive'){const t=+b.dataset.t;ask(`${TB(t)}の「試合中」を解除しますか？`,'試合をやめたのに「試合中」のまま残っているときに使います。解除すると、この台に次の試合が割り振られます。',()=>{clearLive(L.id,t);renderLeague()});return}
   if(a==='start'||a==='kstart'){const f=lgFind(L,b.dataset.m);if(f)lgStart(L,b.dataset.m,f.a,f.b,f.label);return}
+  if(a==='kmatch'){const m=b.dataset.m,f=lgFind(L,m),r=lgResults(L)[m];if(!f){toast('まだ組み合わせが決まっていません');return}
+    if(r){const t=r.p.map(p=>`${p.name} ${p.score}点（${p.inn}イニング・HR ${p.hr}）`).join(' ／ ');ask(f.label,t,()=>{},'閉じる',isAdmin()?'直す':'閉じる',()=>{if(isAdmin())openLgIn(L,m)});return}
+    ask(f.label,`${f.a.name} 対 ${f.b.name}　この台（${TB(myTable())}）で始めますか？`,()=>lgStart(L,m,f.a,f.b,f.label),'この台で開始','やめる');return}
   if(a==='man'){needAdmin('試合の結果を手で入れます。',()=>openLgIn(L,b.dataset.m));return}
   if(a==='void'){const m=b.dataset.m;needAdmin('この試合の結果を取り消します。',()=>ask('結果を取り消しますか？','この試合はまだ行っていない状態に戻ります（試合の記録そのものは履歴に残ります）。',()=>{const r=lgResults(L)[m];if(r){if(r.man)delete L.man[m];else(L.voidG=L.voidG||[]).push(r.gid)}if(L.koWin)delete L.koWin[m];lgSave(L);renderLeague()}));return}
   if(a==='kwin'){const f=lgFind(L,b.dataset.m);if(!f)return;needAdmin('引き分けの試合の勝者を決めます。',()=>ask('勝ち上がる選手は？',`${f.a.name} 対 ${f.b.name}`,()=>{L.koWin=L.koWin||{};L.koWin[b.dataset.m]=0;lgSave(L);renderLeague()},f.a.name,f.b.name,()=>{L.koWin=L.koWin||{};L.koWin[b.dataset.m]=1;lgSave(L);renderLeague()}));return}
