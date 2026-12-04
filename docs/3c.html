@@ -339,10 +339,10 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .lgt th.lg-nm{background:color-mix(in srgb,var(--cink) 5%,var(--card))}
 .lg-no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0b3f8c;color:#fff;font-size:12px;margin-right:6px;vertical-align:1px}
 .lgt td.lg-skip{color:color-mix(in srgb,var(--cink) 30%,transparent);font-size:16px}
-.lgt td.lg-x{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cink) 10%,transparent) 0 4px,transparent 4px 9px)}
-.lgt td.lc{min-width:62px;line-height:1.1;position:relative}
-.lc b{display:block;font-family:"Inter Tight";font-size:20px;font-weight:800}.lc small{display:block;font-size:11px;opacity:.7}.lc small i{font-style:normal;font-size:9px}
-.lc-m{position:absolute;left:3px;top:1px;font-size:11px;font-weight:900}.lc-m.W{color:#0b3f8c}.lc-m.L{color:var(--r)}.lc-m.D{color:#b07a00}
+.lgt td.lg-x{background:linear-gradient(to top right,transparent calc(50% - .7px),color-mix(in srgb,var(--cink) 55%,transparent) calc(50% - .7px),color-mix(in srgb,var(--cink) 55%,transparent) calc(50% + .7px),transparent calc(50% + .7px))}
+.lgt td.lc{min-width:64px;height:58px;line-height:1.1;position:relative;padding:0}
+.lc b{display:block;font-family:"Inter Tight";font-size:24px;font-weight:800}.lc .lc-hr{position:absolute;right:4px;top:2px;font-size:11px;font-weight:700;opacity:.75}.lc .lc-in{position:absolute;left:4px;bottom:2px;font-size:11px;font-weight:700;opacity:.75}
+.lc b.lc-W{color:var(--cink)}.lc b.lc-L{color:var(--r)}.lc b.lc-D{color:#1f5fd1}
 .lgt td.num{font-family:"Inter Tight";font-weight:700;font-size:15px}
 .lgt .hl{background:color-mix(in srgb,#0b3f8c 8%,transparent)}
 .lgt td.lgtop{color:var(--r);font-weight:900}
@@ -1329,8 +1329,9 @@ function renderLeague(){const el=$('lgBody');if(!el)return;
   if(lgGrp<G0)body=lgGroupHTML(L,lgGrp,res);else body=lgKoHTML(L,res);
   el.innerHTML=head+body+`<div class="tools"><button class="sec" data-act="copy">結果をコピー（LINE用）</button><button class="sec" data-act="edit">リーグの設定を直す（管理者）</button>${L.ko.size&&lgGrp<G0?'':''}<button class="dng" data-act="del">このリーグを消す（管理者）</button></div>`;
 }
-function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'&&s.reached?'W':s.score;
-  return`<span class="lc-m ${s.out}">${s.out==='W'?'○':s.out==='D'?'△':'✕'}</span><b>${big}</b><small>${s.inn}<i>回</i>${s.hr?` HR${s.hr}`:''}</small>`}
+/* win: black W / loss: points in red / draw: D in blue (both sides) */
+function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'?'W':s.out==='D'?'D':s.score;
+  return`<b class="lc-${s.out}">${big}</b><span class="lc-hr" title="HR">${s.hr||0}</span><span class="lc-in" title="イニング">${s.inn}</span>`}
 function lgGroupHTML(L,g,res){const T=lgTable(L,g,res),pl=L.groups[g].players,n=pl.length;
   const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th>持点</th>${pl.map((p,j)=>`<th class="lg-op">${j+1}</th>`).join('')}<th>W</th><th>D</th><th>L</th><th class="hl">WP</th><th>撞切</th><th>HR</th><th>BG</th><th>TP</th><th>TI</th><th class="hl">G.A.</th><th>G.A./H.C.</th><th class="hl">順位</th></tr></thead><tbody>
   ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num">${R.hc}</td>${pl.map((p,j)=>i===j?'<td class="lg-x"></td>':!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?'<td class="lc lg-skip" title="対戦なし">★</td>':`<td class="lc">${cellHTML(R.cells[j],R.hc)}</td>`).join('')}
