@@ -395,7 +395,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .kb-adm{margin-top:14px}.kb-adm h3{font-size:15px;margin:0 0 6px}.kb-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--cink) 12%,transparent);font-weight:800}
 .kb-no{display:inline-grid;place-items:center;min-width:28px;height:24px;border-radius:999px;background:#0b3f8c;color:#fff;font-size:12px}.kb-rl{font-size:12px;opacity:.6;min-width:70px}.kb-rn{flex:1}.kb-rb{display:flex;gap:6px}.kb-rb button{min-height:36px;padding:0 12px}
 .ko-champ{margin:12px 0;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,var(--y) 35%,transparent);font-weight:900;font-size:17px}
-.lg-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.lg-sec{grid-column:1/-1;margin:14px 0 -2px;padding:0 0 6px;font-size:17px;font-weight:900;border-bottom:2px solid color-mix(in srgb,var(--cink) 18%,transparent)}.lg-form .lg-sec:first-child{margin-top:0}.lg-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
 .lg-form label{color:color-mix(in srgb,var(--cink) 70%,transparent)}.lg-form .w2{grid-column:span 2}
 .lg-form label[hidden]{display:none}
 .lg-chk.chk{color:var(--cink);align-self:end}
@@ -1622,15 +1622,18 @@ function renderLgEdit(el){const E=lgEdit;const maxR=Math.max(0,...E.groups.map((
   const gsel=(name,g)=>`<select data-eg="${esc(name)}">${E.groups.map((x,i)=>`<option value="${i}" ${i===g?'selected':''}>${GL(i)}組</option>`).join('')}</select>`;
   el.innerHTML=`<h2>${E.id&&lgGet(E.id)?'リーグの設定':'新しいリーグ'}</h2>
   <div class="lg-form">
+    <h4 class="lg-sec">① 大会の情報</h4>
     <label class="w2">大会名<input id="leName" value="${esc(E.name)}" placeholder="例 第1回 REST スリークッションリーグ"></label>
     <label>日付<input id="leDate" type="date" value="${E.date||''}"></label>
     <label>会場<input id="lePlace" value="${esc(E.place||'')}"></label>
+    <h4 class="lg-sec">② 試合のルール</h4>
     <label>方式<select id="leMode"><option value="hc" ${E.mode!=='scr'?'selected':''}>持ち点（ハンディ）</option><option value="scr" ${E.mode==='scr'?'selected':''}>スクラッチ（全員同じ点数）</option></select></label>
     <label ${E.mode==='scr'?'':'hidden'}>スクラッチの点数（W=）<input id="lePts" type="number" min="1" value="${E.pts||20}"></label>
     <label ${E.mode==='scr'?'hidden':''}>持ち点の割合（%・切り上げ）<input id="leRatio" type="number" min="10" max="300" value="${E.ratio||100}"></label>
     <label>イニング制限<select id="leLimit">${[0,20,25,30,40,50,60].map(v=>`<option value="${v}" ${v===E.limit?'selected':''}>${v||'なし'}</option>`).join('')}</select></label>
     <label class="chk lg-chk"><input type="checkbox" id="leEq" ${E.eq?'checked':''}>裏撞き有</label>
     <label>イニング制限で終わったとき<select id="leLim"><option value="none" ${E.limRule!=='ratio'?'selected':''}>持ち点に届かなければ両者負け</option><option value="ratio" ${E.limRule==='ratio'?'selected':''}>到達率の高い方が勝ち</option></select></label>
+    <h4 class="lg-sec">③ 進め方</h4>
     <label>行う節の数<select id="leRounds"><option value="0">全節（総当たり${maxR?'・'+maxR+'節':''}）</option>${Array.from({length:Math.max(0,maxR-1)},(_,k)=>k+1).map(v=>`<option value="${v}" ${v===E.rounds?'selected':''}>${v}節（1人${v}試合）</option>`).join('')}</select></label>
     <label ${E.rounds?'':'hidden'}>省略する節<select id="leSkip"><option value="front" ${E.skip!=='back'?'selected':''}>前の節を省略</option><option value="back" ${E.skip==='back'?'selected':''}>後ろの節を省略</option></select></label>
     <div class="lg-tsel"><span>使用台</span>${[1,2,3,4,5].map(t=>`<label class="chk"><input type="checkbox" data-et="${t}" ${(E.tables||[1,2,3,4,5]).includes(t)?'checked':''}>${TB(t)}</label>`).join('')}</div>
@@ -1639,7 +1642,7 @@ function renderLgEdit(el){const E=lgEdit;const maxR=Math.max(0,...E.groups.map((
     <label>決勝トーナメント<select id="leKo">${[0,2,4,8,16].map(v=>`<option value="${v}" ${v===E.ko.size?'selected':''}>${v?v+'名':'なし'}</option>`).join('')}</select></label>
     <label class="chk lg-chk"><input type="checkbox" id="leThird" ${E.ko.third?'checked':''}>3位決定戦をする</label>
   </div>
-  <h3 class="lg-h3">出場選手 <small>${E.groups.map((g,i)=>`${E.groups.length>1?GL(i)+'組 ':''}${g.players.length}人`).join('・')}</small></h3>
+  <h3 class="lg-h3 lg-sec">④ 出場選手 <small>${E.groups.map((g,i)=>`${E.groups.length>1?GL(i)+'組 ':''}${g.players.length}人`).join('・')}</small></h3>
   <p class="hint2">チェックした選手が出場します。持ち点は「選手」タブの持ち点が入ります（ここで変えるとこのリーグだけの持ち点になります）。一覧にいない選手は「選手」タブで登録してください。</p>
   <div class="tools" style="margin-top:6px"><button class="sec" data-act="snake">持ち点順に組分け（均等）</button><button class="sec" data-act="allon">全員チェック</button><button class="sec" data-act="alloff">全員外す</button></div>
   <div class="lg-pl">${reg.map(p=>{const s=inL.get(p.name);return`<div class="lg-pr ${s?'on':''}"><label class="lg-ck"><input type="checkbox" data-ep="${esc(p.name)}" ${s?'checked':''}><b>${esc(p.name)}</b></label><input type="number" min="1" data-eh="${esc(p.name)}" value="${s?s.hc:p.target}" ${s?'':'disabled'}>${E.groups.length>1&&s?gsel(p.name,s.g):''}</div>`}).join('')||'<div class="empty">「選手」タブで選手を登録してください。</div>'}</div>
