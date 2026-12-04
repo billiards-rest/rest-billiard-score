@@ -379,8 +379,8 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .kb-ln line{stroke:var(--cink);stroke-width:1.6}.kb-ln .w line{stroke:var(--r);stroke-width:4;stroke-linecap:round}
 .kb-box{position:absolute;border:2px solid var(--cink);background:var(--card,#fff);display:flex;box-sizing:border-box}
 .kb-v{flex-direction:column}.kb-v .kb-nm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-bottom:1.5px solid var(--cink);font-weight:900;font-size:17px;padding:4px 0;overflow:hidden}
-.kb-v.vt .kb-nm .kb-n{font-size:21px;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:2px;line-height:1}
-.kb-nm small{font-size:17px;font-weight:800;opacity:.8;font-family:"Inter Tight"}.kb-v.vt .kb-nm{justify-content:space-between;padding:8px 0 0}.kb-v.vt .kb-nm small{align-self:stretch;text-align:center;border-top:1.5px dashed color-mix(in srgb,var(--cink) 55%,transparent);padding:4px 0}.kb-h .kb-nm small{flex:none;width:44px;display:flex;align-items:center;justify-content:center;border-left:1.5px dashed color-mix(in srgb,var(--cink) 55%,transparent);font-size:18px}
+.kb-v.vt .kb-nm .kb-n{flex:1;display:flex;align-items:center;justify-content:center;font-size:var(--vfs,21px);writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.18em;line-height:1}
+.kb-nm small{font-size:17px;font-weight:800;opacity:.8;font-family:"Inter Tight"}.kb-v.vt .kb-nm{justify-content:space-between;padding:0}.kb-v.vt .kb-nm small{align-self:stretch;text-align:center;border-top:1.5px dashed color-mix(in srgb,var(--cink) 55%,transparent);padding:4px 0}.kb-h .kb-nm small{flex:none;width:44px;display:flex;align-items:center;justify-content:center;border-left:1.5px dashed color-mix(in srgb,var(--cink) 55%,transparent);font-size:18px}
 .kb-v .kb-sc,.kb-h .kb-sc{position:relative;flex:none;height:52px;display:grid;place-items:center}
 .kb-v .kb-sc{flex:1}.kb-sc:has(.lc-L) .lc-hr,.kb-sc:has(.lc-L) .lc-in{color:var(--r);opacity:1}.kb-sc b{font-size:22px!important}
 .kb-h{align-items:stretch}.kb-h.r{flex-direction:row-reverse}.kb-h .kb-sc{width:62px;height:auto}.kb-h.l .kb-sc{border-right:1.5px solid var(--cink)}.kb-h.r .kb-sc{border-left:1.5px solid var(--cink)}
@@ -1600,7 +1600,7 @@ function kbTree(L,res,rounds,num,o){const K=rounds.length,nL=rounds[0].length*2,
     const won=x.w&&x.w.name===p.name,out=x.tie?'D':won?'W':x.w?'L':'D';return cellHTML({out,reached:q.score>=q.target,score:q.score,hr:q.hr,inn:q.inn},q.target)};
   let html='',svg='',red='';const ln=(a,b,c,d,w)=>{const t=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;if(w)red+=t;else svg+=t};
   for(let k=0;k<=K;k++){const cnt=nL>>k;for(let i=0;i<cnt;i++){const p=who(k,i),w=k===K?Math.min(W-20,320):lvW(k),h=lvH(k),x=cx(k,i)-w/2,v=k===0||(k<K&&vert(w));
-    const nm=p?`<span class="kb-n">${esc(p.name)}</span><small>${lgHC(L,p)}</small>`:(k===0&&o.bye?'<span class="kb-n kb-bye">—</span>':'');
+    const vfs=p?Math.max(13,Math.min(26,Math.floor(100/([...p.name].length*1.18)))):0;const nm=p?`<span class="kb-n" style="--vfs:${vfs}px">${esc(p.name)}</span><small>${lgHC(L,p)}</small>`:(k===0&&o.bye?'<span class="kb-n kb-bye">—</span>':'');
     if(k===K)html+=`<div class="kb-lbl" style="left:${x}px;top:${Y[k]-26}px;width:${w}px">${o.top}</div><div class="kb-box kb-top" style="left:${x}px;top:${Y[k]}px;width:${w}px;height:${h}px">${p?`<span class="kb-n">${esc(p.name)}</span>`:''}</div>`;
     else if(v||k===0)html+=`<div class="kb-box kb-v ${v?'vt':''}" style="left:${x}px;top:${Y[k]}px;width:${w}px;height:${h}px"><div class="kb-nm" style="height:${NH}px">${nm}</div><div class="lc kb-sc">${cell(p,k,i)}</div></div>`;
     else html+=`<div class="kb-box kb-h ${i%2?'r':'l'}" style="left:${x}px;top:${Y[k]}px;width:${w}px;height:${h}px"><div class="lc kb-sc">${cell(p,k,i)}</div><div class="kb-nm">${nm}</div></div>`;
