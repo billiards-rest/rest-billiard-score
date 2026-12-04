@@ -1055,7 +1055,7 @@ function renderSheet(){
   $('sheet').innerHTML=`<table><tr><th>Inning</th>${cols.map(k=>`<th>${k+1}</th>`).join('')}<th>計</th><th>Avg</th></tr>${G.p.map((p,i)=>`<tr class="r${i}"><td>${esc(p.name)}</td>${cols.map(k=>cell(p,i,k)).join('')}<td>${p.score}</td><td>${avg(p.score,p.inn)}</td></tr>`).join('')}</table>`;
 }
 function renderResult(){
-  const r=result();$('bLgBack').hidden=!(G&&G.lg);$('bAgain').hidden=!!(G&&G.lg);renderLgNext();
+  const r=result();$('bLgBack').hidden=!(G&&G.lg);$('bAgain').hidden=!!(G&&G.lg);$('bCopy').hidden=!!(G&&G.lg);renderLgNext();
   $('rTitle').textContent=r.w<0?(G.abort?'試合中止':'引き分け'):`${G.p[r.w].name} の勝ち`;
   $('rSub').textContent=`${G.lg&&G.lg.label?G.lg.label+'　':''}${r.how}・試合時間 ${durJ(elapsed())}`;
   $('rBody').innerHTML=G.p.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.score} / ${p.target}</td><td class="num">${p.inn}</td><td class="num">${avg(p.score,p.inn)}</td><td class="num">${p.hr}</td></tr>`).join('');
@@ -1438,6 +1438,9 @@ function printSlips(L,which){const list=lgSlipList(L,which);if(!list.length){toa
 function lgStart(L,m,a,b,label){const go=()=>{begin([a.name,b.name],[lgHC(L,a),lgHC(L,b)],L.limit,L.eq);const t=myTable();G.lg={id:L.id,m,label,t};save();setLive(L,t,m,label);renderGame();toast(label+' を始めます')};
   if(G&&G.started&&!G.over){ask('今の試合を中止して始めますか？','今の試合は「中止」として記録に残ります。',()=>{G.abort=true;acct();const was=G;finish();go()});return}
   ask(`${a.name} 対 ${b.name}`,`${label}\n${a.name}・持ち点 ${lgHC(L,a)}\n${b.name}・持ち点 ${lgHC(L,b)}\n${L.limit?L.limit+'イニング制限・':''}${L.eq?'裏撞き有':'裏撞き無'}\n先攻・後攻はバンキングで決めて、スコアボードの「先攻⇄後攻」で入れ替えてください。\nこの台で始めますか？`,go,'この台で始める','やめる')}
+/* the league's LINE text is offered once every group match (and the knockout, if any) is over */
+function lgAllDone(L,res){if(!L.groups.every((G0,g)=>lgPairs(L,g).every(q=>res[q.m])))return false;
+  if(L.ko&&L.ko.size){const B=lgBracket(L,res);if(!B)return false;const f=B.rounds[B.rounds.length-1][0];if(!f.w)return false;if(B.third&&!B.third.w)return false}return true}
 function lgText(L){const res=lgResults(L),out=[`【${L.name}】${L.date?L.date.replace(/-/g,'/'):''}`];
   L.groups.forEach((G0,g)=>{const T=lgTable(L,g,res);if(L.groups.length>1)out.push('',`■ ${GL(g)}組`);
     for(const R of [...T.rows].sort((a,b)=>(a.rank||99)-(b.rank||99)))out.push(`${R.rank?R.rank+'位':'－'} ${R.name}（${R.hc}）${R.W}勝${R.D?R.D+'分':''}${R.L}敗 WP${R.WP} G.A. ${R.GA.toFixed(3)}${R.HR?' HR'+R.HR:''}`);
@@ -1461,7 +1464,7 @@ function renderLeague(){const el=$('lgBody');if(!el)return;
   if(lgGrp==='p')body=lgPairsHTML(L,res);else if(lgGrp<G0)body=lgGroupHTML(L,lgGrp,res);else body=lgKoHTML(L,res);
   const nR=Math.max(0,...L.groups.map((g,i)=>lgPairs(L,i).reduce((m,q)=>Math.max(m,q.r),0)));
   const prt=`<div class="lg-prt"><b>試合票を印刷</b><select id="lgPrSel"><option value="todo">まだの試合だけ</option><option value="all">全試合（組の試合）</option>${Array.from({length:nR},(_,k)=>`<option value="r${k+1}">第${k+1}節だけ</option>`).join('')}${L.ko&&L.ko.size&&L.ko.seeds&&L.ko.seeds.length?'<option value="ko">決勝トーナメント</option>':''}</select><button class="sec" data-act="print">印刷する</button><small>A4に10枚ずつ（2列×5段）。点線で切って使えます。</small></div>`;
-  el.innerHTML=head.replace('<div class="lg-tabs">',lgTablesHTML(L,res)+'<div class="lg-tabs">')+body+prt+`<div class="tools"><button class="sec" data-act="copy">結果をコピー（LINE用）</button><button class="sec" data-act="adm">${isAdmin()?'管理者モードを終了':'管理者モード（結果の手入力・直す・取消）'}</button><button class="sec" data-act="edit">リーグの設定を直す（管理者）</button>${L.ko.size&&lgGrp<G0?'':''}<button class="dng" data-act="del">このリーグを消す（管理者）</button></div>`;
+  el.innerHTML=head.replace('<div class="lg-tabs">',lgTablesHTML(L,res)+'<div class="lg-tabs">')+body+prt+`<div class="tools">${lgAllDone(L,res)?'<button class="pri" data-act="copy">結果をコピー（LINE用）</button>':''}<button class="sec" data-act="adm">${isAdmin()?'管理者モードを終了':'管理者モード（結果の手入力・直す・取消）'}</button><button class="sec" data-act="edit">リーグの設定を直す（管理者）</button>${L.ko.size&&lgGrp<G0?'':''}<button class="dng" data-act="del">このリーグを消す（管理者）</button></div>`;
 }
 /* win: black W / loss: points in red / draw: D in blue (both sides) */
 function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'?'W':s.out==='D'?'D':s.score;
