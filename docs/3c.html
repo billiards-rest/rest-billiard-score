@@ -400,7 +400,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .lgt th,.lgt td{font-size:16px;padding:4px 5px}
 .lgt th{font-size:14px}
 .lgt .lg-nm{font-size:19px;min-width:5.6em}.lg-no{width:24px;height:24px;font-size:13px}
-.lgt th.lg-op{min-width:74px}.lgt th.lg-op small{font-size:11px}.lgt th.lg-op span{font-size:16px}
+.lgt th.lg-op{min-width:74px}.lgt th.lg-op span{font-size:20px}
 .lgt td.lc{min-width:74px;height:68px}
 .lc b{font-size:31px}.lc .lc-hr,.lc .lc-in{font-size:13px;opacity:.85}.lc .lc-hr{right:5px;top:3px}.lc .lc-in{left:5px;bottom:3px}
 .lgt td.lg-skip{font-size:20px}
@@ -537,7 +537,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
     <div class="opts">
       <label class="chk"><input type="checkbox" id="oSwap">先攻・後攻を入れ替える</label>
     </div>
-    <p class="hint">先攻は白玉、後攻は黄玉。名前の欄をタップすると登録済みの選手を呼び出せます（登録は「選手」タブ）。試合中はショット中の選手の画面をタップすると＋1点、相手側の画面をタップすると交代です。持ち点に先に届いた人の勝ち。イニング制限で終わったときは、持ち点に対する到達率の高い人が勝ちになります。</p>
+    <p class="hint">先攻は白玉、後攻は黄玉。名前の欄をタップすると登録済みの選手を呼び出せます（登録は「選手」タブ）。試合中はショット中の選手の画面をタップすると＋1点、相手側の画面をタップすると交代です。持ち点に先に届いた人の勝ち。イニング制限で終わったときは、設定タブの「イニング制限で終わったとき」のルール（両者負け／到達率の高い方が勝ち）で決まります。</p>
     <button class="go" id="bStart">試合開始</button>
   </div>
 </section>
@@ -623,6 +623,9 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
         </select>
       </label>
       <label class="chk"><input type="checkbox" id="oEq" checked>裏撞き有</label>
+      <label>イニング制限で終わったとき
+        <select id="oLimRule"><option value="none">どちらも持ち点に届かなければ両者負け</option><option value="ratio">到達率の高い方が勝ち</option></select>
+      </label>
       </div></div>
       <div class="sgrp"><h3>記録の共有</h3><div class="sdark"><p id="cloudSt" class="cloudst" style="margin:0;grid-column:1/-1"></p></div></div>
       <div class="sgrp"><h3>管理者</h3><div class="sdark">
@@ -796,7 +799,7 @@ function withMonths(yms,el,again){const need=yms.filter(ym=>ym<LIVE_FROM&&ym>=FI
 /* per-player figures of a set of games: wins/losses, and per table (all, 1-5, 0 = no table) games, wins, points, innings, HR, best game */
 const cell0=()=>({g:0,w:0,s:0,i:0,hr:0,hrD:0,bg:-1,bgD:0,bgS:''});
 function sumGames(games){const P={};
-  for(const x of games){if(x.abort||!okGame(x))continue;x.p.forEach((p,k)=>{const r=P[p.name]||(P[p.name]={w:0,l:0,t:{}});if(x.w>=0){x.w===k?r.w++:r.l++}
+  for(const x of games){if(x.abort||!okGame(x))continue;x.p.forEach((p,k)=>{const r=P[p.name]||(P[p.name]={w:0,l:0,t:{}});if(x.w>=0){x.w===k?r.w++:r.l++}else if(x.w===-2)r.l++
     for(const key of ['all',String(x.table>=1&&x.table<=5?x.table:0)]){const c=r.t[key]||(r.t[key]=cell0());
       c.g++;if(x.w===k)c.w++;c.s+=p.score;c.i+=p.inn;if(p.hr>c.hr){c.hr=p.hr;c.hrD=x.date}const a=p.inn?p.score/p.inn:0;if(a>c.bg){c.bg=a;c.bgD=x.date;c.bgS=`${p.score}点/${p.inn}イニング`}}})}
   return P}
@@ -847,7 +850,7 @@ function renderSetup(){
     <button type="button" class="pickbtn" data-pick="${i}">${setup.names[i]?esc(setup.names[i]):'選手を選ぶ'}<small>一覧から ▾</small></button>
     <label>持ち点（この試合）<div class="step"><button type="button" data-t="${i}" data-d="-1">−</button><input id="t${i}" type="number" inputmode="numeric" min="1" max="200" value="${setup.targets[i]}"><button type="button" data-t="${i}" data-d="1">＋</button></div></label>
   </div>`).join('');
-  $('oLimit').value=String(setup.limit);$('oClock').value=String(setup.clock??40);$('oTable').value=String(setup.table||1);renderLock();$('oEq').checked=setup.eq;
+  $('oLimit').value=String(setup.limit);$('oLimRule').value=setup.limRule||'none';$('oClock').value=String(setup.clock??40);$('oTable').value=String(setup.table||1);renderLock();$('oEq').checked=setup.eq;
 }
 let pickSide=0,pickGame=false;
 const otherName=()=>pickGame?G.p[pickSide?0:1].name:setup.names[pickSide?0:1];
@@ -895,8 +898,8 @@ function startGame(){
   const go=()=>{if($('oSwap').checked){names.reverse();targets.reverse();$('oSwap').checked=false}begin(names,targets,setup.limit,setup.eq)};
   if(lockInfo())go();else ask(`${TB(setup.table)}で始めますか？`,'この端末は台が固定されていません。台番が合っているか確認してください。\n（台の欄の「この端末に固定」で、毎回の確認なしにできます）',go);
 }
-function begin(names,targets,limit,eq){
-  G={p:names.map((n,i)=>({name:n,target:targets[i],score:0,inn:0,hr:0,runs:[],time:0})),turn:0,run:0,turnStart:Date.now(),limit,eq,clock:setup.clock??40,table:(lockInfo()?lockInfo().table:setup.table)||1,last:false,over:false,started:false,start:Date.now()};
+function begin(names,targets,limit,eq,limRule){
+  G={limRule:limRule||setup.limRule||'none',p:names.map((n,i)=>({name:n,target:targets[i],score:0,inn:0,hr:0,runs:[],time:0})),turn:0,run:0,turnStart:Date.now(),limit,eq,clock:setup.clock??40,table:(lockInfo()?lockInfo().table:setup.table)||1,last:false,over:false,started:false,start:Date.now()};
   G.p[0].inn=1;undoStack=[];save();show('vGame');renderGame();resetClock();
 }
 const regT=n=>{const p=players.find(x=>x.name===n);return p?p.target:20};
@@ -1023,7 +1026,8 @@ function result(){
   if(ha&&hb){how='両者が持ち点に到達（裏撞き）'}
   else if(ha||hb){w=ha?0:1;how='持ち点に到達'}
   else if(G.abort){how='途中で中止'}
-  else{how=`${G.limit}イニング終了・到達率で判定`;w=ra===rb?-1:(ra>rb?0:1)}
+  else if(G.limRule==='ratio'){how=`${G.limit}イニング終了・到達率で判定`;w=ra===rb?-1:(ra>rb?0:1)}
+  else{how=`${G.limit}イニング終了・両者とも持ち点に届かず`;w=-2}
   return{w,how};
 }
 function finish(){
@@ -1037,7 +1041,7 @@ function finish(){
 
 /* ---- render ---- */
 function status(p,i,r){
-  if(G.over){if(G.abort)return['中止',''];if(r.w===i)return['Win!','win'];if(r.w<0)return['Draw',''];return['','']}
+  if(G.over){if(G.abort)return['中止',''];if(r.w===i)return['Win!','win'];if(r.w===-2)return['Lose',''];if(r.w<0)return['Draw',''];return['','']}
   const left=p.target-p.score;
   if(G.last&&i===1)return[`裏撞き・あと ${left}`,'hot'];
   return[`Last ${left} point${left===1?'':'s'}`,left<=3?'hot':''];
@@ -1083,13 +1087,13 @@ function renderSheet(){
 }
 function renderResult(){
   const r=result();$('bLgBack').hidden=!(G&&G.lg);$('bAgain').hidden=!!(G&&G.lg);$('bCopy').hidden=!!(G&&G.lg);renderLgNext();
-  $('rTitle').textContent=r.w<0?(G.abort?'試合中止':'引き分け'):`${G.p[r.w].name} の勝ち`;
+  $('rTitle').textContent=G.abort?'試合中止':r.w===-2?'両者負け':r.w<0?'引き分け':`${G.p[r.w].name} の勝ち`;
   $('rSub').textContent=`${G.lg&&G.lg.label?G.lg.label+'　':''}${r.how}・試合時間 ${durJ(elapsed())}`;
   $('rBody').innerHTML=G.p.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.score} / ${p.target}</td><td class="num">${p.inn}</td><td class="num">${avg(p.score,p.inn)}</td><td class="num">${p.hr}</td></tr>`).join('');
 }
 function lineText(){
   const r=result(),d=new Date(G.start);
-  const res=r.w<0?(G.abort?'試合中止':'引き分け'):`🏆 ${G.p[r.w].name} の勝ち`;
+  const res=G.abort?'試合中止':r.w===-2?'両者負け':r.w<0?'引き分け':`🏆 ${G.p[r.w].name} の勝ち`;
   return [`【REST スリークッション】${md(G.start)}`,res+`（${G.table?TB(G.table)+'・':''}${G.p[0].inn}イニング・${durJ(elapsed())}）`,...G.p.map(p=>`${p.name}　${p.score}/${p.target}点　${p.inn}イニング　Avg ${avg(p.score,p.inn)}　HR ${p.hr}`)].join('\n');
 }
 const lockInfo=()=>store.get('lock',null);
@@ -1177,7 +1181,7 @@ function reportCSV(d){const rows=[[`${d.Y}年${d.M}月 Average`],['NAME','持ち
   rows.push(['HR賞','日付','達成者','HR','持ち点','割合']);rows.push(d.hr?['',ymd(d.hr.date),d.hr.name,d.hr.hr,d.hr.target,d.hr.q.toFixed(3)]:['','-']);return toCSV(rows)}
 function allCSV(){const rows=[['日付','開始','終了','台','先攻/後攻','選手','相手','持ち点','得点','イニング','Avg','HR','結果','決着','中止']];
   const hm=t=>{const x=new Date(t);return`${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
-  [...gamesAll()].reverse().forEach(x=>x.p.forEach((p,k)=>rows.push([ymd(x.date),hm(x.date),x.end?hm(x.end):'',x.table?TBL[x.table-1]:'',k?'後攻':'先攻',p.name,x.p[1-k].name,p.target,p.score,p.inn,p.inn?(p.score/p.inn).toFixed(3):'',p.hr,x.abort?'中止':x.w<0?'引き分け':x.w===k?'勝ち':'負け',x.how,x.abort?'中止':''])));return toCSV(rows)}
+  [...gamesAll()].reverse().forEach(x=>x.p.forEach((p,k)=>rows.push([ymd(x.date),hm(x.date),x.end?hm(x.end):'',x.table?TBL[x.table-1]:'',k?'後攻':'先攻',p.name,x.p[1-k].name,p.target,p.score,p.inn,p.inn?(p.score/p.inn).toFixed(3):'',p.hr,x.abort?'中止':x.w===-2?'負け':x.w<0?'引き分け':x.w===k?'勝ち':'負け',x.how,x.abort?'中止':''])));return toCSV(rows)}
 function dlLink(name,blob){try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);return true}catch(e){return false}}
 async function saveCSV(name,data){if(!cdl&&!window.claude){if(dlLink(name,new Blob([data],{type:'text/csv;charset=utf-8'}))){toast(`${name} を保存しました`);return}}if(cdl){try{await cdl.save({filename:name,data:new Blob([data],{type:'text/csv;charset=utf-8'})});toast(`${name} を保存しました`);return}catch(e){if(e&&e.code&&/declin|cancel|abort/i.test(e.code)){toast('保存をやめました');return}}}
   try{await navigator.clipboard.writeText(data);toast('この画面ではファイル保存ができないので、CSVの中身をコピーしました')}catch(e){toast('保存できませんでした')}}
@@ -1276,7 +1280,7 @@ function renderHist(sel){
     $('hStats').innerHTML=`<table class="res"><thead><tr><th>${esc(sel)} の通算</th><th>試合</th><th>勝ち</th><th>アベレージ</th><th>ハイラン</th></tr></thead><tbody><tr><td><button class="sec" id="hAll">全員に戻す</button></td><td class="num">${n}</td><td class="num">${w}</td><td class="num">${avg(s,i)}</td><td class="num">${hr}</td></tr></tbody></table>`;
     $('hAll').onclick=()=>{histSel=null;histN=HIST_STEP;renderHist()};
   }else $('hStats').innerHTML='';
-  $('hList').innerHTML=list.map(x=>{const d=new Date(x.date);const label=x.abort?'中止':x.w<0?'引き分け':'勝ち：'+esc(x.p[x.w].name);
+  $('hList').innerHTML=list.map(x=>{const d=new Date(x.date);const label=x.abort?'中止':x.w===-2?'両者負け':x.w<0?'引き分け':'勝ち：'+esc(x.p[x.w].name);
     return`<div class="hrow"><div>${x.p.map(p=>`<button class="sec" data-pl="${esc(p.name)}" style="min-height:40px;margin:0 6px 6px 0">${esc(p.name)} <span class="num">${p.score}/${p.target}</span> <small>HR ${p.hr}</small></button>`).join('')}<br><small>${label}・${esc(x.how)}${x.end?`・${durJ(x.end-x.date)}`:''}</small></div><div style="text-align:right"><b style="font-size:15px">${d.getFullYear()}/${md(x.date)} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</b>${x.table?`<br><small>${TB(x.table)}</small>`:''}<br><small class="num">Avg ${x.p.map(p=>avg(p.score,p.inn)).join(' / ')}</small><br><button class="dng" data-hdel="${esc(x.id||x.date)}" style="min-height:36px;margin-top:6px;font-size:13px">消す</button></div></div>`}).join('');
   const more=all.length>histN||older.length>0;$('hMore').hidden=!more;
   $('hMoreN').textContent=all.length>histN?`（あと${all.length-histN}件${older.length?'＋前の月':''}）`:older.length?`（${Math.floor(older[older.length-1]/100)}年${older[older.length-1]%100}月から前を読み込みます）`:'';
@@ -1322,6 +1326,7 @@ $('oClkVoice').checked=clkVoice;$('oClkVoice').onchange=e=>{clkVoice=e.target.ch
 $('oVoice').onchange=e=>{voice=e.target.checked;store.set('voice',voice);renderMute();if(voice)say('Nice run!')};
 $('bVoiceTest').onclick=()=>{const was=voice;voice=true;say('Three points. Nice run!');voice=was};
 $('oClock').onchange=e=>{setup.clock=+e.target.value;store.set('setup2',setup);if(G&&!G.over){G.clock=setup.clock;save();resetClock()}};
+$('oLimRule').onchange=e=>{setup.limRule=e.target.value;store.set('setup2',setup);if(G&&!G.started){G.limRule=setup.limRule;save()}};
 $('oEq').onchange=e=>{setup.eq=e.target.checked;store.set('setup2',setup);if(G&&!G.started){G.eq=setup.eq;save()}};
 $('oLimit').onchange=e=>{setup.limit=+e.target.value;store.set('setup2',setup);if(G&&!G.started){G.limit=setup.limit;save()}};
 $('oTable').onchange=e=>{if(lockInfo())return;setup.table=+e.target.value;store.set('setup2',setup)};
@@ -1481,7 +1486,7 @@ function printResults(L){const res=lgResults(L),done=lgAllDone(L,res);
   let ps=document.getElementById('pgLand');if(!ps){ps=document.createElement('style');ps.id='pgLand';ps.textContent='@page{size:A4 landscape;margin:8mm}';document.head.appendChild(ps)}
   const fin=()=>{document.body.classList.remove('printing','printing-res');pa.innerHTML='';const x=document.getElementById('pgLand');if(x)x.remove();window.removeEventListener('afterprint',fin)};
   window.addEventListener('afterprint',fin);setTimeout(()=>{try{window.print()}catch(e){toast('この画面では印刷できません');fin()}},80)}
-function lgStart(L,m,a,b,label){const go=()=>{begin([a.name,b.name],[lgHC(L,a),lgHC(L,b)],L.limit,L.eq);const t=myTable();G.lg={id:L.id,m,label,t};save();setLive(L,t,m,label);renderGame();toast(label+' を始めます')};
+function lgStart(L,m,a,b,label){const go=()=>{begin([a.name,b.name],[lgHC(L,a),lgHC(L,b)],L.limit,L.eq,L.limRule||'none');const t=myTable();G.lg={id:L.id,m,label,t};save();setLive(L,t,m,label);renderGame();toast(label+' を始めます')};
   if(G&&G.started&&!G.over){ask('今の試合を中止して始めますか？','今の試合は「中止」として記録に残ります。',()=>{G.abort=true;acct();const was=G;finish();go()});return}
   ask(`${a.name} 対 ${b.name}`,`${label}\n${a.name}・持ち点 ${lgHC(L,a)}\n${b.name}・持ち点 ${lgHC(L,b)}\n${L.limit?L.limit+'イニング制限・':''}${L.eq?'裏撞き有':'裏撞き無'}\n先攻・後攻はバンキングで決めて、スコアボードの「先攻⇄後攻」で入れ替えてください。\nこの台で始めますか？`,go,'この台で始める','やめる')}
 /* the league's LINE text is offered once every group match (and the knockout, if any) is over */
@@ -1517,7 +1522,7 @@ function cellHTML(s,hc){if(!s)return'';const big=s.out==='W'?(s.reached?'W':s.sc
   return`<b class="lc-${s.out}">${big}</b><span class="lc-hr" title="HR">${s.hr||0}</span><span class="lc-in" title="イニング">${s.inn}</span>`}
 function lgGroupHTML(L,g,res){const T=lgTable(L,g,res),pl=L.groups[g].players,n=pl.length;
   const st2=(a,b,ca='',cb='')=>`<div class="st2"><span class="${ca}">${a}</span><span class="${cb}">${b}</span></div>`;
-  const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th class="lg-hc">持点</th>${pl.map((p,j)=>`<th class="lg-op${j===0?' b1':''}"><small>${j+1}</small><span>${esc(p.name)}</span></th>`).join('')}<th class="sum b1">${st2('<i>W</i><i>L</i>','D')}</th><th class="sum hl">WP</th><th class="sum">${st2('H.R','B.G')}</th><th class="sum">${st2('T.P','T.I')}</th><th class="sum hl">${st2('G.A.','G.A./H.C.')}</th><th class="sum hl">R</th></tr></thead><tbody>
+  const tbl=`<div class="scroll lg-scroll"><table class="lgt"><thead><tr><th class="lg-nm">選手</th><th class="lg-hc">持点</th>${pl.map((p,j)=>`<th class="lg-op${j===0?' b1':''}"><span>${esc(p.name)}</span></th>`).join('')}<th class="sum b1">${st2('<i>W</i><i>L</i>','D')}</th><th class="sum hl">WP</th><th class="sum">${st2('H.R','B.G')}</th><th class="sum">${st2('T.P','T.I')}</th><th class="sum hl">${st2('G.A.','G.A./H.C.')}</th><th class="sum hl">R</th></tr></thead><tbody>
   ${T.rows.map((R,i)=>`<tr><td class="lg-nm"><span class="lg-no">${i+1}</span>${esc(R.name)}</td><td class="num lg-hc">${R.hc}</td>${pl.map((p,j)=>{const b=j===0?' b1':'';return i===j?`<td class="lg-x${b}"></td>`:!T.has.has(`${Math.min(i,j)}-${Math.max(i,j)}`)?`<td class="lc lg-skip${b}" title="対戦なし">★</td>`:`<td class="lc${b}">${cellHTML(R.cells[j],R.hc)}</td>`}).join('')}
   <td class="num sum b1">${R.G?st2(`<i>${R.W}</i><i class="lsl">${R.L}</i>`,R.D):''}</td><td class="num hl wp"><b>${R.G?R.WP:''}</b></td><td class="num sum">${R.G?st2(R.HR||'0',R.BG||'—',R.topHR?'lgtop':'',R.topBG?'lgtop':''):''}</td><td class="num sum">${R.G?st2(R.TP,R.TI):''}</td><td class="num sum hl">${R.TI?st2(R.GA.toFixed(3),'['+R.GAH.toFixed(4)+']',R.topGA?'lgtop':'','gah'):''}</td><td class="num hl rk ${R.rank&&R.rank<=(L.prize||3)?'pz':''}">${R.rank||''}</td></tr>`).join('')}
   </tbody></table></div><p class="lg-foot">Total Average = ${T.total}　・　${T.done} / ${T.pairs.length} 試合終了　・　順位は WP（勝ち×2＋引き分け）→ G.A./H.C. の順。<b class="top-k">赤字</b>は組の最高（HR は持ち点に対する割合、BG は最少イニングの勝ち）。</p>`;
