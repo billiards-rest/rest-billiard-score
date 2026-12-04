@@ -20,7 +20,7 @@
    PICTURE: 画面いっぱいの巨大な得点、ショット中の選手だけ明るく光る
    COLOUR and TYPE: 白玉=クリーム、黄玉=マスタード、操作盤=夜の紺に REST の青・赤・シアンの縁。数字は Inter Tight 900
    LAYOUT: 横向きタブレットで3列、縦・スマホでは上下に積む */
-:root{color-scheme:light dark;--bg:light-dark(#0b3f8c,#062152);--panel:light-dark(#0e4ea8,#0a2f6e);--ink:#fff;--soft:rgba(255,255,255,.72);--line:rgba(255,255,255,.18);--y:#f2c230;--r:#e0303a;--cy:#8fe3f0;--navy:#050c1c;--cream:#f7f3de;--must:#d4a80e;--blk:#0a0f1c;--card:light-dark(#fff,#0f1a2e);--cink:light-dark(#0b1c38,#e8eefb)}
+:root{color-scheme:light dark;--bg:light-dark(#0b3f8c,#062152);--panel:light-dark(#0e4ea8,#0a2f6e);--ink:#fff;--soft:rgba(255,255,255,.72);--line:rgba(255,255,255,.18);--y:#f2c230;--r:#e0303a;--cy:#8fe3f0;--navy:#050c1c;--cream:#f7f3de;--must:#f5b700;--blk:#0a0f1c;--card:light-dark(#fff,#0f1a2e);--cink:light-dark(#0b1c38,#e8eefb)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -63,10 +63,10 @@ input,select{background:#fff;color:#0b1c38;border:2px solid rgba(10,15,28,.15);b
 .sb{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.42fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;gap:8px;height:calc(100dvh - 16px);min-height:340px}
 .pp{position:relative;touch-action:none;border-radius:12px;color:var(--blk);display:grid;grid-template-rows:27% minmax(0,1fr) auto;overflow:hidden;border:3px solid transparent;user-select:none;-webkit-user-select:none}
 .pp.c0{background:var(--cream)}.pp.c1{background:var(--must)}
-.pp.c1.act,.pp.c1.win{background:#ffe45c}.pp.c0.act,.pp.c0.win{background:#fffdf3}
+.pp.c1.act,.pp.c1.win{background:#ffd21a}.pp.c0.act,.pp.c0.win{background:#fffdf3}
 .pp.idle{cursor:pointer}
 .pp.act{border-color:var(--cy);box-shadow:0 0 0 3px rgba(143,227,240,.35),0 0 32px rgba(143,227,240,.35);cursor:pointer}
-.pp.idle::after{content:"";position:absolute;inset:0;background:rgba(5,12,28,.45);pointer-events:none;z-index:2}
+.pp.idle::after{content:"";position:absolute;inset:0;background:rgba(5,12,28,.45);pointer-events:none;z-index:2}.pp.c1.idle::after{background:rgba(60,30,0,.16)}
 .fxl.hit{background:rgba(255,255,255,.22)}
 .pp.win{border-color:var(--y);box-shadow:0 0 0 3px rgba(242,194,48,.5),0 0 40px rgba(242,194,48,.5)}
 .pp.act:active .sc{transform:scale(.97)}
