@@ -710,7 +710,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
   <button class="dng" id="uAbort">試合を中止する（記録に残す）</button>
   <button class="pri" id="uClose">閉じる</button>
 </div></div></div>
-<div class="modal" id="mLgIn"><div class="card"><h2 style="font-size:24px" id="liTitle"></h2><p style="margin:0 0 4px;font-size:14px;opacity:.75">試合票と同じ並びで入れます。持ち点に届いた人は「W」、HRは右上、イニングは左下。</p><div id="liBody"></div><div class="tools"><button class="pri" id="liOk">保存</button><button class="sec" id="liNo">キャンセル</button></div></div></div>
+<div class="modal" id="mLgIn"><div class="card"><h2 style="font-size:24px" id="liTitle"></h2><p style="margin:0 0 4px;font-size:14px;opacity:.75">試合票と同じ並びで入れます。持ち点に届いた人は「W」と入力（数字でも可）、HRは右上、イニングは左下。</p><div id="liBody"></div><div class="tools"><button class="pri" id="liOk">保存</button><button class="sec" id="liNo">キャンセル</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1595,13 +1595,12 @@ function openLgIn(L,m){const f=lgFind(L,m);if(!f){toast('この試合はまだ�
   <div class="li-pair">${[f.a,f.b].map((p,i)=>{const tg=lgHC(L,p),sc=pv(p,'score');return`<div class="li-side">
     <div class="li-nm"><b>${esc(p.name)}</b><small>持点 <b>${tg}</b></small><label class="li-fs"><input type="radio" name="liF" value="${i}" ${first===p.name?'checked':''}>先攻</label></div>
     <div class="li-box"><span class="li-l li-lhr">HR</span><span class="li-l li-lin">イニング</span><input class="li-hr" id="li${i}h" type="number" inputmode="numeric" min="0" placeholder="HR" value="${pv(p,'hr')}" aria-label="${esc(p.name)} のHR">
-      <div class="li-sc"><input id="li${i}s" type="text" inputmode="numeric" placeholder="得点" value="${sc!==''&&+sc>=tg?'W':sc}" aria-label="${esc(p.name)} の得点（届いたらW）"><button type="button" class="li-wb" data-w="${i}">W</button></div>
+      <div class="li-sc"><input id="li${i}s" type="text" inputmode="numeric" placeholder="得点" value="${sc!==''&&+sc>=tg?'W':sc}" aria-label="${esc(p.name)} の得点（届いたらW）"></div>
       <input class="li-in" id="li${i}i" type="number" inputmode="numeric" min="1" placeholder="イニング" value="${pv(p,'inn')}" aria-label="${esc(p.name)} のイニング"></div>
     </div>`}).join('')}</div>
   <div class="li-tm"><span>開始</span><input id="liSh" type="number" min="0" max="23" inputmode="numeric" value="${st.h}" aria-label="開始の時"><b>:</b><input id="liSm" type="number" min="0" max="59" inputmode="numeric" value="${st.m}" aria-label="開始の分">
     <span>終了</span><input id="liEh" type="number" min="0" max="23" inputmode="numeric" value="${en.h}" aria-label="終了の時"><b>:</b><input id="liEm" type="number" min="0" max="59" inputmode="numeric" value="${en.m}" aria-label="終了の分"></div>
   <label class="li-w">勝敗<select id="liW"><option value="auto">自動（W の人／どちらも届かなければ到達率の高い人）</option><option value="0">${esc(f.a.name)} の勝ち</option><option value="1">${esc(f.b.name)} の勝ち</option><option value="-1">引き分け</option></select></label>`;
-  $('liBody').querySelectorAll('.li-wb').forEach(b=>b.onclick=()=>{$('li'+b.dataset.w+'s').value='W'});
   $('mLgIn').classList.add('on')}
 function saveLgIn(){const {L,m,f}=lgIn;
   const scoreOf=(i,tg)=>{const v=String($(`li${i}s`).value).trim().toUpperCase();return v==='W'||v==='Ｗ'?tg:Math.max(0,+v||0)};
