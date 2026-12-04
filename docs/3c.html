@@ -1012,7 +1012,9 @@ setInterval(tickClock,200);
 function acct(){const n=Date.now();G.p[G.turn].time=(G.p[G.turn].time||0)+(n-(G.turnStart||n));G.turnStart=n}
 const ptime=i=>(G.p[i].time||0)+(!G.over&&G.turn===i?Date.now()-(G.turnStart||Date.now()):0);
 function wl(name){const r=allStats()[name];return`${r?r.w:0}W ${r?r.l:0}L`}
-function miss(){if(!G)return;if(G.over){renderResult();show('vResult');return}if($('bMiss').classList.contains('fin')&&!miss.ok){ask('試合を終了しますか？',`${G.p[1].name} の${G.last?'裏撞き':G.limit+'イニング目'}を終わりにして、結果を出します。`,()=>{miss.ok=true;miss();miss.ok=false},'終了する','まだ');return}if(!ensureStart())return;snap();resetClock();const r=G.run;say(r===0?'turn':r===1?'one point':`${r} points.${tier(r)?' '+tier(r):''}`);endTurn(false)}
+function miss(){if(!G)return;if(G.over){renderResult();show('vResult');return}if($('bMiss').classList.contains('fin')&&!miss.ok){ask('試合を終了しますか？',`${G.p[1].name} の${G.last?'裏撞き':G.limit+'イニング目'}を終わりにして、結果を出します。`,()=>{miss.ok=true;miss();miss.ok=false},'終了する','まだ');return}if(!ensureStart())return;snap();resetClock();const r=G.run;const nx=G.turn===1&&!G.last&&!(G.limit&&G.p[1].inn>=G.limit)?G.p[0].inn+1:0;const ic=innCall(nx),call=ic?' '+ic:'';say((r===0?'turn.':r===1?'one point.':`${r} points.${tier(r)?' '+tier(r):''}`)+call);if(call)toast(nx===G.limit?`ラストイニング（${nx}イニング目）`:G.limit&&nx===G.limit-1?`ラスト前（${nx}イニング目）`:`${nx}イニング目`);endTurn(false)}
+/* the caller announces innings 10 and 20, the one before the limit, and the last inning */
+function innCall(n){if(!n)return'';if(G.limit&&n===G.limit)return'Last inning.';if(G.limit&&n===G.limit-1)return'Second to last inning.';if(n===10||n===20)return`Inning ${n}.`;return''}
 function undo(){
   if(!undoStack.length){toast('これ以上戻せません');return}
   if(G&&G.over&&G.saved){needAdmin('終わった試合を戻すと、記録が取り消されます。',()=>{const h=store.get('hist',[]);const k=h.findIndex(x=>G.histId?x.id===G.histId:x.date===G.start);if(k>=0){cloudDelGame(h[k].id);h.splice(k,1);store.set('hist',h)}doUndo()});return}
