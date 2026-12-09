@@ -674,7 +674,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
     <div class="sets">
       <div class="sgrp"><h3>台</h3><div class="sdark">
       <label>台 <span id="lockMark" class="lockmark"></span>
-        <select id="oTable"><option value="1">A台</option><option value="2">B台</option><option value="3">C台</option><option value="4">D台</option><option value="5">E台</option></select>
+        <select id="oTable"><option value="1">A台</option><option value="2">B台</option><option value="3">C台</option><option value="4">D台</option><option value="5">E台</option><option value="6">奥田亭</option></select>
         <button type="button" class="lockbtn" id="bLock">この端末に固定</button>
       </label>
       </div></div>
@@ -866,7 +866,7 @@ function withMonths(yms,el,again){const need=yms.filter(ym=>ym<LIVE_FROM&&ym>=FI
 const cell0=()=>({g:0,w:0,s:0,i:0,hr:0,hrD:0,bg:-1,bgD:0,bgS:''});
 function sumGames(games){const P={};
   for(const x of games){if(x.abort||!okGame(x))continue;x.p.forEach((p,k)=>{const r=P[p.name]||(P[p.name]={w:0,l:0,t:{}});if(x.w>=0){x.w===k?r.w++:r.l++}else if(x.w===-2)r.l++
-    for(const key of ['all',String(x.table>=1&&x.table<=5?x.table:0)]){const c=r.t[key]||(r.t[key]=cell0());
+    for(const key of ['all',String(x.table>=1&&x.table<=6?x.table:0)]){const c=r.t[key]||(r.t[key]=cell0());
       c.g++;if(x.w===k)c.w++;c.s+=p.score;c.i+=p.inn;if(p.hr>c.hr){c.hr=p.hr;c.hrD=x.date}const a=p.inn?p.score/p.inn:0;if(a>c.bg){c.bg=a;c.bgD=x.date;c.bgS=`${p.score}点/${p.inn}イニング`}}})}
   return P}
 function mergeSum(A,B){for(const n in B){const b=B[n],a=A[n]||(A[n]={w:0,l:0,t:{}});a.w+=b.w;a.l+=b.l;
@@ -1139,7 +1139,7 @@ function renderGame(){
       ${act?`<div class="run"><span>Run</span><b class="num">${G.run}</b></div>${p.score===0&&p.inn===1?'<div class="tap">タップで＋1点</div>':''}`:''}
       ${st?`<div class="st ${cls}">${st}</div>`:''}`;
   });
-  requestAnimationFrame(centerInk);renderGS();try{renderLgBan()}catch(e){}$('iDate').textContent=md(G.started?G.start:Date.now());$('iTable').textContent=G.table?TB(G.table):'';$('iInnV').textContent=G.p[0].inn;$('iTime').textContent=dur(elapsed());
+  requestAnimationFrame(centerInk);renderGS();try{renderLgBan()}catch(e){}$('iDate').textContent=md(G.started?G.start:Date.now());{const tt=G.started===false?((lockInfo()?lockInfo().table:setup.table)||1):G.table;$('iTable').textContent=tt?TB(tt):''}$('iInnV').textContent=G.p[0].inn;$('iTime').textContent=dur(elapsed());
   const li=$('iLimit');
   if(G.over){li.textContent='Game';li.className=''}
   else if(G.last||(G.limit&&G.p[0].inn>=G.limit)){li.textContent='Last';li.className='last'}
@@ -1187,29 +1187,29 @@ function askPin(title,text,cb){$('pinTitle').textContent=title;$('pinText').text
 $('bLock').onclick=()=>{const L=lockInfo();
   if(!L){const t=+$('oTable').value;needAdmin(`この端末を${TB(t)}に固定します。`,()=>{store.set('lock',{table:t});setup.table=t;store.set('setup2',setup);renderLock();toast(`この端末を${TB(t)}に固定しました`)})}
   else needAdmin('台の固定を解除します。',()=>{store.set('lock',null);renderLock();toast('固定を解除しました')})};
-const TB=t=>`${'ABCDE'[t-1]||'?'}台`;
+const TNAMES=['A台','B台','C台','D台','E台','奥田亭'],TIDS=[1,2,3,4,5,6];const TB=t=>TNAMES[t-1]||'?台';
 const WD='日月火水木金土';const md=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
 const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
 function openDetail(name){
   const st=(allStats()[name]||{t:{}}).t;
-  const groups=[['全台','all'],...[1,2,3,4,5].map(t=>[TB(t),String(t)])];if(st['0'])groups.push(['台の記録なし','0']);
+  const groups=[['全台','all'],...TIDS.map(t=>[TB(t),String(t)])];if(st['0'])groups.push(['台の記録なし','0']);
   const rows=groups.map(([lab,k])=>({lab,...(st[k]||cell0())}));
   $('dTitle').textContent=`${name} の成績`;
   $('dBody').innerHTML=`<table class="res dt"><thead><tr><th>台</th><th>試合</th><th>勝ち</th><th>Avg</th><th>HR</th><th>BG</th></tr></thead><tbody>${rows.map((r,k)=>r.g?`<tr class="${k?'':'all'}"><td>${r.lab}</td><td class="num">${r.g}</td><td class="num">${r.w}</td><td class="num">${avg(r.s,r.i)}</td><td><b class="num">${r.hr}</b><small>${r.hr?ymd(r.hrD):''}</small></td><td><b class="num">${r.bg.toFixed(3)}</b><small>${ymd(r.bgD)}・${r.bgS}</small></td></tr>`:`<tr><td>${r.lab}</td><td colspan="5" class="none">まだ試合なし</td></tr>`).join('')}</tbody></table>`;
   $('mDetail').classList.add('on');
 }
-const TBL=['A','B','C','D','E'];const noAward=n=>/^\s*(バンド|フリー)/.test(n||'');
+const TBL=['A','B','C','D','E','奥田亭'];const noAward=n=>/^\s*(バンド|フリー)/.test(n||'');
 function monthKeys(){const h=gamesAll().filter(x=>!x.abort);const ks=new Set(h.map(x=>{const d=new Date(x.date);return d.getFullYear()*100+d.getMonth()+1}));for(const ym of pastMonths())if(!sums[ym]||sums[ym].n)ks.add(ym);const n=new Date();ks.add(n.getFullYear()*100+n.getMonth()+1);return[...ks].sort((a,b)=>b-a)}
 function reportData(key){
   const Y=key<10000?key:Math.floor(key/100),M=key<10000?0:key%100;
   const h=gamesAll().filter(x=>{if(x.abort)return false;const d=new Date(x.date);return d.getFullYear()===Y&&(!M||d.getMonth()+1===M)});
   const rows={};let bg=null,hr=null;
-  for(const x of h)x.p.forEach(p=>{const r=rows[p.name]||(rows[p.name]={name:p.name,t:Array.from({length:5},()=>({s:0,i:0,g:0})),g:0,s:0,i:0,hr:0,hrD:0,bg:0,bgD:0,up:0});
-    r.g++;if(p.score>=p.target)r.up++;r.s+=p.score;r.i+=p.inn;if(p.hr>r.hr){r.hr=p.hr;r.hrD=x.date}if(p.inn&&p.score>=p.target&&(!r.bg||p.inn<r.bg)){r.bg=p.inn;r.bgD=x.date}if(x.table>=1&&x.table<=5){const c=r.t[x.table-1];c.s+=p.score;c.i+=p.inn;c.g++}
+  for(const x of h)x.p.forEach(p=>{const r=rows[p.name]||(rows[p.name]={name:p.name,t:Array.from({length:TBL.length},()=>({s:0,i:0,g:0})),g:0,s:0,i:0,hr:0,hrD:0,bg:0,bgD:0,up:0});
+    r.g++;if(p.score>=p.target)r.up++;r.s+=p.score;r.i+=p.inn;if(p.hr>r.hr){r.hr=p.hr;r.hrD=x.date}if(p.inn&&p.score>=p.target&&(!r.bg||p.inn<r.bg)){r.bg=p.inn;r.bgD=x.date}if(x.table>=1&&x.table<=6){const c=r.t[x.table-1];c.s+=p.score;c.i+=p.inn;c.g++}
     const noAw=noAward(p.name);const a=p.inn?p.score/p.inn:0;if(!noAw&&p.inn&&p.score>=p.target&&(!bg||p.inn<bg.inn||(p.inn===bg.inn&&p.target>bg.target)))bg={a,date:x.date,name:p.name,inn:p.inn,target:p.target,score:p.score};
     const q=p.target?p.hr/p.target:0;if(!noAw&&p.hr&&(!hr||q>hr.q||(q===hr.q&&p.hr>hr.hr)))hr={q,date:x.date,name:p.name,hr:p.hr,target:p.target}});
   const list=Object.values(rows).sort((a,b)=>regT(b.name)-regT(a.name)||a.name.localeCompare(b.name,'ja'));
-  const top={t:[0,1,2,3,4].map(k=>Math.max(0,...list.map(r=>r.t[k].i?r.t[k].s/r.t[k].i:0))),all:Math.max(0,...list.map(r=>r.i?r.s/r.i:0)),hr:Math.max(0,...list.map(r=>r.hr)),bg:Math.min(Infinity,...list.filter(r=>r.bg).map(r=>r.bg)),up:Math.max(0,...list.map(r=>r.up))};
+  const top={t:TBL.map((_,k)=>k).map(k=>Math.max(0,...list.map(r=>r.t[k].i?r.t[k].s/r.t[k].i:0))),all:Math.max(0,...list.map(r=>r.i?r.s/r.i:0)),hr:Math.max(0,...list.map(r=>r.hr)),bg:Math.min(Infinity,...list.filter(r=>r.bg).map(r=>r.bg)),up:Math.max(0,...list.map(r=>r.up))};
   return{Y,M,list,bg,hr,games:h.length,top};
 }
 function reportHTML(d){
@@ -1243,7 +1243,7 @@ function renderReport(){const sel=$('rMonth'),cur=+sel.value;const ks=monthKeys(
 }
 const csvCell=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const toCSV=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
-function reportCSV(d){const rows=[[`${d.Y}年${d.M}月 Average`],['NAME','持ち点',...TBL.flatMap(k=>[k+'台 Avg',k+'台 ゲーム数']),'総ゲーム数','上がり回数','全体Avg','HR','BG(イニング)']];
+function reportCSV(d){const rows=[[`${d.Y}年${d.M}月 Average`],['NAME','持ち点',...TBL.flatMap(k=>{const n=k.length>1?k:k+'台';return[n+' Avg',n+' ゲーム数']}),'総ゲーム数','上がり回数','全体Avg','HR','BG(イニング)']];
   d.list.forEach(r=>rows.push([r.name,regT(r.name),...r.t.flatMap(c=>c.g?[(c.s/c.i).toFixed(3),c.g]:['','']),r.g,r.up,r.i?(r.s/r.i).toFixed(3):'',r.hr,r.bg||'']));
   rows.push([]);rows.push(['BG賞','日付','達成者','イニング','持ち点']);rows.push(d.bg?['',ymd(d.bg.date),d.bg.name,d.bg.inn,d.bg.target]:['','-']);
   rows.push(['HR賞','日付','達成者','HR','持ち点','割合']);rows.push(d.hr?['',ymd(d.hr.date),d.hr.name,d.hr.hr,d.hr.target,d.hr.q.toFixed(3)]:['','-']);return toCSV(rows)}
@@ -1267,18 +1267,18 @@ function reportXlsx(d){
   const X=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const col=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
   const rows={};const put=(r,c,v,st)=>{(rows[r]=rows[r]||{})[c]={v,st}};const hts={};const merges=[];
-  put(1,0,`${d.Y}年${d.M?d.M+'月':'（年間）'}　Average`,1);merges.push('A1:Q1');hts[1]=30;
+  const XC=2+TBL.length*2,XE=XC+4,XB=XE+2;put(1,0,`${d.Y}年${d.M?d.M+'月':'（年間）'}　Average`,1);merges.push(`A1:${col(XE)}1`);hts[1]=30;
   ['NAME','持ち点',...TBL.flatMap(k=>[k,'数']),'総ゲーム数','上がり','全体Avg','HR','BG'].forEach((h,i)=>put(3,i,h,2));
   d.list.forEach((r,k)=>{const R=4+k,z=k%2;put(R,0,r.name,z?4:3);put(R,1,regT(r.name),z?10:9);
-    r.t.forEach((c,i)=>{const a=c.g?c.s/c.i:0,tp=c.g&&a>0&&a===d.top.t[i];put(R,2+i*2,c.g?+a.toFixed(2):'-',c.g?(tp?16:(z?8:7)):(z?6:5));put(R,3+i*2,c.g?c.g:'-',z?6:5)});put(R,12,r.g,z?10:9);
-    {const a=r.i?r.s/r.i:0;put(R,13,r.up||'-',r.up&&r.up===d.top.up?23:(z?10:9));put(R,14,r.i?+a.toFixed(3):'-',r.i&&a>0&&a===d.top.all?20:(z?19:18));put(R,15,r.hr||'-',r.hr&&r.hr===d.top.hr?21:(z?10:9));put(R,16,r.bg||'-',r.bg&&r.bg===d.top.bg?22:(z?10:9))}hts[R]=20});
-  if(!d.list.length){put(4,0,'この期間の試合はまだありません',3);merges.push('A4:Q4')}
+    r.t.forEach((c,i)=>{const a=c.g?c.s/c.i:0,tp=c.g&&a>0&&a===d.top.t[i];put(R,2+i*2,c.g?+a.toFixed(2):'-',c.g?(tp?16:(z?8:7)):(z?6:5));put(R,3+i*2,c.g?c.g:'-',z?6:5)});put(R,XC,r.g,z?10:9);
+    {const a=r.i?r.s/r.i:0;put(R,XC+1,r.up||'-',r.up&&r.up===d.top.up?23:(z?10:9));put(R,XC+2,r.i?+a.toFixed(3):'-',r.i&&a>0&&a===d.top.all?20:(z?19:18));put(R,XC+3,r.hr||'-',r.hr&&r.hr===d.top.hr?21:(z?10:9));put(R,XC+4,r.bg||'-',r.bg&&r.bg===d.top.bg?22:(z?10:9))}hts[R]=20});
+  if(!d.list.length){put(4,0,'この期間の試合はまだありません',3);merges.push(`A4:${col(XE)}4`)}
   const md2=x=>{const q=new Date(x);return`${q.getMonth()+1}/${q.getDate()}`};
-  const box=(r0,title,heads,vals)=>{put(r0,18,title,11);put(r0+1,18,'',11);merges.push(`S${r0}:S${r0+1}`);heads.forEach((h,i)=>put(r0,19+i,h,12));vals.forEach((v,i)=>put(r0+1,19+i,v,typeof v==='number'&&!Number.isInteger(v)?14:13));hts[r0+1]=20};
+  const box=(r0,title,heads,vals)=>{put(r0,XB,title,11);put(r0+1,XB,'',11);merges.push(`${col(XB)}${r0}:${col(XB)}${r0+1}`);heads.forEach((h,i)=>put(r0,XB+1+i,h,12));vals.forEach((v,i)=>put(r0+1,XB+1+i,v,typeof v==='number'&&!Number.isInteger(v)?14:13));hts[r0+1]=20};
   box(3,'BG賞',['日付','達成者','イニング','持ち点'],d.bg?[md2(d.bg.date),d.bg.name,d.bg.inn,d.bg.target]:['-','-','-','-']);
   box(6,'HR賞',['日付','達成者','HR/持ち点','%'],d.hr?[md2(d.hr.date),d.hr.name,`${d.hr.hr}/${d.hr.target}`,+d.hr.q.toFixed(3)]:['-','-','-','-']);
   put(5+Math.max(d.list.length,1),0,`REST 3C Score　${d.games}試合（中止は除く）　名前が「バンド」「フリー」で始まる選手はBG賞・HR賞の対象外／黄色＝各列のAvg1位、緑＝上がり回数1位、赤＝HR1位、青＝BG（持ち点に届いた最少イニング）1位／BG賞＝持ち点に最も少ないイニングで到達／HR賞＝持ち点に対するハイランの割合が最も高い`,15);
-  const widths=[12,7,7,5.5,7,5.5,7,5.5,7,5.5,7,5.5,10,7,9,6,6,3,8,9,12,10,8];
+  const widths=[12,7,...TBL.flatMap(k=>[k.length>1?9:7,5.5]),10,7,9,6,6,3,8,9,12,10,8];
   const sd=Object.keys(rows).map(Number).sort((a,b)=>a-b).map(r=>`<row r="${r}"${hts[r]?` ht="${hts[r]}" customHeight="1"`:''}>`+Object.keys(rows[r]).map(Number).sort((a,b)=>a-b).map(c=>{const {v,st}=rows[r][c],ref=col(c)+r;
     return typeof v==='number'?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`}).join('')+'</row>').join('');
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
@@ -1691,7 +1691,7 @@ function renderLgEdit(el){const E=lgEdit;const maxR=Math.max(0,...E.groups.map((
     <div class="lg-jbab"><button type="button" class="sec" data-act="jba">協会の取組表を見る</button></div>
     <label>行う節の数<select id="leRounds"><option value="0">全節（総当たり${maxR?'・'+maxR+'節':''}）</option>${Array.from({length:Math.max(0,maxR-1)},(_,k)=>k+1).map(v=>`<option value="${v}" ${v===E.rounds?'selected':''}>${v}節（1人${v}試合）</option>`).join('')}</select></label>
     <label ${E.rounds?'':'hidden'}>省略する節<select id="leSkip"><option value="front" ${E.skip!=='back'?'selected':''}>前の節を省略</option><option value="back" ${E.skip==='back'?'selected':''}>後ろの節を省略</option></select></label>
-    <div class="lg-tsel"><span>使用台</span>${[1,2,3,4,5].map(t=>`<label class="chk"><input type="checkbox" data-et="${t}" ${(E.tables||[1,2,3,4,5]).includes(t)?'checked':''}>${TB(t)}</label>`).join('')}</div>
+    <div class="lg-tsel"><span>使用台</span>${TIDS.map(t=>`<label class="chk"><input type="checkbox" data-et="${t}" ${(E.tables||[1,2,3,4,5]).includes(t)?'checked':''}>${TB(t)}</label>`).join('')}</div>
     <label>組の数<select id="leGroups">${[1,2,3,4,5,6,7,8].map(v=>`<option ${v===E.groups.length?'selected':''}>${v}</option>`).join('')}</select></label>
     <label>入賞順位（組ごと）<select id="lePrize">${[1,2,3,4,5,6].map(v=>`<option ${v===(E.prize||3)?'selected':''}>${v}</option>`).join('')}</select></label>
     <label>決勝トーナメント<select id="leKo">${[0,2,4,8,16].map(v=>`<option value="${v}" ${v===E.ko.size?'selected':''}>${v?v+'名':'なし'}</option>`).join('')}</select></label>
@@ -1732,7 +1732,7 @@ function openLgIn(L,m){const f=lgFind(L,m);if(!f){toast('この試合はまだ�
   const tm=t=>t?{h:new Date(t).getHours(),m:String(new Date(t).getMinutes()).padStart(2,'0')}:{h:'',m:''};const st=tm(r&&r.start),en=tm(r&&r.end);
   const first=r&&r.p[0]?r.p[0].name:'';
   $('liTitle').textContent=f.label;
-  $('liBody').innerHTML=`<div class="li-top"><label>台<select id="liT"><option value="0">－</option>${[1,2,3,4,5].map(t=>`<option value="${t}" ${r&&r.table===t?'selected':''}>${TB(t)}</option>`).join('')}</select></label></div>
+  $('liBody').innerHTML=`<div class="li-top"><label>台<select id="liT"><option value="0">－</option>${TIDS.map(t=>`<option value="${t}" ${r&&r.table===t?'selected':''}>${TB(t)}</option>`).join('')}</select></label></div>
   <div class="li-pair">${[f.a,f.b].map((p,i)=>{const tg=lgHC(L,p),sc=pv(p,'score');return`<div class="li-side">
     <div class="li-nm"><b>${esc(p.name)}</b><small>持点 <b>${tg}</b></small><label class="li-fs"><input type="radio" name="liF" value="${i}" ${first===p.name?'checked':''}>先攻</label></div>
     <div class="li-box"><span class="li-l li-lhr">HR</span><span class="li-l li-lin">イニング</span><input class="li-hr" id="li${i}h" type="number" inputmode="numeric" min="0" placeholder="HR" value="${pv(p,'hr')}" aria-label="${esc(p.name)} のHR">
