@@ -710,6 +710,8 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
         ・<b>Android：</b>設定 → 言語と入力 → テキスト読み上げ → Google音声サービスで英語（米国）の音声をダウンロード<br>
         ・<b>Windows：</b>設定 → 時刻と言語 → 言語と地域 →「英語（米国）」を追加して音声合成を入れる、または Chrome / Edge でアプリを開く<br>
         入れたあと、このページを開き直すと一覧に出てきます。</p>
+        <div class="vnote" id="appVoiceBox" hidden><b>アプリ内の英語の声</b>：端末に英語の声がなくても、アプリに英語の声を入れて喋らせられます（初回だけ約60MBをダウンロード。Wi-Fi推奨）。<br>
+        <button type="button" class="lockbtn" id="bAppVoice">英語の声をアプリに入れる</button> <span id="appVoiceSt"></span></div>
       </div></div>
     </div>
   </div>
@@ -1020,13 +1022,32 @@ function sayNow(t,kind){t=String(t).replace(/\d+/g,m=>nw(+m));if(kind==='clock'?
   const ch=voiceChoice();
   if(ctts&&ch.startsWith('claude:')){try{ctts.speak(t,{voice:ch.slice(7),language:'en',rate:1.05}).catch(e=>{if(e&&e.code==='not_granted'){ctts=null;fillVoices()}if(e&&(e.code==='not_granted'||e.code==='rate_limited'))sysSay(t)})}catch(e){sysSay(t)}return}
   sysSay(t)}
-function sysSay(t){if(!enVoices().length&&!warnedVoice){warnedVoice=true;toast('この端末には英語の声がありません（設定タブを見てください）')}try{const sy=window.speechSynthesis;if(!sy)return;
+// ---- アプリ内の英語の声（Piper / vits-web をブラウザ内で実行。音声はCacheに保存）
+const AV_ID='en_US-hfc_female-medium',AV_CACHE='rest3c-voice-v1';let avLib=null,avReady=store.get('appVoice',false),avAudio=null,avSeq=0;
+const avParts=t=>String(t).split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean);
+async function avLoad(){if(!avLib)avLib=await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm');return avLib}
+async function avClip(part){const c=await caches.open(AV_CACHE),key='/v/'+encodeURIComponent(part.toLowerCase());let r=await c.match(key);
+  if(!r){const lib=await avLoad();const wav=await lib.predict({text:part,voiceId:AV_ID});await c.put(key,new Response(wav,{headers:{'Content-Type':'audio/wav'}}));r=await c.match(key)}
+  return URL.createObjectURL(await r.blob())}
+async function avSay(t){const my=++avSeq;try{if(avAudio){avAudio.pause();avAudio=null}
+  for(const part of avParts(t)){const url=await avClip(part);if(my!==avSeq)return;
+    await new Promise(res=>{const a=new Audio(url);avAudio=a;a.onended=a.onerror=()=>{URL.revokeObjectURL(url);res()};a.play().catch(res)});if(my!==avSeq)return}}catch(e){}}
+const AV_WARM=()=>[...Array.from({length:40},(_,i)=>nw(i+1)),'one more','two more','three more','Game!','Nice run!','Great run!','Excellent!','Amazing!','Incredible!','Players switched','Ten seconds','Time','Three points.'];
+async function avInstall(){const st=$('appVoiceSt'),btn=$('bAppVoice');btn.disabled=true;
+  try{st.textContent='準備中…';const lib=await avLoad();
+    await lib.download(AV_ID,p=>{if(p&&p.total)st.textContent=`ダウンロード中 ${Math.round(p.loaded*100/p.total)}%`});
+    const W=AV_WARM();for(let i=0;i<W.length;i++){st.textContent=`声を作成中 ${i+1}/${W.length}`;URL.revokeObjectURL(await avClip(W[i]))}
+    avReady=true;store.set('appVoice',true);st.textContent='入りました';fillVoices();avSay('Three points. Nice run!')}
+  catch(e){st.textContent='失敗しました（Wi-Fiを確認して、もう一度押してください）'}btn.disabled=false}
+function sysSay(t){if(!enVoices().length&&avReady){avSay(t);return}if(!enVoices().length&&!warnedVoice){warnedVoice=true;toast('この端末には英語の声がありません（設定タブを見てください）')}try{const sy=window.speechSynthesis;if(!sy)return;
   const v=pickVoice();
   sy.cancel();const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=1;u.pitch=1.1;sy.speak(u)}catch(e){}}
 function fillVoices(){const sel=document.getElementById('uVoiceSel');if(!sel)return;const vs=enVoices(),cur=pickVoice(),ch=voiceChoice();
   sel.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${cur&&v.name===cur.name?'selected':''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join(''):'<option>英語の声が見つかりません</option>';
   if(ctts)sel.innerHTML=Object.entries(CV).map(([k,l])=>`<option value="claude:${k}" ${ch==='claude:'+k?'selected':''}>${l}</option>`).join('')+(vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${!ch.startsWith('claude:')&&cur&&v.name===cur.name?'selected':''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join(''):'');
-  const n=document.getElementById('voiceNote');if(n)n.hidden=!!vs.length||!!ctts}
+  if(!vs.length&&!ctts&&avReady)sel.innerHTML='<option>アプリ内の英語の声</option>';
+  const n=document.getElementById('voiceNote');if(n)n.hidden=!!vs.length||!!ctts||avReady;
+  const ab=document.getElementById('appVoiceBox');if(ab){ab.hidden=!!vs.length||!!ctts;const b=document.getElementById('bAppVoice');if(b)b.textContent=avReady?'英語の声を入れ直す':'英語の声をアプリに入れる'}}
 {let k=0;const t=setInterval(()=>{k++;try{speechSynthesis.getVoices()}catch(e){}if(enVoices().length||k>20){clearInterval(t);fillVoices()}},500)}
 const tier=r=>r>=15?'Incredible!':r>=10?'Amazing!':r>=8?'Excellent!':r>=5?'Great run!':r>=3?'Nice run!':'';
 const MS={3:['NICE RUN!','Nice run!',1],5:['GREAT RUN!','Great run!',2],8:['EXCELLENT!','Excellent!',3],10:['AMAZING!','Amazing!',4]};
@@ -1392,6 +1413,7 @@ $('uVoiceSel').onchange=e=>{store.set('voiceName',e.target.value);say('Nice run!
 $('bMenu').addEventListener('click',fillVoices);
 $('oClkVoice').checked=clkVoice;$('oClkVoice').onchange=e=>{clkVoice=e.target.checked;store.set('clkVoice',clkVoice);renderMute()};
 $('oVoice').onchange=e=>{voice=e.target.checked;store.set('voice',voice);renderMute();if(voice)say('Nice run!')};
+$('bAppVoice').onclick=avInstall;
 $('bVoiceTest').onclick=()=>{const was=voice;voice=true;say('Three points. Nice run!');voice=was};
 $('oClock').onchange=e=>{setup.clock=+e.target.value;store.set('setup2',setup);if(G&&!G.over){G.clock=setup.clock;save();resetClock()}};
 $('oLimRule').onchange=e=>{setup.limRule=e.target.value;store.set('setup2',setup);if(G&&!G.started){G.limRule=setup.limRule;save()}};
