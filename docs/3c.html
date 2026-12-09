@@ -705,7 +705,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
         <label class="chk"><input type="checkbox" id="oClkVoice">ショットクロックの音声（Ten seconds・Time）</label>
         <label>読み上げの声<select id="uVoiceSel"></select></label>
         <button type="button" class="lockbtn" id="bVoiceTest">声を試す</button>
-        <p class="vnote" id="voiceNote" hidden>この端末（ブラウザ）には英語の読み上げ用の声が入っていないため、日本語の声で「ナイスラン！」のようにカタカナ英語で読み上げます。英語の発音にしたいときは、端末に英語の声を入れてください。<br>
+        <p class="vnote" id="voiceNote" hidden>この端末（ブラウザ）には英語の読み上げ用の声が入っていません。このままだと日本語の声で読むか、音が出ない場合があります。<br>
         ・<b>iPad / iPhone：</b>設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 英語 →「Samantha」などをダウンロード<br>
         ・<b>Android：</b>設定 → 言語と入力 → テキスト読み上げ → Google音声サービスで英語（米国）の音声をダウンロード<br>
         ・<b>Windows：</b>設定 → 時刻と言語 → 言語と地域 →「英語（米国）」を追加して音声合成を入れる、または Chrome / Edge でアプリを開く<br>
@@ -1020,15 +1020,11 @@ function sayNow(t,kind){t=String(t).replace(/\d+/g,m=>nw(+m));if(kind==='clock'?
   const ch=voiceChoice();
   if(ctts&&ch.startsWith('claude:')){try{ctts.speak(t,{voice:ch.slice(7),language:'en',rate:1.05}).catch(e=>{if(e&&e.code==='not_granted'){ctts=null;fillVoices()}if(e&&(e.code==='not_granted'||e.code==='rate_limited'))sysSay(t)})}catch(e){sysSay(t)}return}
   sysSay(t)}
-const EKANA={zero:'ゼロ',one:'ワン',two:'ツー',three:'スリー',four:'フォー',five:'ファイブ',six:'シックス',seven:'セブン',eight:'エイト',nine:'ナイン',ten:'テン',eleven:'イレブン',twelve:'トゥエルブ',thirteen:'サーティーン',fourteen:'フォーティーン',fifteen:'フィフティーン',sixteen:'シックスティーン',seventeen:'セブンティーン',eighteen:'エイティーン',nineteen:'ナインティーン',twenty:'トゥエンティ',thirty:'サーティ',forty:'フォーティ',fifty:'フィフティ',sixty:'シックスティ',seventy:'セブンティ',eighty:'エイティ',ninety:'ナインティ',hundred:'ハンドレッド',nice:'ナイス',great:'グレイト',run:'ラン',excellent:'エクセレント',amazing:'アメイジング',incredible:'インクレディブル',game:'ゲーム',more:'モア',players:'プレイヤーズ',switched:'スイッチド',seconds:'セカンズ',time:'タイム',points:'ポインツ',point:'ポイント'};
-const toKana=t=>t.replace(/[A-Za-z]+/g,w=>EKANA[w.toLowerCase()]||w).replace(/-/g,'').replace(/!/g,'！').replace(/\./g,'。');
-const jaVoice=()=>{try{const vs=speechSynthesis.getVoices();return vs.find(v=>/^ja[-_]/i.test(v.lang))||null}catch(e){return null}};
-function sysSay(t){try{const sy=window.speechSynthesis;if(!sy)return;
-  if(!enVoices().length){const u=new SpeechSynthesisUtterance(toKana(t)),jv=jaVoice();if(jv)try{u.voice=jv}catch(e){}u.lang='ja-JP';u.rate=1.05;u.pitch=1.1;sy.cancel();sy.speak(u);return}
+function sysSay(t){if(!enVoices().length&&!warnedVoice){warnedVoice=true;toast('この端末には英語の声がありません（設定タブを見てください）')}try{const sy=window.speechSynthesis;if(!sy)return;
   const v=pickVoice();
   sy.cancel();const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=1;u.pitch=1.1;sy.speak(u)}catch(e){}}
 function fillVoices(){const sel=document.getElementById('uVoiceSel');if(!sel)return;const vs=enVoices(),cur=pickVoice(),ch=voiceChoice();
-  sel.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${cur&&v.name===cur.name?'selected':''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join(''):'<option>日本語の声（カタカナ英語で読み上げ）</option>';
+  sel.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${cur&&v.name===cur.name?'selected':''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join(''):'<option>英語の声が見つかりません</option>';
   if(ctts)sel.innerHTML=Object.entries(CV).map(([k,l])=>`<option value="claude:${k}" ${ch==='claude:'+k?'selected':''}>${l}</option>`).join('')+(vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${!ch.startsWith('claude:')&&cur&&v.name===cur.name?'selected':''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join(''):'');
   const n=document.getElementById('voiceNote');if(n)n.hidden=!!vs.length||!!ctts}
 {let k=0;const t=setInterval(()=>{k++;try{speechSynthesis.getVoices()}catch(e){}if(enVoices().length||k>20){clearInterval(t);fillVoices()}},500)}
