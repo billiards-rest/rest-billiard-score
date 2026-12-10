@@ -1417,6 +1417,7 @@ async function startSync(){
 }
 
 $('#main').classList.add('homep');render();tickClock();setInterval(tick,1000);cloudInit();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js');}catch(e){}
 </script>
 </body>
 </html>
