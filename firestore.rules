@@ -36,5 +36,21 @@ service cloud.firestore {
       allow create, update: if isOwner() && okDoc();
       allow delete: if isOwner();
     }
+
+    // ===== REST POS（docs/pos）：お店のレジ。共有用アカウントでログインした端末だけが読み書きできる =====
+    function isPos() {
+      return request.auth != null
+        && (request.auth.token.email == "rest.rejipos@gmail.com" || isOwner());
+    }
+    function okPos() {
+      return request.resource.data.keys().hasOnly(['j'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 900000;
+    }
+    match /posConfig/{id}  { allow read, delete: if isPos(); allow create, update: if isPos() && okPos(); }
+    match /posLive/{id}    { allow read, delete: if isPos(); allow create, update: if isPos() && okPos(); }
+    match /posSales/{id}   { allow read, delete: if isPos(); allow create, update: if isPos() && okPos(); }
+    match /posPunches/{id} { allow read, delete: if isPos(); allow create, update: if isPos() && okPos(); }
+    match /posImages/{id}  { allow read, delete: if isPos(); allow create, update: if isPos() && okPos(); }
   }
 }

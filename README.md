@@ -7,3 +7,11 @@
 - `firestore.rules` … Firebase の保存ルール（Firebase の画面の「ルール」に貼る内容）
 
 管理者：billiards.rest@gmail.com（アプリの「ルール」画面の一番下からログイン）
+
+## REST POS（docs/pos）
+
+お店のレジ・台管理アプリ。`https://billiards-rest.github.io/rest-billiard-score/pos/` で開く。
+
+- データは Firebase（rest-billiards）の posConfig / posLive / posSales / posPunches / posImages に保存し、お店の端末どうしで共有する
+- 共有に入るには、Firebase の Authentication に作った `rest.rejipos@gmail.com` のパスワードでログインする
+- ログインしない（またはつながらない）ときは、その端末の中だけに保存して使える
