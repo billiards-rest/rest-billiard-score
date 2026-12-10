@@ -1052,7 +1052,7 @@ function copyRoster(){const L=S.customers.slice().sort((a,b)=>(a.no||'').localeC
 function pasteRestore(){openM(`<div class="mh"><h2>貼り付けて戻す</h2><button class="x" onclick="closeM()">×</button></div><div class="mb">
   <p class="muted">「バックアップをコピー」でコピーした文字を、下に貼り付けてください。</p><textarea id="pr" class="inp" style="height:220px;font-size:12px"></textarea></div>
   <div class="mf"><button class="btn out" onclick="closeM()">やめる</button><button class="btn pri" onclick="doPasteRestore()">戻す</button></div>`,true);}
-async function doPasteRestore(){try{const o=JSON.parse($('#pr').value);if(!o.settings||!o.customers)throw 0;if(!await conf('いまのデータを貼り付けた内容に置き換えますか？'))return;localStorage.setItem(LS,JSON.stringify(o));S=load();closeM();toast('戻しました');}catch(e){toast('バックアップの文字ではありません');}}
+async function doPasteRestore(){try{const o=JSON.parse($('#pr').value);if(!o.settings||!o.customers)throw 0;if(!await conf('いまのデータを貼り付けた内容に置き換えますか？'))return;localStorage.setItem(LS,JSON.stringify(o));S=load();save();closeM();toast('戻しました');}catch(e){toast('バックアップの文字ではありません');}}
 const byNo=(a,b)=>(a.no||'~').localeCompare(b.no||'~',undefined,{numeric:true});
 function rosterSort(list,so){if(so==='aiu')return list.sort((a,b)=>(a.kana||a.name).localeCompare(b.kana||b.name,'ja'));if(so==='fav')return list.sort((a,b)=>(b.fav-a.fav)||byNo(a,b));return list.sort(byNo);}
 function moveNo(id,d){const L=rosterSort(S.customers.slice(),'no');const i=L.findIndex(c=>c.id===id),j=i+d;if(j<0||j>=L.length)return;
@@ -1321,7 +1321,7 @@ function lsAdd(k){const v=$('#ls_'+k).value.trim();if(!v||S.settings[k].includes
 async function lsDel(k,i){if(S.settings[k].length<=1){toast('最低1つは必要です');return;}if(!await conf(`「${S.settings[k][i]}」を削除しますか？`))return;S.settings[k].splice(i,1);save();pSet();}
 function tblMove(i,d){const a=S.settings.tables,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();pSet();}
 async function tblDel(i){const t=S.settings.tables[i];if(S.sessions[t.id]){toast('使用中の台は削除できません');return;}if(!await conf(`「${t.name}」を削除しますか？`))return;S.settings.tables.splice(i,1);save();pSet();}
-function restore(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o.settings||!o.sales)throw 0;if(!await conf('いまのデータをバックアップの内容に置き換えますか？'))return;localStorage.setItem(LS,JSON.stringify(o));S=load();render();toast('戻しました');}catch(e){toast('バックアップのファイルではありません');}};r.readAsText(f);}
+function restore(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const o=JSON.parse(r.result);if(!o.settings||!o.sales)throw 0;if(!await conf('いまのデータをバックアップの内容に置き換えますか？'))return;localStorage.setItem(LS,JSON.stringify(o));S=load();save();render();toast('戻しました');}catch(e){toast('バックアップのファイルではありません');}};r.readAsText(f);}
 async function resetAll(){if(await ask('すべてのデータを消して初期状態に戻します。よければ「初期化」と入力してください')!=='初期化')return;S=defaults();save();render();toast('初期化しました');}
 
 
