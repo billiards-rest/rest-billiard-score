@@ -310,6 +310,7 @@ main.homep{padding:10px 12px 10px}
 .items button.on{outline:3px solid var(--blue);outline-offset:-1px}.mvitems button.busy{background:#fff6e8}.mvitems button small{font-size:11.5px}
 .chits button.picked{opacity:.45}.chits .addnm{background:#fff;border:2px dashed var(--blue);color:var(--blue)}
 .oi.gfee{background:#fbfcfe}
+.t.hy th.c{text-align:center}.t.hy td,.t.hy th{padding:5px 8px;font-size:13.5px}.t.hy tr.hr td{border-bottom:2px solid #cfd8e6}.t.hy tr.pk td{background:#fff3e0}.t.hy td.pkc{color:var(--orange);font-weight:800}
 </style>
 </head>
 <body>
@@ -1314,12 +1315,11 @@ function pRate(){
     <div class="setrow"><div class="grow"><b>最低料金の時間</b><div class="d">0なら最低料金なし（例：30にすると30分未満でも30分ぶん）</div></div><input class="inp num" style="width:90px" type="number" value="${P.minMin}" onchange="S.pricing.minMin=Math.max(0,+this.value||0);save();pRate()"><span>分</span></div>
     <div class="setrow"><div class="grow"><b>パックの時間</b><div class="d">超えた分は通常料金で延長</div></div><input class="inp num" style="width:90px" type="number" value="${P.packMin}" onchange="S.pricing.packMin=Math.max(10,+this.value||180);save();pRate()"><span>分</span></div>
    </div>
-   <div class="panel"><h3>${IC.sales.replace('class="ic"','class="ic hic"')}料金の早見表</h3>
-    <div class="row" style="margin-bottom:10px">${sel('cat',cats)}${sel('type',types)}${sel('dt',['平日','土日祝','特別'])}</div>
-    <table class="t"><tr><th>時間</th><th class="r">通常</th><th class="r">お会計</th><th></th></tr>${ex.map(m=>{const r=priceCalc(q.cat,q.type,q.dt,m);const h=P.hourly[q.cat]?.[q.type];
-      return `<tr><td>${fmtMin(m)}</td><td class="r num ${r.pack?'muted':''}" style="${r.pack?'text-decoration:line-through':''}">${h!=null?yen(normalPrice(h,Math.max(m,P.minMin))):'—'}</td><td class="r num"><b>${yen(r.price)}</b></td><td>${r.pack?'<span class="tag o">パック</span>':''}</td></tr>`;}).join('')}</table>
-   </div>
   </div></div>
+  <div class="panel"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">${IC.sales.replace('class="ic"','class="ic hic"')}料金の早見表 <span class="muted" style="font-size:13px;font-weight:500">今の設定で計算した1人あたりの金額（パックの方が安いときはオレンジ）</span></h3><span class="grow"></span>${sel('dt',['平日','土日祝','特別'])}</div>
+   <div style="overflow-x:auto"><table class="t hy"><tr><th rowspan="2">時間</th>${types.map(t=>`<th colspan="${cats.length}" class="c">${t==='ポケット'?'ポケット':'スリー（3C）'}</th>`).join('')}</tr>
+    <tr>${types.map(()=>cats.map(c=>`<th class="c"><span class="catp" style="background:${catColor(c)}">${esc(c)}</span></th>`).join('')).join('')}</tr>
+    ${Array.from({length:Math.ceil(Math.max(300,P.packMin+60)/P.unitMin)},(_,k)=>(k+1)*P.unitMin).map(m=>`<tr class="${m%60===0?'hr':''} ${m===P.packMin?'pk':''}"><td class="num"><b>${fmtMin(m)}</b></td>${types.map(t=>cats.map(c=>{const r=priceCalc(c,t,q.dt,m);return `<td class="r num ${r.pack?'pkc':''}">${r.missing?'—':yen(r.price)}</td>`;}).join('')).join('')}</tr>`).join('')}</table></div></div>
   <p class="muted" style="font-size:12.5px">開始した日が土日・祝日（またはカレンダーで「土日祝料金」にした日）なら土日祝のパックを使います。区分（一般・学生・女性）は「設定」で増やせます。</p>`;
 }
 function setPrice(path,v){
