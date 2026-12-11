@@ -289,6 +289,9 @@ main.homep{padding:10px 12px 10px}
 .krow button{min-width:0;height:30px;padding:0;border-radius:7px;background:var(--gray-l);font-weight:800;font-size:14px}
 .gside button{width:40px}.krow button.on{background:var(--blue);color:#fff}.krow button.emp{opacity:.35}
 .chits button.fav{background:#fff6d6;border-color:#f0c63c;color:#7a5a00}
+.paybox{display:flex;flex-direction:column;gap:6px}.prow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.prow .pic .ic{width:30px;height:30px}.pamt{min-width:70px;text-align:right}.cashrow{background:var(--green-l);border-color:#bfe6cf}
+.pwarn{background:var(--orange-l);color:#8a4f0a;border-radius:8px;padding:6px 10px;font-size:13px}
 </style>
 </head>
 <body>
@@ -553,7 +556,7 @@ function itemIcon(m){
   if(/菓子|スナック|ポテト|チップ/.test(n))return IC.snack;
   return {'ドリンク':IC.drink,'フード':IC.snack,'物販':IC.bag,'サービス':IC.star}[m.cat]||IC.star;
 }
-const payIcon=m=>/現金/.test(m)?IC.cash:/カード/.test(m)?IC.card:/QR|Pay|ペイ/i.test(m)?IC.qr:IC.wallet;
+const payIcon=m=>/コイン/.test(m)?IC.coin:/現金/.test(m)?IC.cash:/カード/.test(m)?IC.card:/QR|Pay|ペイ/i.test(m)?IC.qr:IC.wallet;
 const emptyBox=t=>`<div class="empty">${IC.mascot.replace('class="ic"','class="ic mas"')}<div>${t}</div></div>`;
 
 /* ========= 画面 ========= */
@@ -889,7 +892,7 @@ let pay=null;
 function payModal(){
   const s=S.sessions[modalTid];
   if((s.pauses||[]).some(p=>!p.e)){s.pauses.find(p=>!p.e).e=Date.now();}
-  pay={end:Date.now(),disc:0,discType:'円',method:S.settings.payMethods[0],recv:'',split:Math.max(1,people(s)||1)};
+  pay={end:Date.now(),disc:0,discType:'円',coins:0,amt:{},recv:'',split:Math.max(1,people(s)||1)};
   drawPay();
 }
 function payCalc(){
@@ -897,6 +900,27 @@ function payCalc(){
   const d=pay.discType==='%'?Math.round(c.total*(+pay.disc||0)/100):(+pay.disc||0);
   return Object.assign(c,{discount:Math.min(d,c.total),grand:Math.max(0,c.total-d)});
 }
+
+const coinVal=()=>+(S.settings.coinValue||500);
+function payNums(c){const cv=coinVal(),coinAmt=pay.coins*cv;const others=Object.values(pay.amt).reduce((a,v)=>a+(+v||0),0);
+  const coinUsed=Math.max(0,Math.min(coinAmt,c.grand-others));const cash=Math.max(0,c.grand-others-coinUsed);return{cv,coinAmt,others,coinUsed,cash,over:coinAmt-coinUsed,bad:others>c.grand};}
+function payPanel(c){
+  const n=payNums(c);const recv=+pay.recv||0;const oth=S.settings.payMethods.filter(m=>m!=='現金');
+  return `<div class="paybox">
+   <div class="prow"><span class="pic">${IC.coin}</span><div class="grow"><b>ゲームのコイン</b><div class="muted" style="font-size:12px">1枚 ${yen(n.cv)}</div></div>
+     <div class="qty"><button onclick="pay.coins=Math.max(0,pay.coins-1);drawPay()">−</button><b class="num" style="min-width:40px">${pay.coins}枚</b><button onclick="pay.coins++;drawPay()">＋</button></div><b class="num pamt">${yen(n.coinUsed)}</b></div>
+   ${n.over>0?`<div class="pwarn">コインが ${yen(n.over)} 多いです（コインにお釣りは出ません）</div>`:''}
+   ${oth.map(m=>`<div class="prow"><span class="pic">${payIcon(m)}</span><b class="grow">${esc(m)}</b>
+     <input class="inp num" style="width:120px;text-align:right" type="number" inputmode="numeric" placeholder="0" value="${pay.amt[m]||''}" onchange="pay.amt['${esc(m)}']=this.value;drawPay()">
+     <button class="btn sm out" onclick="payRest('${esc(m)}')">残り全部</button></div>`).join('')}
+   ${n.bad?`<div class="pwarn">現金以外の金額が合計を超えています</div>`:''}
+   <div class="prow cashrow"><span class="pic">${IC.cash}</span><b class="grow">現金でいただく額</b><b class="num" style="font-size:24px">${yen(n.cash)}</b></div>
+   ${n.cash>0?`<div class="field" style="margin:8px 0 0"><label>お預かり</label><input id="recv" class="inp num" style="font-size:22px" type="number" inputmode="numeric" value="${pay.recv}" placeholder="${n.cash}" oninput="pay.recv=this.value;$('#chg').textContent=(+this.value||0)>=${n.cash}?'¥'+((+this.value||0)-${n.cash}).toLocaleString('ja-JP'):'—'">
+     <div class="quick"><button onclick="pay.recv='${n.cash}';drawPay()">ちょうど</button>${[1000,2000,3000,5000,10000].filter(v=>v>=n.cash).slice(0,4).map(v=>`<button onclick="pay.recv='${v}';drawPay()">${yen(v)}</button>`).join('')}</div></div>
+     <div class="bill" style="background:var(--green-l);margin-top:8px"><div class="l"><span>お釣り</span><span class="big num" id="chg" style="font-size:26px">${recv>=n.cash&&pay.recv!==''?yen(recv-n.cash):'—'}</span></div></div>`:''}
+  </div>`;
+}
+function payRest(m){const c=payCalc();const cur=+pay.amt[m]||0;pay.amt[m]=String(Math.max(0,payNums(c).cash+cur));drawPay();}
 function drawPay(){
   const c=payCalc(),s=S.sessions[modalTid],isC=modalTid==='counter';
   const recv=+pay.recv||0;const per=Math.ceil(c.grand/pay.split);
@@ -916,20 +940,21 @@ function drawPay(){
     <div class="row" style="margin-top:12px"><span class="muted">割り勘</span><div class="qty"><button onclick="pay.split=Math.max(1,pay.split-1);drawPay()">−</button><b class="num">${pay.split}</b><button onclick="pay.split++;drawPay()">＋</button></div><span>人 → 1人 <b class="num">${yen(per)}</b>${per*pay.split!==c.grand?`<span class="muted" style="font-size:12px">（端数調整あり）</span>`:''}</span></div>
    </div>
    <div>
-    <div class="field"><label>支払い方法</label><div class="pm">${S.settings.payMethods.map(m=>`<button class="${pay.method===m?'on':''}" onclick="pay.method='${esc(m)}';drawPay()">${payIcon(m)}${esc(m)}</button>`).join('')}</div></div>
-    ${pay.method==='現金'?`<div class="field"><label>お預かり</label><input id="recv" class="inp num" style="font-size:22px" type="number" inputmode="numeric" value="${pay.recv}" placeholder="${c.grand}" oninput="pay.recv=this.value;$('#chg').textContent=(+this.value||0)>=${c.grand}?'${'¥'}'+((+this.value||0)-${c.grand}).toLocaleString('ja-JP'):'—'">
-      <div class="quick"><button onclick="pay.recv='${c.grand}';drawPay()">ちょうど</button>${[1000,2000,3000,5000,10000].filter(v=>v>=c.grand).slice(0,4).map(v=>`<button onclick="pay.recv='${v}';drawPay()">${yen(v)}</button>`).join('')}</div></div>
-      <div class="bill" style="background:var(--green-l)"><div class="l"><span>お釣り</span><span class="big num" id="chg" style="font-size:26px">${recv>=c.grand&&pay.recv!==''?yen(recv-c.grand):'—'}</span></div></div>`:''}
+    ${payPanel(c)}
    </div>
   </div></div>
   <div class="mf"><button class="btn out" onclick="drawTable()">戻る</button><button class="btn ok lg" onclick="doPay()">精算を確定する</button></div>`);
 }
 function doPay(){
   const c=payCalc(),s=S.sessions[modalTid],isC=modalTid==='counter';
-  if(pay.method==='現金'&&pay.recv!==''&&(+pay.recv)<c.grand){toast('お預かりが足りません');return;}
+  const n=payNums(c);if(n.bad){toast('現金以外の金額が合計を超えています');return;}
+  if(n.cash>0&&pay.recv!==''&&(+pay.recv)<n.cash){toast('お預かりが足りません');return;}
+  const pays=[];if(n.coinUsed>0)pays.push({method:'コイン',amount:n.coinUsed,count:pay.coins});
+  Object.entries(pay.amt).forEach(([m,v])=>{if(+v>0)pays.push({method:m,amount:+v});});if(n.cash>0||!pays.length)pays.push({method:'現金',amount:n.cash});
+  const method=pays.length===1?pays[0].method:'混合';
   S.sales.push({id:uid(),ts:pay.end,tableId:modalTid,tableName:isC?'カウンター':tableOf(modalTid).name,start:isC?pay.end:s.start,end:pay.end,minutes:c.minutes,
     dayType:c.dayType||'',groups:s.groups||{},customerId:s.customerId||'',customerName:s.customerName||'',lines:c.lines,segments:c.segs||[],cur:c.cur||null,blocks:c.blocks||null,usage:isC?[]:usageOf(s,modalTid,pay.end),moves:s.moves||[],tableCharge:c.tableCharge,
-    orders:s.orders,orderTotal:c.orderTotal,discount:c.discount,total:c.grand,method:pay.method,recv:+pay.recv||0,canceled:false});
+    orders:s.orders,orderTotal:c.orderTotal,discount:c.discount,total:c.grand,method,payments:pays,coins:pay.coins,recv:+pay.recv||0,canceled:false});
   delete S.sessions[modalTid];
   if(!isC&&S.settings.cleanAfterPay)S.cleaning[modalTid]=true;
   save();closeM();toast('精算しました '+yen(c.grand));
@@ -1289,15 +1314,15 @@ function pSales(){
   const ym=base.getFullYear()+'-'+pad(base.getMonth()+1);
   const valid=S.sales.filter(x=>!x.canceled);
   const todayL=valid.filter(x=>ymd(x.ts)===ymd(now));const monL=valid.filter(x=>ymd(x.ts).startsWith(ym));
-  const byM={};monL.forEach(x=>byM[x.method]=(byM[x.method]||0)+x.total);const monT=monL.reduce((a,x)=>a+x.total,0);
+  const byM={};monL.forEach(x=>(x.payments||[{method:x.method,amount:x.total}]).forEach(p=>byM[p.method]=(byM[p.method]||0)+p.amount));const monT=monL.reduce((a,x)=>a+x.total,0);
   $('#hdr').innerHTML=`<button class="btn out" onclick="exportCSV('${ym}')">CSV出力（${base.getMonth()+1}月）</button>`;
   const colors=['#1f5fbf','#1e9e5a','#e0811b','#8b5cf6','#98a2b3','#d64545'];
   let h=`<div class="sum3" style="grid-template-columns:1fr 1fr 1.4fr">
    <div class="stat"><div class="k">今日の売上</div><div class="v num">${yen(todayL.reduce((a,x)=>a+x.total,0))}</div><div class="muted">${todayL.length}件</div></div>
    <div class="stat"><div class="k">${base.getMonth()+1}月の売上</div><div class="v num">${yen(monT)}</div><div class="muted">${monL.length}件</div></div>
    <div class="stat"><div class="k">支払い方法（${base.getMonth()+1}月）</div>
-    <div class="bar" style="display:flex;margin:8px 0">${Object.entries(byM).map(([k,v],i)=>`<i style="width:${v/monT*100}%;background:${colors[S.settings.payMethods.indexOf(k)%6]};border-radius:0"></i>`).join('')}</div>
-    ${Object.entries(byM).map(([k,v])=>`<div class="row" style="font-size:13px;gap:6px"><i style="width:9px;height:9px;border-radius:50%;background:${colors[S.settings.payMethods.indexOf(k)%6]}"></i><span class="grow">${esc(k)}</span><span class="num">${yen(v)}</span><span class="muted num" style="width:38px;text-align:right">${Math.round(v/monT*100)}%</span></div>`).join('')||'<div class="muted">なし</div>'}</div></div>
+    <div class="bar" style="display:flex;margin:8px 0">${Object.entries(byM).map(([k,v],i)=>`<i style="width:${v/monT*100}%;background:${mColor(k)};border-radius:0"></i>`).join('')}</div>
+    ${Object.entries(byM).map(([k,v])=>`<div class="row" style="font-size:13px;gap:6px"><i style="width:9px;height:9px;border-radius:50%;background:${mColor(k)}"></i><span class="grow">${esc(k)}</span><span class="num">${yen(v)}</span><span class="muted num" style="width:38px;text-align:right">${Math.round(v/monT*100)}%</span></div>`).join('')||'<div class="muted">なし</div>'}</div></div>
   <div class="row" style="margin-bottom:10px"><button class="btn sm out" onclick="salM(-1)">‹</button><b>${base.getFullYear()}年${base.getMonth()+1}月</b><button class="btn sm out" onclick="salM(1)">›</button></div>
   <div class="tabs">${[['day','日別'],['hist','精算履歴'],['table','台別'],['item','商品別']].map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="sub.sales='${k}';pSales()">${l}</button>`).join('')}</div>`;
   if(tab==='day'){
@@ -1319,6 +1344,8 @@ function pSales(){
   }
   $('#main').innerHTML=h;
 }
+const MCOL={'現金':'#1e9e5a','カード':'#1f5fbf','QR決済':'#8b5cf6','コイン':'#e0a800','その他':'#98a2b3'};
+function mColor(k){return MCOL[k]||'#e0811b';}
 function salM(d){const b=new Date(sub.salM);b.setMonth(b.getMonth()+d);sub.salM=b.getTime();pSales();}
 function saleDetail(id){
   const x=S.sales.find(s=>s.id===id);
@@ -1329,14 +1356,15 @@ function saleDetail(id){
   ${(x.orders||[]).map(o=>`<div class="l"><span>${esc(o.name)} ×${o.qty}</span><span class="num">${yen(o.price*o.qty)}</span></div>`).join('')}
   ${x.discount?`<div class="l" style="color:var(--red)"><span>割引</span><span>−${yen(x.discount)}</span></div>`:''}
   <div class="l tot"><span>合計（${esc(x.method)}）</span><span class="num">${yen(x.total)}</span></div>
-  ${x.method==='現金'&&x.recv?`<div class="l muted"><span>お預かり ${yen(x.recv)}</span><span>お釣り ${yen(x.recv-x.total)}</span></div>`:''}</div></div>
+  ${(x.payments||[]).length>1||(x.payments||[])[0]?.method==='コイン'?x.payments.map(p=>`<div class="l muted"><span>${esc(p.method)}${p.count?`（${p.count}枚）`:''}</span><span class="num">${yen(p.amount)}</span></div>`).join(''):''}
+  ${x.recv?`<div class="l muted"><span>お預かり ${yen(x.recv)}</span><span>お釣り ${yen(x.recv-((x.payments||[]).find(p=>p.method==='現金')?.amount??x.total))}</span></div>`:''}</div></div>
   <div class="mf">${x.canceled?`<button class="btn out" onclick="S.sales.find(s=>s.id==='${id}').canceled=false;save();closeM()">取消を元に戻す</button>`:`<button class="btn dng" onclick="cancelSale('${id}')">精算を取り消す</button>`}<button class="btn pri" onclick="closeM()">閉じる</button></div>`,true);
 }
 function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 function exportCSV(ym){
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['日付','時刻','台','お客様','人数','開始','終了','利用分','台料金','注文','割引','合計','支払い方法','取消','注文内容','台ごとのプレー時間']];
-  S.sales.filter(x=>ymd(x.ts).startsWith(ym)).sort((a,b)=>a.ts-b.ts).forEach(x=>rows.push([ymd(x.ts),hm(x.ts),x.tableName,x.customerName,people(x),x.minutes?hm(x.start):'',hm(x.end),x.minutes,x.tableCharge,x.orderTotal,x.discount,x.total,x.method,x.canceled?'取消':'',(x.orders||[]).map(o=>o.name+'×'+o.qty).join(' / '),usageText(x.usage)+(x.usage&&x.usage.length>1?'（'+usageSum(x.usage)+'）':'')]));
+  const rows=[['日付','時刻','台','お客様','人数','開始','終了','利用分','台料金','注文','割引','合計','支払い方法','取消','注文内容','台ごとのプレー時間','支払いの内訳']];
+  S.sales.filter(x=>ymd(x.ts).startsWith(ym)).sort((a,b)=>a.ts-b.ts).forEach(x=>rows.push([ymd(x.ts),hm(x.ts),x.tableName,x.customerName,people(x),x.minutes?hm(x.start):'',hm(x.end),x.minutes,x.tableCharge,x.orderTotal,x.discount,x.total,x.method,x.canceled?'取消':'',(x.orders||[]).map(o=>o.name+'×'+o.qty).join(' / '),usageText(x.usage)+(x.usage&&x.usage.length>1?'（'+usageSum(x.usage)+'）':''),(x.payments||[]).map(p=>p.method+(p.count?p.count+'枚':'')+' '+p.amount).join(' / ')]));
   download(`REST売上_${ym}.csv`,'﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv');
 }
 
@@ -1346,6 +1374,7 @@ function pSet(){
   const sw=(k,l,d)=>`<div class="setrow"><div class="grow"><b>${l}</b><div class="d">${d}</div></div><label class="switch"><input type="checkbox" ${st[k]?'checked':''} onchange="S.settings.${k}=this.checked;save()"><span></span></label></div>`;
   const listEd=(k,l)=>`<div class="panel"><h3>${l}</h3><div class="row">${st[k].map((x,i)=>`<span class="tag b" style="font-size:13.5px;padding:6px 10px">${esc(x)} <button onclick="lsDel('${k}',${i})" style="color:var(--red);margin-left:4px">×</button></span>`).join('')}<input id="ls_${k}" class="inp" style="width:160px;padding:7px 10px" placeholder="追加"><button class="btn sm pri" onclick="lsAdd('${k}')">追加</button></div></div>`;
   $('#main').innerHTML=`<div class="panel"><h3>お店</h3><div class="field"><label>店名</label><input class="inp" value="${esc(st.storeName)}" onchange="S.settings.storeName=this.value;save();render()"></div>
+   <div class="setrow"><div class="grow"><b>ゲームのコイン1枚の金額</b><div class="d">精算でコインを使うときの1枚あたりの金額</div></div><input class="inp num" style="width:110px;text-align:right" type="number" inputmode="numeric" value="${st.coinValue||500}" onchange="S.settings.coinValue=Math.max(1,+this.value||500);save();toast('保存しました')"><span>円</span></div>
    ${sw('cleanAfterPay','精算後に「要清掃」にする','精算した台を赤枠にし、タップで空きに戻す')}
    ${sw('chargeBreak','休憩中も料金をかける','オフにすると休憩の時間は料金に含めません')}</div>
   <div class="panel"><h3>営業時間（通常）</h3>
