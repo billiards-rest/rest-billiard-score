@@ -407,6 +407,8 @@ function migrate(d){
     d.menu.forEach(m=>{if(tips.includes(m.name)&&!(m.variants&&m.variants.length)){m.variants=['S','M','H'];if(strip[m.name])m.name=strip[m.name];}});st.tipVars=true;}
   if(!st.athMerge){const k=d.menu.find(m=>m.name==='カムイアスリート');const a=d.menu.find(m=>m.name==='アスリート');
     if(k){k.price=3410;if(a)d.menu=d.menu.filter(m=>m!==a);}st.athMerge=true;}
+  if(!st.zanMerge){const k=d.menu.find(m=>m.name==='ZAN');const a=d.menu.find(m=>m.name==='ZANミディアム');
+    if(k){k.price=2750;if(a)d.menu=d.menu.filter(m=>m!==a);}st.zanMerge=true;}
   if(!st.minMin30){d.pricing.minMin=30;st.minMin30=true;}
   normSessions(d.sessions);
   return d;
