@@ -162,7 +162,7 @@ main.homep{padding:10px 12px 10px}
 .floor .tb.busy .tm,.floor .tb.pause .tm{color:var(--sub)}.floor .tb .tm b{color:var(--ink)}
 .timebar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;background:var(--blue-ll);border-radius:14px;padding:10px 14px;margin-bottom:14px}
 .timebar .arrow{font-size:22px;color:var(--sub);padding-bottom:10px}
-.ted{display:flex;align-items:center;gap:5px}.ted .inp{width:150px;font-size:20px;font-weight:700;text-align:center;padding:7px 8px}
+.ted{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.ted .inp{width:150px;font-size:20px;font-weight:700;text-align:center;padding:7px 8px}
 .cdot{min-width:30px;height:30px;border-radius:15px;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);color:#fff;font-size:11px;font-weight:700;padding:0 6px}.cdot.on{box-shadow:0 0 0 3px var(--blue)}
 .chits{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:34px;align-items:center}.chits button{background:var(--blue-ll);border:1px solid #d6e3f7;border-radius:20px;padding:7px 13px;font-weight:700;font-size:14px}.chits button small{color:var(--sub);font-weight:500;margin-left:6px;font-size:11px}
 .bulk td{padding:6px 8px}.bulk .inp{padding:8px 10px}.inp.bad{border-color:var(--red);background:var(--red-l)}
@@ -876,8 +876,8 @@ function normTime(v,allow24){const z=String(v||'').replace(/[０-９]/g,c=>Strin
   if(m>59)m=59;if(h>24||(h===24&&(!allow24||m>0)))h=allow24?24:23;if(h===24)m=0;return pad(h)+':'+pad(m);}
 function shiftHM(v,d){const[h,m]=v.split(':').map(Number);let t=(h*60+m+d+1440)%1440;return pad(Math.floor(t/60))+':'+pad(t%60);}
 function timeEd(_,cb,v){const f=cb.replace(/"/g,'&quot;');
-  return `<div class="ted"><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-5))">−5分</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-1))">−1</button>
-  <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" onfocus="this.select()" class="inp num" value="${v}" onchange="(v=>{${f}})(normTime(this.value))"><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',1))">+1</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',5))">+5分</button></div>`;}
+  return `<div class="ted"><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-10))">−10分</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-5))">−5分</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-1))">−1</button>
+  <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" onfocus="this.select()" class="inp num" value="${v}" onchange="(v=>{${f}})(normTime(this.value))"><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',1))">+1</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',5))">+5分</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',10))">+10分</button></div>`;}
 function payStart(v){if(!/^\d{1,2}:\d{2}$/.test(v))return;const s=S.sessions[modalTid];const[h,m]=v.split(':').map(Number);const d=new Date(s.start);d.setHours(h,m,0,0);
   if(d.getTime()-s.start>12*3600000)d.setDate(d.getDate()-1);if(s.start-d.getTime()>12*3600000)d.setDate(d.getDate()+1);
   if(d.getTime()>=pay.end){toast('開始は終了より前にしてください');drawPay();return;}s.start=d.getTime();save();drawPay();}
