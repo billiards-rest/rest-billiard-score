@@ -405,6 +405,8 @@ function migrate(d){
   if(!st.tipVars){const strip={'アスリートM':'アスリート','ムサシタップH':'ムサシタップ','カムイアスリートS':'カムイアスリート','ナビゲーターS':'ナビゲーター','ZANミディアム':'ZANミディアム'};
     const tips=['クレストタップ','NISHIKIタップ','タップナビゲーター','ZAN','ZANミディアム','アスリートM','ムサシタップH','カムイアスリートS','ナビゲーターS'];
     d.menu.forEach(m=>{if(tips.includes(m.name)&&!(m.variants&&m.variants.length)){m.variants=['S','M','H'];if(strip[m.name])m.name=strip[m.name];}});st.tipVars=true;}
+  if(!st.athMerge){const k=d.menu.find(m=>m.name==='カムイアスリート');const a=d.menu.find(m=>m.name==='アスリート');
+    if(k){k.price=3410;if(a)d.menu=d.menu.filter(m=>m!==a);}st.athMerge=true;}
   if(!st.minMin30){d.pricing.minMin=30;st.minMin30=true;}
   normSessions(d.sessions);
   return d;
