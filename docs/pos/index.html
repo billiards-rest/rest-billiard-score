@@ -847,10 +847,13 @@ function doMove(to){const from=modalTid,s=S.sessions[from],ft=tableOf(from),tt=t
 
 
 /* 時刻の入力（±ボタン付き） */
+function normTime(v,allow24){const z=String(v||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[：.]/g,':');const d=z.replace(/[^0-9]/g,'');if(!d)return '';
+  let h,m;const cm=z.match(/^\s*(\d{1,2})\s*:\s*(\d{1,2})/);if(cm){h=+cm[1];m=+cm[2];}else if(d.length<=2){h=+d;m=0;}else if(d.length===3){h=+d[0];m=+d.slice(1);}else{h=+d.slice(0,2);m=+d.slice(2,4);}
+  if(m>59)m=59;if(h>24||(h===24&&(!allow24||m>0)))h=allow24?24:23;if(h===24)m=0;return pad(h)+':'+pad(m);}
 function shiftHM(v,d){const[h,m]=v.split(':').map(Number);let t=(h*60+m+d+1440)%1440;return pad(Math.floor(t/60))+':'+pad(t%60);}
 function timeEd(_,cb,v){const f=cb.replace(/"/g,'&quot;');
   return `<div class="ted"><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-5))">−5分</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-1))">−1</button>
-  <input type="time" class="inp num" value="${v}" onchange="(v=>{${f}})(this.value)"><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',1))">+1</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',5))">+5分</button></div>`;}
+  <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" onfocus="this.select()" class="inp num" value="${v}" onchange="(v=>{${f}})(normTime(this.value))"><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',1))">+1</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',5))">+5分</button></div>`;}
 function payStart(v){if(!/^\d{1,2}:\d{2}$/.test(v))return;const s=S.sessions[modalTid];const[h,m]=v.split(':').map(Number);const d=new Date(s.start);d.setHours(h,m,0,0);
   if(d.getTime()-s.start>12*3600000)d.setDate(d.getDate()-1);if(s.start-d.getTime()>12*3600000)d.setDate(d.getDate()+1);
   if(d.getTime()>=pay.end){toast('開始は終了より前にしてください');drawPay();return;}s.start=d.getTime();save();drawPay();}
@@ -1291,14 +1294,14 @@ function pSet(){
    ${sw('cleanAfterPay','精算後に「要清掃」にする','精算した台を赤枠にし、タップで空きに戻す')}
    ${sw('chargeBreak','休憩中も料金をかける','オフにすると休憩の時間は料金に含めません')}</div>
   <div class="panel"><h3>営業時間（通常）</h3>
-   ${['平日','土日祝'].map(k=>`<div class="setrow"><b class="grow">${k}</b><input type="time" class="inp" style="width:150px" value="${(st.hours||{})[k]?.[0]||''}" onchange="setHours('${k}',0,this.value)"><span>〜</span><input type="time" class="inp" style="width:150px" value="${(st.hours||{})[k]?.[1]==='24:00'?'00:00':((st.hours||{})[k]?.[1]||'')}" onchange="setHours('${k}',1,this.value)"></div>`).join('')}
+   ${['平日','土日祝'].map(k=>`<div class="setrow"><b class="grow">${k}</b><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" onfocus="this.select()" class="inp num" style="width:110px;text-align:center" placeholder="13:00" value="${(st.hours||{})[k]?.[0]||''}" onchange="setHours('${k}',0,normTime(this.value))"><span>〜</span><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" onfocus="this.select()" class="inp num" style="width:110px;text-align:center" placeholder="24:00" value="${(st.hours||{})[k]?.[1]||''}" onchange="setHours('${k}',1,normTime(this.value,true))"></div>`).join('')}
    <p class="muted" style="font-size:12.5px;margin:6px 0 0">閉店が24時のときは 00:00 と入れてください。定休日は月曜（祝日なら翌火曜）です。</p></div>
   <div class="panel"><h3>営業形態（大型連休・臨時営業など）</h3>
    <p class="muted" style="font-size:12.5px;margin-top:0">カレンダーで日付や期間に入れると、その日の営業時間と料金が切り替わります。「特別」料金の金額は「料金」画面で決めます。</p>
    <table class="t"><tr><th>名前</th><th>料金</th><th>営業時間</th><th>休業</th><th>色</th><th></th></tr>
    ${(st.modes||[]).map((m,i)=>`<tr><td><input class="inp" value="${esc(m.name)}" onchange="setMode(${i},'name',this.value)"></td>
      <td><select class="inp" onchange="setMode(${i},'rate',this.value)" ${m.closed?'disabled':''}>${['平日','土日祝','特別'].map(r=>`<option ${m.rate===r?'selected':''}>${r}</option>`).join('')}</select></td>
-     <td style="white-space:nowrap"><input type="time" class="inp" style="width:120px" value="${m.open||''}" ${m.closed?'disabled':''} onchange="setMode(${i},'open',this.value)"> 〜 <input type="time" class="inp" style="width:120px" value="${m.close==='24:00'?'00:00':(m.close||'')}" ${m.closed?'disabled':''} onchange="setMode(${i},'close',this.value)"></td>
+     <td style="white-space:nowrap"><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" onfocus="this.select()" class="inp num" style="width:100px;text-align:center" placeholder="12:00" value="${m.open||''}" ${m.closed?'disabled':''} onchange="setMode(${i},'open',normTime(this.value))"> 〜 <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" onfocus="this.select()" class="inp num" style="width:100px;text-align:center" placeholder="24:00" value="${m.close||''}" ${m.closed?'disabled':''} onchange="setMode(${i},'close',normTime(this.value,true))"></td>
      <td><label class="switch"><input type="checkbox" ${m.closed?'checked':''} onchange="setMode(${i},'closed',this.checked)"><span></span></label></td>
      <td><input type="color" value="${m.color||'#1f5fbf'}" style="width:44px;height:36px;border:none;background:none" onchange="setMode(${i},'color',this.value)"></td>
      <td><button class="btn sm dng" onclick="delMode(${i})">削除</button></td></tr>`).join('')}</table>
