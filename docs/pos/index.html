@@ -311,6 +311,8 @@ main.homep{padding:10px 12px 10px}
 .chits button.picked{opacity:.45}.chits .addnm{background:#fff;border:2px dashed var(--blue);color:var(--blue)}
 .oi.gfee{background:#fbfcfe}
 .t.hy th.c,.t.hy td.c{text-align:center}.t.hy thead th{position:sticky;top:-18px;background:#fff;z-index:2;box-shadow:0 2px 0 #cfd8e6;padding:8px}.t.hy .tth{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}.t.hy th.sep{border-left:2px solid #cfd8e6}.t.hy td.sep{border-left:2px solid #cfd8e6}.t.hy td,.t.hy th{padding:5px 8px;font-size:13.5px}.t.hy tr.hr td{border-bottom:2px solid #cfd8e6}.t.hy tr.pk td{background:#fff3e0}.t.hy td.pkc{color:var(--orange);font-weight:800}
+.khd{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:var(--text,#1c2533)}.khd .ic{width:24px;height:24px}.khd small{font-weight:600;color:var(--sub);font-size:12px}
+tr.kgrp td{background:#f4f6fa;padding:7px 10px}.kgi{grid-column:1/-1;padding:6px 2px 0;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -537,23 +539,19 @@ const IC={
  mascot:sv('<ellipse cx="24" cy="44" rx="13" ry="2.5" fill="#000" opacity=".1"/><circle cx="24" cy="23" r="19" fill="#1f5fbf"/><circle cx="24" cy="23" r="10.5" fill="#fff"/><circle cx="20.3" cy="21.5" r="1.8" fill="#1c2533"/><circle cx="27.7" cy="21.5" r="1.8" fill="#1c2533"/><path d="M20 26q4 3.5 8 0" stroke="#1c2533" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="17.5" cy="25" rx="1.8" ry="1.1" fill="#ffb3c1"/><ellipse cx="30.5" cy="25" rx="1.8" ry="1.1" fill="#ffb3c1"/><ellipse cx="14" cy="11" rx="4.5" ry="2.6" fill="#fff" opacity=".45" transform="rotate(-35 14 11)"/>')
 };
 function itemThumb(m,cls){return m.img?`<img class="ithumb ${cls||''}" src="${m.img}" alt="">`:itemIcon(m);}
-function itemIcon(m){
-  const n=m.name||'';
-  if(/コーヒー|珈琲|カフェ|ラテ/.test(n))return IC.coffee;
-  if(/ビール|酒|ハイボール|サワー|チューハイ|ワイン/.test(n))return IC.beer;
-  if(/ドリンク|ジュース|茶|コーラ|水|ソーダ|カルピス/.test(n))return IC.drink;
-  if(/キーホルダー|ストラップ/.test(n))return IC.keyball;
-  if(/チョーク/.test(n))return IC.chalk;
-  if(/修理|交換|リペア/.test(n)||m.cat==='メンテナンス')return IC.wrench;
-  if(/グローブ/.test(n))return IC.glove;
-  if(/キュー|ケース/.test(n))return IC.cue;
-  if(/タップ|シャフト|アスリート|ナビゲーター|ムサシ|クレスト|NISHIKI|ダブルフェイス|^ZAN/i.test(n))return IC.tip;
-  if(/大会|参加|トーナメント|リーグ|マンスリー|Monthly/i.test(n))return IC.trophy;
-  if(/ラーメン|らーめん|うどん|そば|麺|ヌードル/.test(n))return IC.ramen;
-  if(/おにぎり|ご飯|カレー|パン/.test(n))return IC.onigiri;
-  if(/菓子|スナック|ポテト|チップ/.test(n))return IC.snack;
-  return {'ドリンク':IC.drink,'フード':IC.snack,'物販':IC.bag,'サービス':IC.star}[m.cat]||IC.star;
-}
+const KINDS=[
+  ['coffee','コーヒー',/コーヒー|珈琲|カフェ|ラテ/],['beer','お酒',/ビール|酒|ハイボール|サワー|チューハイ|ワイン/],['drink','ドリンク',/ドリンク|ジュース|茶|コーラ|水|ソーダ|カルピス/],
+  ['keyball','キーホルダー',/キーホルダー|ストラップ/],['chalk','チョーク',/チョーク/],['wrench','修理・交換',/修理|交換|リペア/],['glove','グローブ',/グローブ/],['cue','キュー・ケース',/キュー|ケース/],
+  ['tip','タップ',/タップ|シャフト|アスリート|ナビゲーター|ムサシ|クレスト|NISHIKI|ダブルフェイス|^ZAN/i],['trophy','大会',/大会|参加|トーナメント|リーグ|マンスリー|Monthly/i],
+  ['ramen','麺類',/ラーメン|らーめん|うどん|そば|麺|ヌードル/],['onigiri','ごはん',/おにぎり|ご飯|カレー|パン/],['snack','お菓子',/菓子|スナック|ポテト|チップ/]];
+const KORDER=['coffee','drink','beer','ramen','onigiri','snack','cue','tip','glove','chalk','keyball','wrench','trophy','drink_','snack_','bag','star'];
+function itemKind(m){const n=m.name||'';
+  for(const [k,l,re] of KINDS){if(k==='wrench'?(re.test(n)||m.cat==='メンテナンス'):re.test(n))return{k,l};}
+  const d={'ドリンク':['drink_','ドリンク'],'フード':['snack_','フード'],'物販':['bag','その他'],'サービス':['star','その他']}[m.cat]||['star','その他'];return{k:d[0],l:d[1]};}
+function itemIcon(m){const k=itemKind(m).k.replace('_','');return IC[k]||IC.star;}
+function kindGroups(list){const g=[];list.forEach(m=>{const kd=itemKind(m);let x=g.find(y=>y.k===kd.k);if(!x){x={k:kd.k,l:kd.l,items:[]};g.push(x);}x.items.push(m);});
+  g.sort((a,b)=>KORDER.indexOf(a.k)-KORDER.indexOf(b.k));g.forEach(x=>x.items.sort((a,b)=>a.price-b.price||(a.name>b.name?1:-1)));return g;}
+const kindHead=(x,n)=>`<span class="khd">${IC[x.k.replace('_','')]||IC.star}${esc(x.l)}${n?`<small>${x.items.length}</small>`:''}</span>`;
 const payIcon=m=>/コイン|メダル/.test(m)?IC.coin:/現金/.test(m)?IC.cash:/カード/.test(m)?IC.card:/QR|Pay|ペイ/i.test(m)?IC.qr:IC.wallet;
 const emptyBox=t=>`<div class="empty">${IC.mascot.replace('class="ic"','class="ic mas"')}<div>${t}</div></div>`;
 
@@ -869,7 +867,7 @@ function drawTable(){
         <button class="btn sm ok" onclick="payModal(['${p.id}'])">精算</button></div>`;}).join('')}</div>`}
       ${isC?'':`<div class="tgtbar"><span>注文を入れる先：</span><b>${esc(tgtName)}</b><span class="grow"></span><span class="muted" style="font-size:12.5px">名前をタップすると切りかわります</span></div>`}
       <div class="cats">${S.settings.menuCats.map(c=>`<button class="${c===ocat?'on':''}" onclick="ocat='${esc(c)}';drawTable()">${esc(c)}</button>`).join('')}</div>
-      <div class="items">${items.map(m=>`<button onclick="addOrder('${m.id}')">${itemThumb(m)}<b>${esc(m.name)}</b><span>${yen(m.price)}</span></button>`).join('')||'<div class="muted">このカテゴリに商品がありません（「メニュー」で追加）</div>'}</div>
+      <div class="items">${kindGroups(items).map(g=>`<div class="kgi">${kindHead(g)}</div>`+g.items.map(m=>`<button onclick="addOrder('${m.id}')">${itemThumb(m)}<b>${esc(m.name)}</b><span>${yen(m.price)}</span></button>`).join('')).join('')||'<div class="muted">このカテゴリに商品がありません（「メニュー」で追加）</div>'}</div>
     </div>
     <div>
       ${isC?'':pMoveLog(ps.map((p,i)=>({p,name:pName(p,i)})))}
@@ -1348,7 +1346,7 @@ function setPrice(path,v){
 function pMenu(){
   $('#hdr').innerHTML=`<button class="btn pri" onclick="menuModal()">＋ 商品を追加</button>`;
   $('#main').innerHTML=S.settings.menuCats.map(cat=>{const it=S.menu.filter(m=>m.cat===cat);
-    return `<div class="panel"><h3>${esc(cat)} <span class="muted" style="font-weight:500;font-size:13px">${it.length}品</span></h3>${it.length?`<table class="t">${it.map(m=>`<tr><td><span class="mi">${itemThumb(m)}${esc(m.name)}</span></td><td class="r num">${yen(m.price)}</td><td class="r" style="width:150px"><button class="btn sm out" onclick="menuModal('${m.id}')">編集</button> <button class="btn sm dng" onclick="delMenu('${m.id}')">削除</button></td></tr>`).join('')}</table>`:'<div class="muted">商品なし</div>'}</div>`;}).join('')+
+    return `<div class="panel"><h3>${esc(cat)} <span class="muted" style="font-weight:500;font-size:13px">${it.length}品</span></h3>${it.length?`<table class="t">${kindGroups(it).map(g=>`<tr class="kgrp"><td colspan="3">${kindHead(g,1)}</td></tr>`+g.items.map(m=>`<tr><td><span class="mi">${itemThumb(m)}${esc(m.name)}</span></td><td class="r num">${yen(m.price)}</td><td class="r" style="width:150px"><button class="btn sm out" onclick="menuModal('${m.id}')">編集</button> <button class="btn sm dng" onclick="delMenu('${m.id}')">削除</button></td></tr>`).join('')).join('')}</table>`:'<div class="muted">商品なし</div>'}</div>`;}).join('')+
   `<p class="muted" style="font-size:12.5px">カテゴリは「設定」で変更できます。</p>`;
 }
 function menuModal(id){
@@ -1370,9 +1368,9 @@ function pGoods(){
     <label class="btn out">画像を選んで登録<input type="file" accept="image/*" style="display:none" onchange="regFromFile(this)"></label>`;
   const L=S.menu.filter(m=>m.cat==='物販'||m.cat==='メンテナンス');
   $('#main').innerHTML=`<div class="panel"><div class="row"><span class="muted grow">商品の写真を撮ると、値札の金額を自動で読み取ります。商品名を入れて、確認してから登録します。登録した商品は、台やカウンターの注文の「物販」に写真つきで出ます。</span></div></div>
-  ${L.length?`<div class="ggrid">${L.map(m=>`<div class="gcard">${m.img?`<img src="${m.img}" alt="">`:`<div class="gnoimg">${itemIcon(m)}</div>`}
+  ${L.length?`<div class="ggrid">${kindGroups(L).map(g=>`<div class="kgi">${kindHead(g,1)}</div>`+g.items.map(m=>`<div class="gcard">${m.img?`<img src="${m.img}" alt="">`:`<div class="gnoimg">${itemIcon(m)}</div>`}
     <div class="gb"><b>${esc(m.name)}</b><span class="num">${yen(m.price)}</span></div>
-    <div class="row" style="padding:0 10px 10px;gap:6px"><button class="btn sm out grow" onclick="regEdit('${m.id}')">編集</button><button class="btn sm dng" onclick="delMenu('${m.id}')">削除</button></div></div>`).join('')}</div>`
+    <div class="row" style="padding:0 10px 10px;gap:6px"><button class="btn sm out grow" onclick="regEdit('${m.id}')">編集</button><button class="btn sm dng" onclick="delMenu('${m.id}')">削除</button></div></div>`).join('')).join('')}</div>`
     :emptyBox('まだ物販の商品がありません。右上の「カメラで撮って登録」から登録できます')}`;
 }
 function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u;});}
