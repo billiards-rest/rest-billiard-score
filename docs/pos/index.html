@@ -995,16 +995,46 @@ function pStaff(){
   }else{
     const base=sub.recM?new Date(sub.recM):new Date();base.setDate(1);sub.recM=base.getTime();
     const ym=base.getFullYear()+'-'+pad(base.getMonth()+1);
-    const rows=[];S.staff.forEach(st=>{let inT=null;S.punches.filter(p=>p.staffId===st.id).forEach(p=>{if(p.type==='in')inT=p.ts;else if(inT){if(ymd(inT).startsWith(ym))rows.push({st,in:inT,out:p.ts});inT=null;}});if(inT&&ymd(inT).startsWith(ym))rows.push({st,in:inT,out:null});});
+    const rows=punchRows().filter(r=>ymd(r.in).startsWith(ym));
     rows.sort((a,b)=>b.in-a.in);
     const tot={};rows.forEach(r=>{if(r.out)tot[r.st.name]=(tot[r.st.name]||0)+(r.out-r.in);});
-    h=`<div class="row" style="margin-bottom:12px"><button class="btn sm out" onclick="const b=new Date(sub.recM);b.setMonth(b.getMonth()-1);sub.recM=b.getTime();pStaff()">‹</button><b>${base.getFullYear()}年${base.getMonth()+1}月</b><button class="btn sm out" onclick="const b=new Date(sub.recM);b.setMonth(b.getMonth()+1);sub.recM=b.getTime();pStaff()">›</button></div>
+    h=`<div class="row" style="margin-bottom:12px"><button class="btn sm out" onclick="const b=new Date(sub.recM);b.setMonth(b.getMonth()-1);sub.recM=b.getTime();pStaff()">‹</button><b>${base.getFullYear()}年${base.getMonth()+1}月</b><button class="btn sm out" onclick="const b=new Date(sub.recM);b.setMonth(b.getMonth()+1);sub.recM=b.getTime();pStaff()">›</button><span class="grow"></span>${S.staff.length?'<button class="btn pri" onclick="punchModal()">＋ 打ち忘れを追加</button>':''}</div>
     <div class="sum3">${Object.entries(tot).map(([n,ms])=>`<div class="stat"><div class="k">${esc(n)}</div><div class="v num">${(ms/3600000).toFixed(1)}<span style="font-size:14px">時間</span></div></div>`).join('')||'<div class="muted">この月の記録はありません</div>'}</div>
-    <div class="panel"><table class="t"><tr><th>日付</th><th>名前</th><th>出勤</th><th>退勤</th><th class="r">時間</th></tr>${rows.map(r=>`<tr><td>${new Date(r.in).getMonth()+1}/${new Date(r.in).getDate()}（${WD[new Date(r.in).getDay()]}）</td><td>${esc(r.st.name)}</td><td class="num">${hm(r.in)}</td><td class="num">${r.out?hm(r.out):'<span class="tag g">勤務中</span>'}</td><td class="r num">${r.out?fmtMin(Math.round((r.out-r.in)/60000)):''}</td></tr>`).join('')}</table></div>`;
+    <div class="panel"><table class="t"><tr><th>日付</th><th>名前</th><th>出勤</th><th>退勤</th><th class="r">時間</th><th></th></tr>${rows.map(r=>`<tr><td>${new Date(r.in).getMonth()+1}/${new Date(r.in).getDate()}（${WD[new Date(r.in).getDay()]}）</td><td>${esc(r.st.name)}${r.edited?' <span class="tag o">修正</span>':''}</td><td class="num">${hm(r.in)}</td><td class="num">${r.out?hm(r.out)+(ymd(r.out)!==ymd(r.in)?'<small class="muted">（翌日）</small>':''):'<span class="tag g">勤務中</span>'}</td><td class="r num">${r.out?fmtMin(Math.round((r.out-r.in)/60000)):''}</td><td class="r"><button class="btn sm out" onclick="punchModal('${r.inId}')">修正</button></td></tr>`).join('')}</table></div>`;
   }
   $('#main').innerHTML=tabs+h;
   document.querySelectorAll('.slide').forEach(initSlide);
 }
+
+function punchRows(){const rows=[];S.staff.forEach(st=>{let cur=null;S.punches.filter(p=>p.staffId===st.id).sort((a,b)=>a.ts-b.ts).forEach(p=>{
+  if(p.type==='in'){if(cur)rows.push(cur);cur={st,in:p.ts,inId:p.id,out:null,outId:null,edited:!!p.edited};}
+  else if(cur){cur.out=p.ts;cur.outId=p.id;cur.edited=cur.edited||!!p.edited;rows.push(cur);cur=null;}});if(cur)rows.push(cur);});return rows;}
+function punchModal(inId){
+  const r=inId?punchRows().find(x=>x.inId===inId):null;
+  const d=r?ymd(r.in):ymd(new Date());
+  openM(`<div class="mh"><h2>${r?'打刻を修正':'打ち忘れを追加'}</h2><button class="x" onclick="closeM()">×</button></div><div class="mb">
+   <div class="field"><label>スタッフ</label><select id="pk_st" class="inp" ${r?'disabled':''}>${S.staff.map(st=>`<option value="${st.id}" ${r&&r.st.id===st.id?'selected':''}>${esc(st.name)}</option>`).join('')}</select></div>
+   <div class="field"><label>出勤した日</label><input id="pk_d" type="date" class="inp" value="${d}"></div>
+   <div class="grid2"><div class="field"><label>出勤</label><input id="pk_in" type="text" inputmode="numeric" maxlength="5" onfocus="this.select()" class="inp num" style="font-size:20px;text-align:center" placeholder="13:00" value="${r?hm(r.in):''}" onchange="this.value=normTime(this.value)"></div>
+   <div class="field"><label>退勤（まだなら空欄）</label><input id="pk_out" type="text" inputmode="numeric" maxlength="5" onfocus="this.select()" class="inp num" style="font-size:20px;text-align:center" placeholder="24:00" value="${r&&r.out?hm(r.out):''}" onchange="this.value=normTime(this.value,true)"></div></div>
+   <p class="muted" style="font-size:12.5px;margin:0">退勤が出勤より前の時刻なら、翌日の退勤として記録します（例：13:00〜01:00）。</p></div>
+   <div class="mf">${r?`<button class="btn dng" onclick="punchDel('${r.inId}')">この記録を削除</button><span class="grow"></span>`:''}<button class="btn out" onclick="closeM()">やめる</button><button class="btn pri" onclick="punchSave('${r?r.inId:''}')">保存</button></div>`,true);
+}
+function punchSave(inId){
+  const d=$('#pk_d').value,ti=normTime($('#pk_in').value),to=normTime($('#pk_out').value,true);
+  if(!d||!ti){toast('出勤した日と出勤時刻を入れてください');return;}
+  const at=(day,t)=>{const[h,m]=t.split(':').map(Number);const x=new Date(day+'T00:00');x.setHours(h,m,0,0);return x.getTime();};
+  const tin=at(d,ti);let tout=to?at(d,to):null;if(tout!=null&&tout<=tin)tout+=86400000;
+  if(tout!=null&&tout>Date.now()+60000){toast('退勤が今より後になっています');return;}
+  const r=inId?punchRows().find(x=>x.inId===inId):null;const sid=r?r.st.id:$('#pk_st').value;
+  if(r){const pi=S.punches.find(p=>p.id===r.inId);pi.ts=tin;pi.edited=true;
+    if(r.outId){const po=S.punches.find(p=>p.id===r.outId);if(tout==null)S.punches=S.punches.filter(p=>p.id!==r.outId);else{po.ts=tout;po.edited=true;}}
+    else if(tout!=null)S.punches.push({id:uid(),staffId:sid,type:'out',ts:tout,edited:true});}
+  else{S.punches.push({id:uid(),staffId:sid,type:'in',ts:tin,edited:true});if(tout!=null)S.punches.push({id:uid(),staffId:sid,type:'out',ts:tout,edited:true});}
+  S.punches.sort((a,b)=>a.ts-b.ts);save();closeM();toast('打刻を保存しました');
+}
+async function punchDel(inId){const r=punchRows().find(x=>x.inId===inId);if(!r)return;if(!await conf(`${r.st.name}さんの ${new Date(r.in).getMonth()+1}/${new Date(r.in).getDate()} の記録を削除しますか？`))return;
+  S.punches=S.punches.filter(p=>p.id!==r.inId&&p.id!==r.outId);save();closeM();toast('削除しました');}
 function initSlide(el){
   const k=el.querySelector('.knob');let sx=null,max=0;
   const down=e=>{sx=(e.touches?e.touches[0]:e).clientX;max=el.clientWidth-54;k.style.transition='none';};
@@ -1412,6 +1442,7 @@ async function doPush(){
   if(lj!==sent.live){ops.push([C('posLive').doc('main'),lj]);sent.live=lj;}
   S.sales.forEach(x=>{const j=JSON.stringify(x);if(sent['s'+x.id]!==j){ops.push([C('posSales').doc(x.id),j]);sent['s'+x.id]=j;}});
   S.punches.forEach(x=>{const j=JSON.stringify(x);if(sent['p'+x.id]!==j){ops.push([C('posPunches').doc(x.id),j]);sent['p'+x.id]=j;}});
+  const pids=new Set(S.punches.map(x=>'p'+x.id));Object.keys(sent).filter(k=>k[0]==='p'&&!pids.has(k)&&sent[k]).forEach(k=>{ops.push([C('posPunches').doc(k.slice(1)),'',true]);delete sent[k];});
   S.menu.forEach(m=>{const j=m.img||'';if((sent['i'+m.id]||'')!==j){ops.push([C('posImages').doc(m.id),j,!j]);sent['i'+m.id]=j;}});
   for(let i=0;i<ops.length;i+=400){const b=fsdb.batch();ops.slice(i,i+400).forEach(([r,j,del])=>del?b.delete(r):b.set(r,{j}));
     try{await b.commit();if(cloudState==='err')setCloud('on');}catch(e){console.log(e);setCloud('err');}}
