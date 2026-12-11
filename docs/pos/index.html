@@ -284,6 +284,10 @@ main.homep{padding:10px 12px 10px}
 .cchip{font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:20px;background:var(--gray-l);color:var(--sub)}
 .cchip.on{background:var(--green-l);color:var(--green)}.cchip.err{background:var(--red-l);color:var(--red)}.cchip.local{background:var(--orange-l);color:var(--orange)}
 .krow{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.krow button{min-width:42px;height:40px;border-radius:10px;background:var(--gray-l);font-weight:800;font-size:16px}.krow button.on{background:var(--blue);color:#fff}
+.krow{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.gside{display:flex;flex-direction:column;gap:4px}
+.goju{display:grid;grid-template-columns:repeat(10,1fr);direction:rtl;gap:3px;flex:1}.goju>*{direction:ltr}
+.krow button{min-width:0;height:30px;padding:0;border-radius:7px;background:var(--gray-l);font-weight:800;font-size:14px}
+.gside button{width:40px}.krow button.on{background:var(--blue);color:#fff}.krow button.emp{opacity:.35}
 </style>
 </head>
 <body>
@@ -765,13 +769,18 @@ function pickDraftCust(id){const c=S.customers.find(x=>x.id===id);draft.customer
   const n=Object.values(draft.groups).reduce((a,b)=>a+b,0);if(n<=1&&c.category&&draft.groups[c.category]!=null){Object.keys(draft.groups).forEach(k=>draft.groups[k]=0);draft.groups[c.category]=1;}drawStart();}
 const KROWS=[['あ','あいうえおぁぃぅぇぉゔ'],['か','かきくけこがぎぐげご'],['さ','さしすせそざじずぜぞ'],['た','たちつてとだぢづでどっ'],['な','なにぬねの'],['は','はひふへほばびぶべぼぱぴぷぺぽ'],['ま','まみむめも'],['や','やゆよゃゅょ'],['ら','らりるれろ'],['わ','わをんゎ']];
 const toHira=t=>String(t||'').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const GOJU=['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','や・ゆ・よ','らりるれろ','わ・を・ん'];
+const SMALL={'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','っ':'つ','ゃ':'や','ゅ':'ゆ','ょ':'よ','ゎ':'わ','ゔ':'う'};
+function kanaHead(c){let f=toHira(c.kana||c.name||'').trim()[0]||'';f=f.normalize('NFD').replace(/[\u3099\u309a]/g,'').normalize('NFC');return SMALL[f]||f;}
 function kanaRow(c){const f=toHira(c.kana||c.name||'').trim()[0]||'';const r=KROWS.find(([,cs])=>cs.includes(f));return r?r[0]:'他';}
 function custHits(){
   const q=(draft.customerName||'').trim(),box=$('#chits');if(!box)return;
-  const kr=$('#krow');if(kr)kr.innerHTML=['★'].concat(KROWS.map(r=>r[0]),['他']).map(k=>`<button class="${draft.kq===k?'on':''}" onclick="draft.kq=draft.kq==='${k}'?'':'${k}';custHits()">${k}</button>`).join('');
+  const kr=$('#krow');if(kr){const has=new Set(S.customers.map(kanaHead));const btn=k=>`<button class="${draft.kq===k?'on':''} ${k!=='★'&&k!=='他'&&!has.has(k)?'emp':''}" onclick="draft.kq=draft.kq==='${k}'?'':'${k}';custHits()">${k}</button>`;
+    kr.innerHTML=`<div class="gside">${btn('★')}${btn('他')}</div><div class="goju">${[0,1,2,3,4].map(r=>GOJU.map(g=>g[r]==='・'?'<span></span>':btn(g[r])).join('')).join('')}</div>`;}
   let L=S.customers;
   if(q){const qh=toHira(q).toLowerCase();L=L.filter(c=>[c.name,toHira(c.kana),c.no,c.tel].join(' ').toLowerCase().includes(qh));}
-  else if(draft.kq&&draft.kq!=='★')L=L.filter(c=>kanaRow(c)===draft.kq);
+  else if(draft.kq==='他')L=L.filter(c=>kanaRow(c)==='他');
+  else if(draft.kq&&draft.kq!=='★')L=L.filter(c=>kanaHead(c)===draft.kq);
   else L=L.filter(c=>c.fav);
   L=L.slice().sort((a,b)=>(b.fav-a.fav)||toHira(a.kana||a.name).localeCompare(toHira(b.kana||b.name),'ja')).slice(0,q?18:60);
   box.innerHTML=(draft.customerId?`<span class="tag g" style="font-size:13px;padding:6px 10px">✓ 登録のお客様：${esc(draft.customerName)}</span>`:'')+
