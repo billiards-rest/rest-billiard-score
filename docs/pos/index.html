@@ -391,6 +391,7 @@ function migrate(d){
   if(!st.railSet){const p1=st.tables.find(t=>t.id==='p1');if(p1)p1.rail='black';st.railSet=true;}
   if(st.layoutV===3){const s5=st.tables.find(t=>t.id==='s5'),c=st.counter;if(c&&c.x===300&&c.y===310&&!c.rot){st.counter={x:27,y:256,rot:true};if(s5&&s5.x===40&&s5.y===300)s5.x=240;}st.layoutV=4;}
   if(st.layoutV!==2&&st.layoutV!==3&&st.layoutV!==4&&!st.tables.some(t=>d.sessions[t.id])){st.tables=defaultTables();st.counter={x:20,y:320};st.layoutV=2;}
+  if(!st.minMin30){d.pricing.minMin=30;st.minMin30=true;}
   normSessions(d.sessions);
   return d;
 }
@@ -450,7 +451,7 @@ function dayType(d){const md=modeOf(d);if(md&&!md.closed)return md.rate;const c=
 /* ========= 料金計算 ========= */
 function defPricing(){
   const T=(p,c)=>({'ポケット':p,'スリークッション':c});
-  return{unitMin:10,round:'round',roundUnit:100,minMin:0,packOn:true,packMin:180,
+  return{unitMin:10,round:'round',roundUnit:100,minMin:30,packOn:true,packMin:180,
     hourly:{'一般':T(700,800),'学生':T(600,700),'女性':T(500,600)},
     pack:{'平日':{'一般':T(1500,2100),'学生':T(1200,1800),'女性':T(1000,1500)},'土日祝':{'一般':T(1800,2300),'学生':T(1400,2000),'女性':T(1200,1700)}}};
 }
