@@ -283,6 +283,7 @@ main.homep{padding:10px 12px 10px}
 .usum{color:var(--blue);font-weight:700}
 .cchip{font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:20px;background:var(--gray-l);color:var(--sub)}
 .cchip.on{background:var(--green-l);color:var(--green)}.cchip.err{background:var(--red-l);color:var(--red)}.cchip.local{background:var(--orange-l);color:var(--orange)}
+.krow{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.krow button{min-width:42px;height:40px;border-radius:10px;background:var(--gray-l);font-weight:800;font-size:16px}.krow button.on{background:var(--blue);color:#fff}
 </style>
 </head>
 <body>
@@ -333,6 +334,7 @@ function defaults(){
 }
 const IMPORT_CUST=[[1, "市川"], [2, "郡"], [3, "出口"], [4, "葉山"], [5, "天野"], [6, "西口"], [7, "黒岩"], [8, "柱本"], [9, "仁平"], [10, "上村"], [11, "水野"], [12, "山崎"], [13, "倉口"], [14, "郡（文）"], [15, "奥田"], [16, "荒木"], [17, "馬嶋"], [18, "前田"], [19, "坪田"], [20, "湊川"], [21, "真砂"], [22, "竹岡"], [23, "寺村"], [24, "細川"], [25, "陣田"], [26, "中山"], [27, "林"], [28, "近藤"], [29, "前田興平"], [30, "水谷"], [31, "生川"], [32, "坂廼邉"], [33, "安田"], [34, "白木"], [35, "小見"], [36, "堀内"], [37, "野口"], [38, "静雄"], [39, "後藤"], [40, "井上"], [41, "高井"], [42, "森"], [43, "丹羽"], [44, "岡田（兄）"], [45, "水川"], [46, "内田"], [47, "アサミ"], [48, "八木"], [49, "伊藤"], [50, "中島"], [51, "山崎（修）"], [52, "松田"], [53, "高木"], [54, "安達"], [55, "児玉"], [56, "門脇"], [57, "ルル"], [58, "田藤"], [59, "昭二"], [60, "JCL集金"], [61, "谷口"], [62, "松永"], [63, "三戸"], [64, "後藤（大）"], [65, "西村"], [66, "山田"], [67, "大橋"], [68, "堤"], [69, "尾内"], [70, "下川"], [71, "会場費"], [72, "内野"], [73, "渥美"], [74, "板垣"], [75, "関"], [76, "中西"], [77, "キケ"], [78, "大曲"], [79, "西川"], [80, "那須"], [81, "稲田"]];
 const IMPORT_GOODS=[["メンテナンス", "タップ交換（店内購入）", 500], ["メンテナンス", "タップ交換（持ち込み）", 1000], ["メンテナンス", "先角修理", 5000], ["物販", "ハウスキュー", 5000], ["物販", "キーホルダー", 300], ["物販", "ZANグローブ", 2970], ["物販", "クレストタップ", 4180], ["物販", "アスリートM", 2820], ["フード", "お菓子", 200], ["物販", "ナビゲーターグローブ", 1760], ["物販", "ムサシタップH", 2800], ["物販", "カムイアスリートS", 3410], ["物販", "ナビゲーターS", 2820], ["物販", "ミライキュー、サイゲン", 98000], ["物販", "ZANチョーク", 3630], ["物販", "グローブ", 500], ["フード", "ラーメン", 300], ["物販", "タップ座 薄手", 70], ["物販", "ZANミディアム", 2700], ["ドリンク", "コーヒー（HOT・ICE）", 300], ["物販", "キューケース", 29000], ["物販", "タップリペアツール", 2860], ["物販", "ロクチョーク", 2620], ["物販", "スリーセカンズグローブ", 2970], ["物販", "ダブルフェイスタップ", 3960], ["物販", "タップ座（薄手）", 100], ["物販", "タップナビゲーター", 2530], ["物販", "ZANハイブリッドマックス", 3520], ["物販", "ロンゴーニチョーク", 800], ["物販", "ZAN", 2750], ["物販", "ゴリーナグローブ", 2000], ["物販", "NISHIKIタップ", 1980]];
+const KANA_GUESS={"市川": "いちかわ", "郡": "こおり", "出口": "でぐち", "葉山": "はやま", "天野": "あまの", "西口": "にしぐち", "黒岩": "くろいわ", "柱本": "はしらもと", "仁平": "にへい", "上村": "うえむら", "水野": "みずの", "山崎": "やまざき", "倉口": "くらぐち", "郡（文）": "こおり", "奥田": "おくだ", "荒木": "あらき", "馬嶋": "まじま", "前田": "まえだ", "坪田": "つぼた", "湊川": "みなとがわ", "真砂": "まさご", "竹岡": "たけおか", "寺村": "てらむら", "細川": "ほそかわ", "陣田": "じんだ", "中山": "なかやま", "林": "はやし", "近藤": "こんどう", "前田興平": "まえだこうへい", "水谷": "みずたに", "生川": "なるかわ", "坂廼邉": "さかのべ", "安田": "やすだ", "白木": "しらき", "小見": "おみ", "堀内": "ほりうち", "野口": "のぐち", "静雄": "しずお", "後藤": "ごとう", "井上": "いのうえ", "高井": "たかい", "森": "もり", "丹羽": "にわ", "岡田（兄）": "おかだ", "水川": "みずかわ", "内田": "うちだ", "アサミ": "あさみ", "八木": "やぎ", "伊藤": "いとう", "中島": "なかじま", "山崎（修）": "やまざき", "松田": "まつだ", "高木": "たかぎ", "安達": "あだち", "児玉": "こだま", "門脇": "かどわき", "ルル": "るる", "田藤": "たとう", "昭二": "しょうじ", "JCL集金": "じぇいしーえる", "谷口": "たにぐち", "松永": "まつなが", "三戸": "みと", "後藤（大）": "ごとう", "西村": "にしむら", "山田": "やまだ", "大橋": "おおはし", "堤": "つつみ", "尾内": "おない", "下川": "しもかわ", "会場費": "かいじょうひ", "内野": "うちの", "渥美": "あつみ", "板垣": "いたがき", "関": "せき", "中西": "なかにし", "キケ": "きけ", "大曲": "おおまがり", "西川": "にしかわ", "那須": "なす", "稲田": "いなだ"};
 function migrate(d){
   const st=d.settings;
   st.tableTypes=['ポケット','スリークッション'];
@@ -355,6 +357,7 @@ function migrate(d){
     IMPORT_CUST.forEach(([n,name])=>{const no='M'+String(n).padStart(3,'0');if(have.has(no))return;d.customers.push({id:'imp'+n,no,name,kana:'',tel:'',category:'一般',memo:n===48?'カサブランカ ポートビル':'',fav:false,created:1700000000000+n});});
     d.nextMember=Math.max(d.nextMember||1,82);st.custImported=true;}
   if(!st.dupFix1){const mv=fixDupNos(d.customers);st.dupFix1=true;if(mv.length)setTimeout(()=>toast('重複していた会員番号'+mv.length+'件を空き番号に振り直しました'),800);}
+  if(!st.kanaSet){(d.customers||[]).forEach(c=>{if(!c.kana&&KANA_GUESS[c.name])c.kana=KANA_GUESS[c.name];});st.kanaSet=true;}
   if(!st.clothSet2){const p1=st.tables.find(t=>t.id==='p1');if(p1)p1.cloth='gray';st.clothSet2=true;}
   if(!st.rackFlipSet){st.tables.forEach(t=>{if(/^p[1-4]$/.test(t.id))t.flip=true;});st.rackFlipSet=true;}
   if(!st.railSet){const p1=st.tables.find(t=>t.id==='p1');if(p1)p1.rail='black';st.railSet=true;}
@@ -752,7 +755,7 @@ function drawStart(){setTimeout(custHits,0);
     <div class="panel" style="padding:8px 16px">${S.settings.categories.map(c=>`<div class="stepper"><span class="lb">${esc(c)}</span><button onclick="dStep('${esc(c)}',-1)">−</button><b class="num">${draft.groups[c]||0}</b><button onclick="dStep('${esc(c)}',1)">＋</button><span class="muted" style="width:20px">人</span></div>`).join('')}</div>
     <div class="field"><label>お客様（名前か会員番号で探す・登録していない人は名前をそのまま入力）</label>
       <input id="dname" class="inp" value="${esc(draft.customerName)}" placeholder="例：山田 / M066" autocomplete="off" oninput="draft.customerName=this.value;draft.customerId='';custHits()">
-      <div id="chits" class="chits"></div></div>
+      <div id="krow" class="krow"></div><div id="chits" class="chits"></div></div>
     <div class="field"><label>開始時刻（今の時刻が入っています。遅れて入力したときは直してください）</label>${timeEd('draft.start',"draft.start=v;drawStart()",draft.start)}</div>
   </div>
   <div class="mf"><button class="btn out" onclick="closeM()">やめる</button><button class="btn pri lg" onclick="doStart()">開始する</button></div>`,true);
@@ -760,14 +763,20 @@ function drawStart(){setTimeout(custHits,0);
 
 function pickDraftCust(id){const c=S.customers.find(x=>x.id===id);draft.customerId=id;draft.customerName=c.name;
   const n=Object.values(draft.groups).reduce((a,b)=>a+b,0);if(n<=1&&c.category&&draft.groups[c.category]!=null){Object.keys(draft.groups).forEach(k=>draft.groups[k]=0);draft.groups[c.category]=1;}drawStart();}
+const KROWS=[['あ','あいうえおぁぃぅぇぉゔ'],['か','かきくけこがぎぐげご'],['さ','さしすせそざじずぜぞ'],['た','たちつてとだぢづでどっ'],['な','なにぬねの'],['は','はひふへほばびぶべぼぱぴぷぺぽ'],['ま','まみむめも'],['や','やゆよゃゅょ'],['ら','らりるれろ'],['わ','わをんゎ']];
+const toHira=t=>String(t||'').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+function kanaRow(c){const f=toHira(c.kana||c.name||'').trim()[0]||'';const r=KROWS.find(([,cs])=>cs.includes(f));return r?r[0]:'他';}
 function custHits(){
   const q=(draft.customerName||'').trim(),box=$('#chits');if(!box)return;
+  const kr=$('#krow');if(kr)kr.innerHTML=['★'].concat(KROWS.map(r=>r[0]),['他']).map(k=>`<button class="${draft.kq===k?'on':''}" onclick="draft.kq=draft.kq==='${k}'?'':'${k}';custHits()">${k}</button>`).join('');
   let L=S.customers;
-  if(q)L=L.filter(c=>[c.name,c.kana,c.no,c.tel].join(' ').toLowerCase().includes(q.toLowerCase()));else L=L.filter(c=>c.fav);
-  L=L.slice().sort((a,b)=>(b.fav-a.fav)||a.no.localeCompare(b.no)).slice(0,18);
+  if(q){const qh=toHira(q).toLowerCase();L=L.filter(c=>[c.name,toHira(c.kana),c.no,c.tel].join(' ').toLowerCase().includes(qh));}
+  else if(draft.kq&&draft.kq!=='★')L=L.filter(c=>kanaRow(c)===draft.kq);
+  else L=L.filter(c=>c.fav);
+  L=L.slice().sort((a,b)=>(b.fav-a.fav)||toHira(a.kana||a.name).localeCompare(toHira(b.kana||b.name),'ja')).slice(0,q?18:60);
   box.innerHTML=(draft.customerId?`<span class="tag g" style="font-size:13px;padding:6px 10px">✓ 登録のお客様：${esc(draft.customerName)}</span>`:'')+
     (draft.customerId?'':L.map(c=>`<button onclick="pickDraftCust('${c.id}')">${c.fav?'★ ':''}${esc(c.name)}<small>${esc(c.no)}</small></button>`).join('')+
-    (q&&!L.length?'<span class="muted" style="font-size:13px">登録にない名前です。このまま開始できます</span>':'')+(!q&&!L.length?'<span class="muted" style="font-size:13px">名前を入れると候補が出ます（★お気に入りはここに常に表示）</span>':''));
+    (q&&!L.length?'<span class="muted" style="font-size:13px">登録にない名前です。このまま開始できます</span>':'')+(!q&&!L.length?`<span class="muted" style="font-size:13px">${draft.kq&&draft.kq!=='★'?'この行のお客様はいません':'上の「あ か さ…」で頭文字から選ぶか、名前を入れてください（★はお気に入り）'}</span>`:''));
 }
 function dStep(c,d){draft.groups[c]=Math.max(0,(draft.groups[c]||0)+d);drawStart();}
 function parseTimeToday(v){const[h,m]=v.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);if(d.getTime()>Date.now()+60000)d.setDate(d.getDate()-1);return d.getTime();}
@@ -1030,10 +1039,10 @@ function pCustBulk(){
     <div class="row" style="margin-top:10px"><button class="btn out" onclick="renumber()">今の並び順で M001 から振り直す</button><button class="btn out" onclick="clearNos()">番号を全部空にする</button><button class="btn out" onclick="fixDupBtn()">重複した番号を空き番号へ</button><button class="btn pri" onclick="copyRoster()">名簿をコピー</button>
     <span class="muted" style="font-size:12.5px">次の新規登録の番号：${nextFreeNo()}（空いている番号があればそこから）</span></div>
     ${dup.length?`<div class="notice" style="margin:10px 0 0">同じ会員番号が重なっています：${dup.map(esc).join('、')}</div>`:''}</div>
-  <div class="panel" style="padding:6px 14px"><table class="t bulk"><tr><th style="width:44px">常連</th><th style="width:120px">会員番号</th>${so==='no'?'<th style="width:84px">順番</th>':''}<th>お名前</th><th>区分</th><th>メモ</th><th></th></tr>
+  <div class="panel" style="padding:6px 14px"><table class="t bulk"><tr><th style="width:44px">常連</th><th style="width:120px">会員番号</th>${so==='no'?'<th style="width:84px">順番</th>':''}<th>お名前</th><th>ふりがな</th><th>区分</th><th>メモ</th><th></th></tr>
   ${list.map(c=>`<tr><td><button class="star ${c.fav?'on':''}" style="font-size:26px" onclick="setCust('${c.id}','fav',${!c.fav})">★</button></td><td><input class="inp num ${dup.includes(c.no)?'bad':''}" value="${esc(c.no||'')}" placeholder="M000" onchange="setCust('${c.id}','no',this.value)"></td>
     ${so==='no'?`<td style="white-space:nowrap"><button class="btn sm out" onclick="moveNo('${c.id}',-1)">↑</button> <button class="btn sm out" onclick="moveNo('${c.id}',1)">↓</button></td>`:''}
-    <td><input class="inp" value="${esc(c.name)}" onchange="setCust('${c.id}','name',this.value)"></td>
+    <td><input class="inp" value="${esc(c.name)}" onchange="setCust('${c.id}','name',this.value)"></td><td><input class="inp" value="${esc(c.kana||'')}" placeholder="ふりがな" onchange="setCust('${c.id}','kana',this.value)"></td>
     <td><div class="cats" style="margin:0;flex-wrap:nowrap">${cats.map(k=>`<button class="${(c.category||'一般')===k?'on':''}" style="${(c.category||'一般')===k?`background:${catColor(k)}`:''}" onclick="setCust('${c.id}','category','${esc(k)}')">${esc(k)}</button>`).join('')}</div></td>
     <td><input class="inp" value="${esc(c.memo||'')}" placeholder="—" onchange="setCust('${c.id}','memo',this.value)"></td>
     <td><button class="btn sm dng" onclick="delCust('${c.id}')">削除</button></td></tr>`).join('')}</table></div>`;
