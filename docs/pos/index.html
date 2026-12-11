@@ -310,7 +310,7 @@ main.homep{padding:10px 12px 10px}
 .items button.on{outline:3px solid var(--blue);outline-offset:-1px}.mvitems button.busy{background:#fff6e8}.mvitems button small{font-size:11.5px}
 .chits button.picked{opacity:.45}.chits .addnm{background:#fff;border:2px dashed var(--blue);color:var(--blue)}
 .oi.gfee{background:#fbfcfe}
-.t.hy th.c{text-align:center}.t.hy td,.t.hy th{padding:5px 8px;font-size:13.5px}.t.hy tr.hr td{border-bottom:2px solid #cfd8e6}.t.hy tr.pk td{background:#fff3e0}.t.hy td.pkc{color:var(--orange);font-weight:800}
+.t.hy th.c,.t.hy td.c{text-align:center}.t.hy thead th{position:sticky;top:-18px;background:#fff;z-index:2;box-shadow:0 2px 0 #cfd8e6;padding:8px}.t.hy .tth{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}.t.hy th.sep{border-left:2px solid #cfd8e6}.t.hy td.sep{border-left:2px solid #cfd8e6}.t.hy td,.t.hy th{padding:5px 8px;font-size:13.5px}.t.hy tr.hr td{border-bottom:2px solid #cfd8e6}.t.hy tr.pk td{background:#fff3e0}.t.hy td.pkc{color:var(--orange);font-weight:800}
 </style>
 </head>
 <body>
@@ -498,6 +498,7 @@ const IC={
  cal:sv('<rect x="6" y="9" width="36" height="33" rx="7" fill="#fff" stroke="#e2e8f0" stroke-width="2"/><path d="M6 16a7 7 0 0 1 7-7h22a7 7 0 0 1 7 7v4H6z" fill="#ef5b5b"/><rect x="14" y="4" width="4" height="10" rx="2" fill="#7a8699"/><rect x="30" y="4" width="4" height="10" rx="2" fill="#7a8699"/><circle cx="16" cy="28" r="3" fill="#f4b400"/><circle cx="24" cy="28" r="3" fill="#cbd5e1"/><circle cx="32" cy="28" r="3" fill="#cbd5e1"/><circle cx="16" cy="36" r="3" fill="#cbd5e1"/><circle cx="24" cy="36" r="3" fill="#3b82f6"/>'),
  staff:sv('<circle cx="24" cy="17" r="9" fill="#ffd7a8"/><path d="M15 15c0-6 4-9 9-9s9 3 9 9c-3-2-6-3-9-3s-6 1-9 3z" fill="#5b3a1e"/><path d="M8 43c1-9 8-14 16-14s15 5 16 14z" fill="#2f6fd6"/><path d="M21 29h6l-3 6z" fill="#fff"/><circle cx="20.5" cy="18" r="1.3" fill="#1c2533"/><circle cx="27.5" cy="18" r="1.3" fill="#1c2533"/><path d="M21.5 21.5q2.5 2 5 0" stroke="#c0563f" stroke-width="1.4" fill="none" stroke-linecap="round"/>'),
  cust:sv('<circle cx="17" cy="18" r="7.5" fill="#ffd7a8"/><path d="M4 41c1-8 6-12 13-12s12 4 13 12z" fill="#f08a5d"/><circle cx="32" cy="20" r="6.5" fill="#f5c79a"/><path d="M21 42c1-7 5-11 11-11s10 4 11 11z" fill="#36b37e"/><path d="M10 15q7-8 14 0" fill="#3a2a1a"/><path d="M26 18q6-7 12 0" fill="#7a4a24"/>'),
+ hayami:sv('<rect x="7" y="7.5" width="34" height="36" rx="4" fill="#c9d6ea"/><rect x="7" y="6" width="34" height="36" rx="4" fill="#fff" stroke="#9fb3d1" stroke-width="2"/><rect x="7" y="6" width="34" height="8" rx="4" fill="#2f6fd6"/><rect x="7" y="10" width="34" height="4" fill="#2f6fd6"/><path d="M18 14v28M30 14v28M7 23h34M7 32h34" stroke="#c9d6ea" stroke-width="1.6"/><rect x="31" y="24" width="9" height="7" fill="#fde2bf"/><text x="35.5" y="30" text-anchor="middle" font-size="6.5" font-weight="800" fill="#e0811b" font-family="sans-serif">¥</text>'),
  rate:sv('<circle cx="24" cy="25.5" r="18" fill="#d99a1b"/><circle cx="24" cy="24" r="18" fill="#f6c23e"/><circle cx="24" cy="24" r="13.5" fill="none" stroke="#e5a91d" stroke-width="2"/><text x="24" y="31" text-anchor="middle" font-size="19" font-weight="800" fill="#a8680a" font-family="sans-serif">¥</text>'),
  menu:sv('<path d="M12 10h24l-3 30a4 4 0 0 1-4 3.5H19a4 4 0 0 1-4-3.5z" fill="#e8f4ff" stroke="#9cc4ee" stroke-width="2"/><path d="M14 20h20l-2.2 20a3 3 0 0 1-3 2.6H19.2a3 3 0 0 1-3-2.6z" fill="#ff8a3d"/><circle cx="21" cy="28" r="1.6" fill="#fff" opacity=".7"/><circle cx="26" cy="34" r="1.2" fill="#fff" opacity=".7"/><path d="M27 4l-3 18" stroke="#e94e77" stroke-width="3" stroke-linecap="round"/>'),
  sales:sv('<rect x="6" y="40" width="36" height="3" rx="1.5" fill="#94a3b8"/><rect x="9" y="26" width="7" height="14" rx="2" fill="#7cc4fa"/><rect x="20.5" y="16" width="7" height="24" rx="2" fill="#3b82f6"/><rect x="32" y="8" width="7" height="32" rx="2" fill="#1f5fbf"/><path d="M8 20L20 12l8 5 12-11" stroke="#f59e0b" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
@@ -560,14 +561,14 @@ rate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l-1 6a5 5 0 0 1-10 0z"/><path d="M12 14v6M8 21h8"/></svg>',
 sales:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
 set:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
-const PAGES=[['home','ホーム'],['cal','カレンダー'],['staff','スタッフ'],['cust','顧客'],['rate','料金'],['menu','メニュー'],['goods','物販'],['sales','売上'],['set','設定']];
+const PAGES=[['home','ホーム'],['cal','カレンダー'],['staff','スタッフ'],['cust','顧客'],['rate','料金'],['hayami','早見表'],['menu','メニュー'],['goods','物販'],['sales','売上'],['set','設定']];
 let page='home',sub={};
 function go(p){page=p;$('#main').classList.toggle('homep',p==='home');render();$('#main').scrollTop=0;}
 function render(){
   $('#ttl').innerHTML=IC.mascot.replace('class="ic"','class="ic logo"')+esc(S.settings.storeName)+'<small>POS</small>';
   $('#nav').innerHTML=PAGES.map(([k,l])=>`<button class="${page===k?'on':''}" onclick="go('${k}')"><span class="nb">${IC[k]}</span>${l}</button>`).join('');
   $('#hdr').innerHTML='';
-  ({home:pHome,cal:pCal,staff:pStaff,cust:pCust,rate:pRate,menu:pMenu,goods:pGoods,sales:pSales,set:pSet})[page]();
+  ({home:pHome,cal:pCal,staff:pStaff,cust:pCust,rate:pRate,hayami:pHayami,menu:pMenu,goods:pGoods,sales:pSales,set:pSet})[page]();
 }
 function tickClock(){const d=new Date();$('#clock').textContent=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${hm(d)}`;}
 
@@ -1317,11 +1318,17 @@ function pRate(){
     <div class="setrow"><div class="grow"><b>パックの時間</b><div class="d">超えた分は通常料金で延長</div></div><input class="inp num" style="width:90px" type="number" value="${P.packMin}" onchange="S.pricing.packMin=Math.max(10,+this.value||180);save();pRate()"><span>分</span></div>
    </div>
   </div></div>
-  <div class="panel"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">${IC.sales.replace('class="ic"','class="ic hic"')}料金の早見表 <span class="muted" style="font-size:13px;font-weight:500">今の設定で計算した1人あたりの金額（パックの方が安いときはオレンジ）</span></h3><span class="grow"></span>${sel('dt',['平日','土日祝','特別'])}</div>
-   <div style="overflow-x:auto"><table class="t hy"><tr><th rowspan="2">時間</th>${types.map(t=>`<th colspan="${cats.length}" class="c">${t==='ポケット'?'ポケット':'スリー（3C）'}</th>`).join('')}</tr>
-    <tr>${types.map(()=>cats.map(c=>`<th class="c"><span class="catp" style="background:${catColor(c)}">${esc(c)}</span></th>`).join('')).join('')}</tr>
-    ${Array.from({length:Math.ceil(Math.max(300,P.packMin+60)/P.unitMin)},(_,k)=>(k+1)*P.unitMin).map(m=>`<tr class="${m%60===0?'hr':''} ${m===P.packMin?'pk':''}"><td class="num"><b>${fmtMin(m)}</b></td>${types.map(t=>cats.map(c=>{const r=priceCalc(c,t,q.dt,m);return `<td class="r num ${r.pack?'pkc':''}">${r.missing?'—':yen(r.price)}</td>`;}).join('')).join('')}</tr>`).join('')}</table></div></div>
-  <p class="muted" style="font-size:12.5px">開始した日が土日・祝日（またはカレンダーで「土日祝料金」にした日）なら土日祝のパックを使います。区分（一般・学生・女性）は「設定」で増やせます。</p>`;
+  <p class="muted" style="font-size:12.5px">10分ごとの金額は「早見表」タブで見られます。開始した日が土日・祝日（またはカレンダーで「土日祝料金」にした日）なら土日祝のパックを使います。区分（一般・学生・女性）は「設定」で増やせます。</p>`;
+}
+/* ----- 料金早見表 ----- */
+function pHayami(){
+  const P=S.pricing,types=S.settings.tableTypes,cats=S.settings.categories;
+  sub.hdt=sub.hdt||dayType(new Date());const dt=sub.hdt;
+  $('#hdr').innerHTML=`<div class="cats" style="margin:0">${['平日','土日祝','特別'].map(o=>`<button class="${dt===o?'on':''}" onclick="sub.hdt='${o}';pHayami()">${o==='特別'?'特別料金':o}</button>`).join('')}</div>`;
+  const rows=Array.from({length:Math.ceil(360/P.unitMin)},(_,k)=>(k+1)*P.unitMin);
+  $('#main').innerHTML=`<div class="panel" style="padding:12px 16px"><div class="row"><h3 style="margin:0">料金早見表　<span class="tag ${dt==='平日'?'b':dt==='特別'?'r':'o'}" style="font-size:14px">${dt==='特別'?'特別料金':dt}</span></h3><span class="muted" style="font-size:13px">1人あたり・税込。オレンジはパックの方が安い金額。${P.minMin?P.minMin+'分以内は'+P.minMin+'分の料金。':''}料金を変えるときは「料金」タブで。</span></div></div>
+  <div class="panel" style="padding:0 0 4px"><table class="t hy"><thead><tr><th class="c">時間</th>${types.map((t,ti)=>cats.map((c,ci)=>`<th class="c ${ti>0&&ci===0?'sep':''}"><small class="tth">${t==='ポケット'?'ポケット':'スリー'}</small><span class="catp" style="background:${catColor(c)}">${esc(c)}</span></th>`).join('')).join('')}</tr></thead><tbody>
+    ${rows.map(m=>`<tr class="${m%60===0?'hr':''} ${m===P.packMin?'pk':''}"><td class="num c"><b>${fmtMin(m)}</b></td>${types.map((t,ti)=>cats.map((c,ci)=>{const r=priceCalc(c,t,dt,m);return `<td class="r num ${r.pack?'pkc':''} ${ti>0&&ci===0?'sep':''}">${r.missing?'—':yen(r.price)}</td>`;}).join('')).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function setPrice(path,v){
   const k=path.split('|'),P=S.pricing;const val=v===''?null:Math.max(0,+v||0);
