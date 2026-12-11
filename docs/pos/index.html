@@ -1416,15 +1416,15 @@ async function readPrice(canvas){
     return [...new Set(found.map(f=>f.v))].slice(0,5);
   }finally{await w.terminate();}
 }
-function regEdit(id){const m=S.menu.find(x=>x.id===id);reg={id,img:m.img||'',name:m.name,price:String(m.price),cands:[],step:'input',ocr:''};drawReg();}
+function regEdit(id){const m=S.menu.find(x=>x.id===id);reg={id,cat:m.cat,ask:!!m.askPrice,img:m.img||'',name:m.name,price:String(m.price),cands:[],step:'input',ocr:''};drawReg();}
 function drawReg(){
   const r=reg;
   if(r.step==='confirm'){
     openM(`<div class="mh"><h2>登録内容の確認</h2><button class="x" onclick="reg=null;closeM()">×</button></div>
-    <div class="mb"><div class="confirm">${r.img?`<img src="${r.img}" alt="">`:`<div class="gnoimg">${IC.bag}</div>`}
-      <div><div class="muted" style="font-size:13px">カテゴリ</div><div style="font-weight:700;margin-bottom:10px">物販</div>
+    <div class="mb"><div class="confirm">${r.img?`<img src="${r.img}" alt="">`:`<div class="gnoimg">${itemIcon({name:r.name,cat:r.cat||'物販'})}</div>`}
+      <div><div class="muted" style="font-size:13px">カテゴリ</div><div style="font-weight:700;margin-bottom:10px">${esc(r.cat||'物販')}　<span class="muted" style="font-weight:500">（${esc(itemKind({name:r.name,cat:r.cat||'物販'}).l)}）</span></div>
       <div class="muted" style="font-size:13px">商品名</div><div class="big" style="font-size:26px">${esc(r.name)}</div>
-      <div class="muted" style="font-size:13px;margin-top:10px">価格（税込）</div><div class="big num">${yen(+r.price)}</div></div></div>
+      <div class="muted" style="font-size:13px;margin-top:10px">価格（税込）</div><div class="big num">${yen(+r.price)}</div>${r.ask?'<div class="tag o" style="margin-top:6px">注文のときに金額を入れる</div>':''}</div></div>
       <p class="muted" style="margin-bottom:0">この内容で${r.id?'更新':'登録'}してよろしいですか？</p></div>
     <div class="mf"><button class="btn out" onclick="reg.step='input';drawReg()">戻って直す</button><button class="btn ok lg" onclick="regSave()">この内容で${r.id?'更新':'登録'}する</button></div>`,true);
     return;
@@ -1432,12 +1432,13 @@ function drawReg(){
   const ocrMsg={run:'<span class="tag b">金額を読み取り中…</span>',done:'<span class="tag g">写真から金額を読み取りました。違っていたら直してください</span>',none:'<span class="tag o">金額が見つかりませんでした。入力してください</span>',fail:'<span class="tag o">読み取りできませんでした（通信が必要です）。金額を入力してください</span>'}[r.ocr]||'';
   openM(`<div class="mh"><h2>${r.id?'物販の商品を編集':'物販の商品を登録'}</h2><button class="x" onclick="reg=null;closeM()">×</button></div>
   <div class="mb"><div class="split" style="grid-template-columns:1fr 1.2fr">
-    <div><div class="regimg">${r.img?`<img src="${r.img}" alt="">`:`<div class="gnoimg">${IC.bag}</div>`}</div>
+    <div><div class="regimg">${r.img?`<img src="${r.img}" alt="">`:`<div class="gnoimg">${itemIcon({name:r.name,cat:r.cat||'物販'})}</div>`}</div>
       <div class="row" style="margin-top:8px"><label class="btn sm out">📷 撮り直す<input type="file" accept="image/*" capture="environment" style="display:none" onchange="regFromFile(this,true)"></label>
       <label class="btn sm out">画像を選ぶ<input type="file" accept="image/*" style="display:none" onchange="regFromFile(this,true)"></label></div></div>
     <div>
       <div class="field"><label>商品名（手入力）</label><input id="rg_name" class="inp" style="font-size:18px" value="${esc(r.name)}" placeholder="例：チョーク（青）" oninput="reg.name=this.value"></div>
       <div class="field"><label>価格（税込）</label><input id="rg_price" class="inp num" style="font-size:24px;font-weight:700" type="number" inputmode="numeric" value="${esc(r.price)}" placeholder="0" oninput="reg.price=this.value"></div>
+      <label class="chk" style="margin:0 0 10px"><input type="checkbox" ${r.ask?'checked':''} onchange="reg.ask=this.checked">注文のときに金額を入れる（値段が変わる商品）</label>
       <div style="margin-bottom:8px">${ocrMsg}</div>
       ${r.cands.length>1?`<div class="row" style="gap:6px"><span class="muted" style="font-size:13px">ほかの候補：</span>${r.cands.map(v=>`<button class="btn sm ${String(v)===r.price?'pri':'out'}" onclick="reg.price='${v}';drawReg()">${yen(v)}</button>`).join('')}</div>`:''}
     </div></div></div>
@@ -1447,7 +1448,7 @@ function drawReg(){
 function regNext(){reg.name=($('#rg_name').value||'').trim();reg.price=$('#rg_price').value;
   if(!reg.name){toast('商品名を入れてください');return;}if(reg.price===''||isNaN(+reg.price)){toast('価格を入れてください');return;}
   reg.step='confirm';drawReg();}
-function regSave(){const f={cat:'物販',name:reg.name,price:Math.round(+reg.price),img:reg.img||''};
+function regSave(){const f={cat:reg.cat||'物販',name:reg.name,price:Math.round(+reg.price),img:reg.img||'',askPrice:!!reg.ask};
   if(reg.id)Object.assign(S.menu.find(x=>x.id===reg.id),f);else S.menu.push(Object.assign({id:uid()},f));
   if(!S.settings.menuCats.includes('物販'))S.settings.menuCats.push('物販');
   try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){toast('保存できませんでした（写真が多すぎる可能性があります）');return;}
