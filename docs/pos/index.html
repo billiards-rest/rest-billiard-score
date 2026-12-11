@@ -556,7 +556,7 @@ function itemIcon(m){
   if(/菓子|スナック|ポテト|チップ/.test(n))return IC.snack;
   return {'ドリンク':IC.drink,'フード':IC.snack,'物販':IC.bag,'サービス':IC.star}[m.cat]||IC.star;
 }
-const payIcon=m=>/コイン/.test(m)?IC.coin:/現金/.test(m)?IC.cash:/カード/.test(m)?IC.card:/QR|Pay|ペイ/i.test(m)?IC.qr:IC.wallet;
+const payIcon=m=>/コイン|メダル/.test(m)?IC.coin:/現金/.test(m)?IC.cash:/カード/.test(m)?IC.card:/QR|Pay|ペイ/i.test(m)?IC.qr:IC.wallet;
 const emptyBox=t=>`<div class="empty">${IC.mascot.replace('class="ic"','class="ic mas"')}<div>${t}</div></div>`;
 
 /* ========= 画面 ========= */
@@ -907,9 +907,9 @@ function payNums(c){const cv=coinVal(),coinAmt=pay.coins*cv;const others=Object.
 function payPanel(c){
   const n=payNums(c);const recv=+pay.recv||0;const oth=S.settings.payMethods.filter(m=>m!=='現金');
   return `<div class="paybox">
-   <div class="prow"><span class="pic">${IC.coin}</span><div class="grow"><b>ゲームのコイン</b><div class="muted" style="font-size:12px">1枚 ${yen(n.cv)}</div></div>
+   <div class="prow"><span class="pic">${IC.coin}</span><div class="grow"><b>ゲームのメダル</b><div class="muted" style="font-size:12px">1枚 ${yen(n.cv)}</div></div>
      <div class="qty"><button onclick="pay.coins=Math.max(0,pay.coins-1);drawPay()">−</button><b class="num" style="min-width:40px">${pay.coins}枚</b><button onclick="pay.coins++;drawPay()">＋</button></div><b class="num pamt">${yen(n.coinUsed)}</b></div>
-   ${n.over>0?`<div class="pwarn">コインが ${yen(n.over)} 多いです（コインにお釣りは出ません）</div>`:''}
+   ${n.over>0?`<div class="pwarn">メダルが ${yen(n.over)} 多いです（メダルにお釣りは出ません）</div>`:''}
    ${oth.map(m=>`<div class="prow"><span class="pic">${payIcon(m)}</span><b class="grow">${esc(m)}</b>
      <input class="inp num" style="width:120px;text-align:right" type="number" inputmode="numeric" placeholder="0" value="${pay.amt[m]||''}" onchange="pay.amt['${esc(m)}']=this.value;drawPay()">
      <button class="btn sm out" onclick="payRest('${esc(m)}')">残り全部</button></div>`).join('')}
@@ -949,7 +949,7 @@ function doPay(){
   const c=payCalc(),s=S.sessions[modalTid],isC=modalTid==='counter';
   const n=payNums(c);if(n.bad){toast('現金以外の金額が合計を超えています');return;}
   if(n.cash>0&&pay.recv!==''&&(+pay.recv)<n.cash){toast('お預かりが足りません');return;}
-  const pays=[];if(n.coinUsed>0)pays.push({method:'コイン',amount:n.coinUsed,count:pay.coins});
+  const pays=[];if(n.coinUsed>0)pays.push({method:'メダル',amount:n.coinUsed,count:pay.coins});
   Object.entries(pay.amt).forEach(([m,v])=>{if(+v>0)pays.push({method:m,amount:+v});});if(n.cash>0||!pays.length)pays.push({method:'現金',amount:n.cash});
   const method=pays.length===1?pays[0].method:'混合';
   S.sales.push({id:uid(),ts:pay.end,tableId:modalTid,tableName:isC?'カウンター':tableOf(modalTid).name,start:isC?pay.end:s.start,end:pay.end,minutes:c.minutes,
@@ -1314,7 +1314,7 @@ function pSales(){
   const ym=base.getFullYear()+'-'+pad(base.getMonth()+1);
   const valid=S.sales.filter(x=>!x.canceled);
   const todayL=valid.filter(x=>ymd(x.ts)===ymd(now));const monL=valid.filter(x=>ymd(x.ts).startsWith(ym));
-  const byM={};monL.forEach(x=>(x.payments||[{method:x.method,amount:x.total}]).forEach(p=>byM[p.method]=(byM[p.method]||0)+p.amount));const monT=monL.reduce((a,x)=>a+x.total,0);
+  const byM={};monL.forEach(x=>(x.payments||[{method:x.method,amount:x.total}]).forEach(p=>{const k=p.method==='コイン'?'メダル':p.method;byM[k]=(byM[k]||0)+p.amount;}));const monT=monL.reduce((a,x)=>a+x.total,0);
   $('#hdr').innerHTML=`<button class="btn out" onclick="exportCSV('${ym}')">CSV出力（${base.getMonth()+1}月）</button>`;
   const colors=['#1f5fbf','#1e9e5a','#e0811b','#8b5cf6','#98a2b3','#d64545'];
   let h=`<div class="sum3" style="grid-template-columns:1fr 1fr 1.4fr">
@@ -1344,7 +1344,7 @@ function pSales(){
   }
   $('#main').innerHTML=h;
 }
-const MCOL={'現金':'#1e9e5a','カード':'#1f5fbf','QR決済':'#8b5cf6','コイン':'#e0a800','その他':'#98a2b3'};
+const MCOL={'現金':'#1e9e5a','カード':'#1f5fbf','QR決済':'#8b5cf6','メダル':'#e0a800','コイン':'#e0a800','その他':'#98a2b3'};
 function mColor(k){return MCOL[k]||'#e0811b';}
 function salM(d){const b=new Date(sub.salM);b.setMonth(b.getMonth()+d);sub.salM=b.getTime();pSales();}
 function saleDetail(id){
@@ -1356,7 +1356,7 @@ function saleDetail(id){
   ${(x.orders||[]).map(o=>`<div class="l"><span>${esc(o.name)} ×${o.qty}</span><span class="num">${yen(o.price*o.qty)}</span></div>`).join('')}
   ${x.discount?`<div class="l" style="color:var(--red)"><span>割引</span><span>−${yen(x.discount)}</span></div>`:''}
   <div class="l tot"><span>合計（${esc(x.method)}）</span><span class="num">${yen(x.total)}</span></div>
-  ${(x.payments||[]).length>1||(x.payments||[])[0]?.method==='コイン'?x.payments.map(p=>`<div class="l muted"><span>${esc(p.method)}${p.count?`（${p.count}枚）`:''}</span><span class="num">${yen(p.amount)}</span></div>`).join(''):''}
+  ${(x.payments||[]).length>1||['コイン','メダル'].includes((x.payments||[])[0]?.method)?x.payments.map(p=>`<div class="l muted"><span>${esc(p.method)}${p.count?`（${p.count}枚）`:''}</span><span class="num">${yen(p.amount)}</span></div>`).join(''):''}
   ${x.recv?`<div class="l muted"><span>お預かり ${yen(x.recv)}</span><span>お釣り ${yen(x.recv-((x.payments||[]).find(p=>p.method==='現金')?.amount??x.total))}</span></div>`:''}</div></div>
   <div class="mf">${x.canceled?`<button class="btn out" onclick="S.sales.find(s=>s.id==='${id}').canceled=false;save();closeM()">取消を元に戻す</button>`:`<button class="btn dng" onclick="cancelSale('${id}')">精算を取り消す</button>`}<button class="btn pri" onclick="closeM()">閉じる</button></div>`,true);
 }
@@ -1374,7 +1374,7 @@ function pSet(){
   const sw=(k,l,d)=>`<div class="setrow"><div class="grow"><b>${l}</b><div class="d">${d}</div></div><label class="switch"><input type="checkbox" ${st[k]?'checked':''} onchange="S.settings.${k}=this.checked;save()"><span></span></label></div>`;
   const listEd=(k,l)=>`<div class="panel"><h3>${l}</h3><div class="row">${st[k].map((x,i)=>`<span class="tag b" style="font-size:13.5px;padding:6px 10px">${esc(x)} <button onclick="lsDel('${k}',${i})" style="color:var(--red);margin-left:4px">×</button></span>`).join('')}<input id="ls_${k}" class="inp" style="width:160px;padding:7px 10px" placeholder="追加"><button class="btn sm pri" onclick="lsAdd('${k}')">追加</button></div></div>`;
   $('#main').innerHTML=`<div class="panel"><h3>お店</h3><div class="field"><label>店名</label><input class="inp" value="${esc(st.storeName)}" onchange="S.settings.storeName=this.value;save();render()"></div>
-   <div class="setrow"><div class="grow"><b>ゲームのコイン1枚の金額</b><div class="d">精算でコインを使うときの1枚あたりの金額</div></div><input class="inp num" style="width:110px;text-align:right" type="number" inputmode="numeric" value="${st.coinValue||500}" onchange="S.settings.coinValue=Math.max(1,+this.value||500);save();toast('保存しました')"><span>円</span></div>
+   <div class="setrow"><div class="grow"><b>ゲームのメダル1枚の金額</b><div class="d">精算でメダルを使うときの1枚あたりの金額</div></div><input class="inp num" style="width:110px;text-align:right" type="number" inputmode="numeric" value="${st.coinValue||500}" onchange="S.settings.coinValue=Math.max(1,+this.value||500);save();toast('保存しました')"><span>円</span></div>
    ${sw('cleanAfterPay','精算後に「要清掃」にする','精算した台を赤枠にし、タップで空きに戻す')}
    ${sw('chargeBreak','休憩中も料金をかける','オフにすると休憩の時間は料金に含めません')}</div>
   <div class="panel"><h3>営業時間（通常）</h3>
