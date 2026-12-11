@@ -391,6 +391,10 @@ function migrate(d){
   if(!st.railSet){const p1=st.tables.find(t=>t.id==='p1');if(p1)p1.rail='black';st.railSet=true;}
   if(st.layoutV===3){const s5=st.tables.find(t=>t.id==='s5'),c=st.counter;if(c&&c.x===300&&c.y===310&&!c.rot){st.counter={x:27,y:256,rot:true};if(s5&&s5.x===40&&s5.y===300)s5.x=240;}st.layoutV=4;}
   if(st.layoutV!==2&&st.layoutV!==3&&st.layoutV!==4&&!st.tables.some(t=>d.sessions[t.id])){st.tables=defaultTables();st.counter={x:20,y:320};st.layoutV=2;}
+  if(!st.snacks4){const ix=d.menu.findIndex(m=>m.name==='お菓子');const cat=ix>=0?d.menu[ix].cat:'フード';const have=new Set(d.menu.map(m=>m.name));
+    if(ix>=0&&d.menu[ix].price===200)d.menu[ix].name='お菓子 200円';
+    const add=[200,250,300,400].filter(v=>!have.has('お菓子 '+v+'円')&&!(v===200&&ix>=0&&d.menu[ix].name==='お菓子 200円')).map(v=>({id:'snk'+v,cat,name:'お菓子 '+v+'円',price:v,img:''}));
+    d.menu.splice(ix>=0?ix+1:d.menu.length,0,...add);st.snacks4=true;}
   if(!st.minMin30){d.pricing.minMin=30;st.minMin30=true;}
   normSessions(d.sessions);
   return d;
