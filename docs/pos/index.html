@@ -740,13 +740,15 @@ $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM();});
 /* ===== 1人ずつの利用（個人ごとの時間・休憩・移動・注文） ===== */
 const CATS=()=>S.settings.categories;
 function newPlayer(o){o=o||{};return Object.assign({id:uid(),name:'',customerId:'',cat:o.cat||CATS()[0],start:Date.now(),pauses:[],segs:[],usage:[],moves:[],orders:[]},o||{});}
-function normSessions(ss){Object.keys(ss||{}).forEach(tid=>{const s=ss[tid];if(!s||s.players)return;
+function normSessions(ss){Object.keys(ss||{}).forEach(tid=>{const s=ss[tid];if(!s)return;
+  if(s.players){if(tid!=='counter'&&s.players.length&&s.orders&&s.orders.length){s.players[0].orders.push(...s.orders);s.orders=[];}return;}
   s.players=[];s.orders=s.orders||[];
   if(tid!=='counter'){let first=true;Object.entries(s.groups||{}).forEach(([cat,n])=>{for(let i=0;i<(+n||0);i++){
     s.players.push(newPlayer({cat,start:s.start,name:first?(s.customerName||''):'',customerId:first?(s.customerId||''):'',pauses:JSON.parse(JSON.stringify(s.pauses||[])),
       segs:(s.segments||[]).map(g=>({type:g.type,tableName:g.tableName,start:g.start,end:g.end,minutes:g.minutes,dayType:g.dayType})),
       usage:JSON.parse(JSON.stringify(s.usage||[])),useStart:s.useStart,moves:JSON.parse(JSON.stringify(s.moves||[]))}));first=false;}});
     if(s.moves&&s.moves.length)s.lastMove={from:s.moves[s.moves.length-1].from,at:s.moves[s.moves.length-1].at};}
+  if(tid!=='counter'&&s.players.length&&s.orders.length){s.players[0].orders.push(...s.orders);s.orders=[];}
   ['groups','customerName','customerId','pauses','segments','usage','useStart','moves'].forEach(k=>delete s[k]);});return ss;}
 function pMs(p,now){now=now||Date.now();let ms=now-p.start;
   if(!S.settings.chargeBreak)(p.pauses||[]).forEach(q=>{const a=Math.max(q.s,p.start),b=Math.min(q.e||now,now);if(b>a)ms-=b-a;});return Math.max(0,ms);}
@@ -834,10 +836,10 @@ function tgtOrders(s,key){if(!key)return s.orders;const p=sessPlayers(s).find(p=
 function drawTable(){
   const tid=modalTid,s=S.sessions[tid];if(!s){closeM();return;}
   const isC=tid==='counter',t=isC?{name:'カウンター'}:tableOf(tid),ps=sessPlayers(s);
-  if(otgt&&!ps.some(p=>p.id===otgt))otgt='';
+  if(!isC&&!ps.some(p=>p.id===otgt))otgt=ps[0]?ps[0].id:'';
   const allP=sessPaused(s),anyActive=ps.some(p=>!pPaused(p));
   const items=S.menu.filter(m=>m.cat===ocat);
-  const ti=ps.findIndex(p=>p.id===otgt),tgtName=otgt?pName(ps[ti],ti)+' さん':(isC?'カウンター':'台（みんな）');
+  const ti=ps.findIndex(p=>p.id===otgt),tgtName=ti>=0?pName(ps[ti],ti)+' さん':'';
   const oBox=(list,label,key)=>`<div class="ogh ${!isC&&otgt===key?'on':''}" onclick="otgt='${key}';drawTable()"><span>${label}</span><span class="num">${yen(list.reduce((a,o)=>a+o.price*o.qty,0))}</span></div>`
     +list.map((o,i)=>`<div class="oi"><span class="oic">${itemThumb(S.menu.find(x=>x.id===o.itemId)||{name:o.name,cat:o.cat})}</span><span class="grow">${esc(o.name)}<br><span class="muted num" style="font-size:12.5px">${yen(o.price)}</span></span><div class="qty"><button onclick="oQty('${key}',${i},-1)">−</button><b class="num">${o.qty}</b><button onclick="oQty('${key}',${i},1)">＋</button></div><b class="num" style="min-width:64px;text-align:right">${yen(o.price*o.qty)}</b></div>`).join('');
   const anyOrder=s.orders.length||ps.some(p=>p.orders.length);
@@ -855,14 +857,14 @@ function drawTable(){
         <button class="btn sm out" onclick="moveModal('${p.id}')">移動</button>
         <button class="btn sm out" onclick="pEdit('${p.id}')">修正</button>
         <button class="btn sm ok" onclick="payModal(['${p.id}'])">精算</button></div>`;}).join('')}</div>`}
-      ${isC?'':`<div class="tgtbar"><span>注文を入れる先：</span><b>${esc(tgtName)}</b><span class="grow"></span>${otgt?`<button class="btn sm out" onclick="otgt='';drawTable()">台（みんな）にもどす</button>`:'<span class="muted" style="font-size:12.5px">名前をタップするとその人の注文になります</span>'}</div>`}
+      ${isC?'':`<div class="tgtbar"><span>注文を入れる先：</span><b>${esc(tgtName)}</b><span class="grow"></span><span class="muted" style="font-size:12.5px">名前をタップすると切りかわります</span></div>`}
       <div class="cats">${S.settings.menuCats.map(c=>`<button class="${c===ocat?'on':''}" onclick="ocat='${esc(c)}';drawTable()">${esc(c)}</button>`).join('')}</div>
       <div class="items">${items.map(m=>`<button onclick="addOrder('${m.id}')">${itemThumb(m)}<b>${esc(m.name)}</b><span>${yen(m.price)}</span></button>`).join('')||'<div class="muted">このカテゴリに商品がありません（「メニュー」で追加）</div>'}</div>
     </div>
     <div>
       ${isC?'':pMoveLog(ps.map((p,i)=>({p,name:pName(p,i)})))}
       <div class="olist" style="margin-bottom:12px">${isC?(s.orders.length?oBox(s.orders,'注文',''):'<div class="oi muted" style="justify-content:center;padding:16px">注文はまだありません。左の商品をタップ！</div>')
-        :ps.map((p,i)=>oBox(p.orders,esc(pName(p,i))+' さん',p.id)).join('')+oBox(s.orders,'台（みんな）','')}</div>
+        :ps.map((p,i)=>oBox(p.orders,esc(pName(p,i))+' さん',p.id)).join('')}</div>
       <div class="bill" id="mlive"></div>
     </div>
   </div></div>
@@ -878,7 +880,7 @@ function refreshLive(){
   document.querySelectorAll('[data-pel]').forEach(e=>{const p=sessPlayers(s).find(p=>p.id===e.dataset.pel);if(p)e.textContent=fmtDur(pMs(p));});
   if(!$('#mlive'))return;
   $('#mlive').innerHTML=c.ps.map(x=>`<div class="l"><span>${esc(pName(x.p,x.i))} <small class="muted">${x.blocks.map(b=>tname(b.type)+' '+fmtMin(b.minutes)).join('・')}${x.orderTotal?'・注文 '+yen(x.orderTotal):''}</small></span><span class="num">${yen(x.total)}</span></div>`).join('')
-    +(c.shared?`<div class="l"><span>${modalTid==='counter'?'注文':'台（みんな）の注文'}</span><span class="num">${yen(c.shared)}</span></div>`:'')
+    +(c.shared?`<div class="l"><span>注文</span><span class="num">${yen(c.shared)}</span></div>`:'')
     +`<div class="l tot"><span>現在の合計</span><span class="num">${yen(c.total)}</span></div>`;
 }
 function addOrder(id){const m=S.menu.find(x=>x.id===id),s=S.sessions[modalTid];const L=tgtOrders(s,otgt);const o=L.find(x=>x.itemId===id);if(o)o.qty++;else L.push({itemId:id,name:m.name,price:m.price,cat:m.cat,qty:1});save();drawTable();}
@@ -918,8 +920,8 @@ function pEditSave(){const p=sessPlayers(S.sessions[modalTid]).find(p=>p.id===pe
   save();drawTable();toast('直しました');}
 async function pRemove(){const s=S.sessions[modalTid];const p=s.players.find(p=>p.id===ped.pid);
   if(s.players.length<=1){cancelSession();return;}
-  if(!await conf(`${pName(p,s.players.indexOf(p))} さんの利用を取り消しますか？（売上には残りません。注文は「台（みんな）」に移します）`))return;
-  s.orders.push(...p.orders);s.players=s.players.filter(x=>x!==p);save();drawTable();toast('取り消しました');}
+  if(!await conf(`${pName(p,s.players.indexOf(p))} さんの利用を取り消しますか？（売上には残りません${p.orders.length?'。注文はほかの人に移します':''}）`))return;
+  s.players=s.players.filter(x=>x!==p);s.players[0].orders.push(...p.orders);save();drawTable();toast('取り消しました');}
 
 /* 移動（1人・全員、空き台へも使用中の台への合流も） */
 let mv=null;
@@ -986,12 +988,12 @@ let pay=null;
 function payModal(pids){
   const s=S.sessions[modalTid],ps=sessPlayers(s),isC=modalTid==='counter';
   const sel=pids?pids.slice():ps.map(p=>p.id);
-  pay={end:Date.now(),sel,shared:isC||!pids||(ps.length>0&&ps.every(p=>sel.includes(p.id))),disc:0,discType:'円',coins:0,amt:{},recv:'',split:Math.max(1,sel.length)};
+  pay={end:Date.now(),sel,shared:true,disc:0,discType:'円',coins:0,amt:{},recv:'',split:Math.max(1,sel.length)};
   drawPay();
 }
 function paySel(id){const ps=sessPlayers(S.sessions[modalTid]);const wasAll=ps.every(p=>pay.sel.includes(p.id));
   if(id==='*')pay.sel=ps.map(p=>p.id);else pay.sel=pay.sel.includes(id)?pay.sel.filter(x=>x!==id):pay.sel.concat(id);
-  const all=ps.every(p=>pay.sel.includes(p.id));if(all)pay.shared=true;else if(wasAll)pay.shared=false;
+  
   pay.split=Math.max(1,pay.sel.length);pay.coins=0;pay.amt={};pay.recv='';drawPay();}
 function payStart(v){if(!/^\d{1,2}:\d{2}$/.test(v))return;const p=sessPlayers(S.sessions[modalTid]).find(p=>p.id===pay.sel[0]);if(!p)return;
   const t=tsNear(v,p.start);if(t>=pay.end){toast('開始は終了より前にしてください');drawPay();return;}p.start=t;if(p.useStart&&p.useStart<t)p.useStart=t;save();drawPay();}
@@ -1012,7 +1014,7 @@ function drawPay(){
   openM(`<div class="mh"><h2>精算　${esc(isC?'カウンター':tableOf(modalTid).name)}</h2>${isC?'':`<span class="tag ${allSel?'b':'o'}">${allSel?'一括（全員）':'個別'}</span>`}<button class="x" onclick="drawTable()">×</button></div>
   <div class="mb">
    ${isC?'':`<div class="selbar"><span class="muted">精算する人</span>${ps.map((p,i)=>`<button class="${pay.sel.includes(p.id)?'on':''}" onclick="paySel('${p.id}')">${pay.sel.includes(p.id)?'✓ ':''}${esc(pName(p,i))}</button>`).join('')}<button class="all ${allSel?'on':''}" onclick="paySel('*')">全員（一括）</button>
-     ${s.orders.length?`<label class="chk"><input type="checkbox" ${pay.shared?'checked':''} ${allSel?'disabled':''} onchange="pay.shared=this.checked;drawPay()">台（みんな）の注文 ${yen(sharedSum)} も入れる</label>`:''}</div>
+</div>
    <div class="timebar">${one?`<div class="field" style="margin:0"><label>開始時刻（${esc(pName(one,oi))} さん）</label>${timeEd('',"payStart(v)",hm(one.start))}</div><div class="arrow">→</div>`:''}<div class="field" style="margin:0"><label>終了時刻（今の時刻が入っています）</label>${timeEd('',"payEnd(v)",hm(pay.end))}</div></div>`}
    <div class="split">
    <div>
