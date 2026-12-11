@@ -563,7 +563,7 @@ sales:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 set:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
 const PAGES=[['home','ホーム'],['cal','カレンダー'],['staff','スタッフ'],['cust','顧客'],['rate','料金'],['hayami','早見表'],['menu','メニュー'],['goods','物販'],['sales','売上'],['set','設定']];
 let page='home',sub={};
-function go(p){page=p;$('#main').classList.toggle('homep',p==='home');render();$('#main').scrollTop=0;}
+function go(p){page=p;if(p==='hayami')sub.hdt=null;$('#main').classList.toggle('homep',p==='home');render();$('#main').scrollTop=0;}
 function render(){
   $('#ttl').innerHTML=IC.mascot.replace('class="ic"','class="ic logo"')+esc(S.settings.storeName)+'<small>POS</small>';
   $('#nav').innerHTML=PAGES.map(([k,l])=>`<button class="${page===k?'on':''}" onclick="go('${k}')"><span class="nb">${IC[k]}</span>${l}</button>`).join('');
@@ -1326,7 +1326,7 @@ function pHayami(){
   sub.hdt=sub.hdt||dayType(new Date());const dt=sub.hdt;
   $('#hdr').innerHTML=`<div class="cats" style="margin:0">${['平日','土日祝','特別'].map(o=>`<button class="${dt===o?'on':''}" onclick="sub.hdt='${o}';pHayami()">${o==='特別'?'特別料金':o}</button>`).join('')}</div>`;
   const rows=Array.from({length:Math.ceil(360/P.unitMin)},(_,k)=>(k+1)*P.unitMin);
-  $('#main').innerHTML=`<div class="panel" style="padding:12px 16px"><div class="row"><h3 style="margin:0">料金早見表　<span class="tag ${dt==='平日'?'b':dt==='特別'?'r':'o'}" style="font-size:14px">${dt==='特別'?'特別料金':dt}</span></h3><span class="muted" style="font-size:13px">1人あたり・税込。オレンジはパックの方が安い金額。${P.minMin?P.minMin+'分以内は'+P.minMin+'分の料金。':''}料金を変えるときは「料金」タブで。</span></div></div>
+  $('#main').innerHTML=`<div class="panel" style="padding:12px 16px"><div class="row"><h3 style="margin:0">料金早見表　${dt===dayType(new Date())?'<span class="muted" style="font-size:13px;font-weight:600">今日の料金</span> ':''}<span class="tag ${dt==='平日'?'b':dt==='特別'?'r':'o'}" style="font-size:14px">${dt==='特別'?'特別料金':dt}</span></h3><span class="muted" style="font-size:13px">1人あたり・税込。オレンジはパックの方が安い金額。${P.minMin?P.minMin+'分以内は'+P.minMin+'分の料金。':''}料金を変えるときは「料金」タブで。</span></div></div>
   <div class="panel" style="padding:0 0 4px"><table class="t hy"><thead><tr><th class="c">時間</th>${types.map((t,ti)=>cats.map((c,ci)=>`<th class="c ${ti>0&&ci===0?'sep':''}"><small class="tth">${t==='ポケット'?'ポケット':'スリー'}</small><span class="catp" style="background:${catColor(c)}">${esc(c)}</span></th>`).join('')).join('')}</tr></thead><tbody>
     ${rows.map(m=>`<tr class="${m%60===0?'hr':''} ${m===P.packMin?'pk':''}"><td class="num c"><b>${fmtMin(m)}</b></td>${types.map((t,ti)=>cats.map((c,ci)=>{const r=priceCalc(c,t,dt,m);return `<td class="r num ${r.pack?'pkc':''} ${ti>0&&ci===0?'sep':''}">${r.missing?'—':yen(r.price)}</td>`;}).join('')).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
