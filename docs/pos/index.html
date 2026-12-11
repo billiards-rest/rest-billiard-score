@@ -317,6 +317,7 @@ tr.kgrp td{background:#f4f6fa;padding:7px 10px}.kgi{grid-column:1/-1;padding:6px
 .oprice{background:none;border:0;padding:2px 0;color:var(--sub);font-size:12.5px;text-decoration:underline dotted;cursor:pointer}
 .pickg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.pickg .btn{font-size:20px;font-weight:800;padding:14px}
 .items button .vch{font-size:11px;color:var(--sub);font-weight:700}
+#chits{max-height:240px;overflow-y:auto;align-content:flex-start}
 </style>
 </head>
 <body>
@@ -993,11 +994,11 @@ function custHits(){
   if(q){const qh=toHira(q).toLowerCase();L=L.filter(c=>[c.name,toHira(c.kana),c.no,c.tel].join(' ').toLowerCase().includes(qh));}
   else if(draft.kq==='他')L=L.filter(c=>kanaRow(c)==='他');
   else if(draft.kq&&draft.kq!=='★')L=L.filter(c=>kanaHead(c)===draft.kq);
-  else L=L.filter(c=>c.fav);
-  L=L.slice().sort((a,b)=>(b.fav-a.fav)||toHira(a.kana||a.name).localeCompare(toHira(b.kana||b.name),'ja')).slice(0,q?18:60);
+  else if(draft.kq==='★')L=L.filter(c=>c.fav);
+  L=L.slice().sort((a,b)=>(b.fav-a.fav)||toHira(a.kana||a.name).localeCompare(toHira(b.kana||b.name),'ja')).slice(0,q?40:999);
   box.innerHTML=(draft.customerId?`<span class="tag g" style="font-size:13px;padding:6px 10px">✓ 登録のお客様：${esc(draft.customerName)}</span>`:'')+
     (draft.customerId?'':L.map(c=>`<button class="${c.fav?'fav':''} ${draft.players.some(p=>p.customerId===c.id)?'picked':''}" onclick="pickDraftCust('${c.id}')">${c.fav?'★ ':''}${esc(c.name)}<small>${esc(c.no)}</small></button>`).join('')+
-    (q?`<button class="addnm" onclick="addTypedName()">＋「${esc(q)}」で入れる${L.length?'':'（登録なし）'}</button>`:'')+(!q&&!L.length?`<span class="muted" style="font-size:13px">${draft.kq&&draft.kq!=='★'?'この行のお客様はいません':'上の「あ か さ…」で頭文字から選ぶか、名前を入れてください（★はお気に入り）'}</span>`:''));
+    (q?`<button class="addnm" onclick="addTypedName()">＋「${esc(q)}」で入れる${L.length?'':'（登録なし）'}</button>`:'')+(!q&&!L.length?`<span class="muted" style="font-size:13px">${draft.kq&&draft.kq!=='★'?'この行のお客様はいません':(draft.kq==='★'?'★のお客様はいません（名簿で★をつけられます）':'名簿にお客様がいません')}</span>`:''));
 }
 function parseTimeToday(v){const[h,m]=v.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);if(d.getTime()>Date.now()+60000)d.setDate(d.getDate()-1);return d.getTime();}
 /* 台の詳細 */
