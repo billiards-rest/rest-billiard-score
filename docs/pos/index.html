@@ -409,6 +409,7 @@ function migrate(d){
     if(k){k.price=3410;if(a)d.menu=d.menu.filter(m=>m!==a);}st.athMerge=true;}
   if(!st.zanMerge){const k=d.menu.find(m=>m.name==='ZAN');const a=d.menu.find(m=>m.name==='ZANミディアム');
     if(k){k.price=2750;if(a)d.menu=d.menu.filter(m=>m!==a);}st.zanMerge=true;}
+  if(!st.musashi3520){const k=d.menu.find(m=>m.name==='ムサシタップ'||m.name==='ムサシタップH');if(k)k.price=3520;st.musashi3520=true;}
   if(!st.minMin30){d.pricing.minMin=30;st.minMin30=true;}
   normSessions(d.sessions);
   return d;
