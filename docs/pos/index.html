@@ -292,6 +292,23 @@ main.homep{padding:10px 12px 10px}
 .paybox{display:flex;flex-direction:column;gap:6px}.prow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .prow .pic .ic{width:30px;height:30px}.pamt{min-width:70px;text-align:right}.cashrow{background:var(--green-l);border-color:#bfe6cf}
 .pwarn{background:var(--orange-l);color:#8a4f0a;border-radius:8px;padding:6px 10px;font-size:13px}
+.plhead{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.plist{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.pl{display:flex;align-items:center;gap:6px;padding:5px 8px;border:2px solid var(--line);border-radius:12px;background:#fff}
+.pl.on{border-color:var(--blue);background:var(--blue-ll)}.pl.pz{background:#fff6e8}
+.pnm{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.pnm b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pnm small{color:var(--sub);font-size:12px}
+.pel{font-weight:800;min-width:58px;text-align:right;font-size:15px}
+.tgtbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--blue-ll);border-radius:10px;margin-bottom:8px;font-size:14px}
+.ogh{display:flex;justify-content:space-between;padding:8px 10px;background:#f4f6fa;font-weight:700;font-size:13.5px;cursor:pointer;border-bottom:1px solid var(--line)}
+.ogh.on{background:var(--blue-ll);color:var(--blue);box-shadow:inset 4px 0 0 var(--blue)}
+.selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.selbar button{padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:14px}
+.selbar button.on{border-color:var(--green);background:var(--green-l)}.selbar button.all{border-style:dashed}
+.chk{display:flex;align-items:center;gap:6px;font-size:14px;margin-left:6px}.chk input{width:20px;height:20px}
+.pzrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.items button.on{outline:3px solid var(--blue);outline-offset:-1px}.mvitems button.busy{background:#fff6e8}.mvitems button small{font-size:11.5px}
+.chits button.picked{opacity:.45}.chits .addnm{background:#fff;border:2px dashed var(--blue);color:var(--blue)}
 </style>
 </head>
 <body>
@@ -372,6 +389,7 @@ function migrate(d){
   if(!st.railSet){const p1=st.tables.find(t=>t.id==='p1');if(p1)p1.rail='black';st.railSet=true;}
   if(st.layoutV===3){const s5=st.tables.find(t=>t.id==='s5'),c=st.counter;if(c&&c.x===300&&c.y===310&&!c.rot){st.counter={x:27,y:256,rot:true};if(s5&&s5.x===40&&s5.y===300)s5.x=240;}st.layoutV=4;}
   if(st.layoutV!==2&&st.layoutV!==3&&st.layoutV!==4&&!st.tables.some(t=>d.sessions[t.id])){st.tables=defaultTables();st.counter={x:20,y:320};st.layoutV=2;}
+  normSessions(d.sessions);
   return d;
 }
 function load(){
@@ -451,34 +469,6 @@ function billMs(s,now){
   return Math.max(0,ms);
 }
 function tableOf(id){return S.settings.tables.find(t=>t.id===id)||{id,name:id,type:'ポケット'};}
-function calcSession(tid,now){
-  const s=S.sessions[tid];if(!s)return null;
-  const t=tableOf(tid);
-  const orderTotal=(s.orders||[]).reduce((a,o)=>a+o.price*o.qty,0);
-  if(tid==='counter')return{lines:[],minutes:0,tableCharge:0,orderTotal,total:orderTotal};
-  const cur=segCalc(s,t.type,now);cur.tableName=t.name;cur.start=s.start;
-  const segs=s.segments||[];
-  if(!segs.length)return{lines:cur.lines,cur,segs,blocks:null,minutes:cur.minutes,dayType:cur.dayType,tableCharge:cur.charge,orderTotal,total:cur.charge+orderTotal};
-  // 種目ごとに合計時間で計算し直す（同じ種目に戻ったら合算してお得な方）
-  const parts=segs.map(g=>({type:g.type,tableName:g.tableName,start:g.start,end:g.end,minutes:g.minutes,dayType:g.dayType,groups:g.groups||s.groups||{}}))
-    .concat([{type:t.type,tableName:t.name,start:s.start,end:null,minutes:cur.minutes,dayType:cur.dayType,groups:s.groups||{},current:true}]);
-  const types=[...new Set(parts.map(p=>p.type))];const blocks=[];let tableCharge=0;const lines=[];
-  types.forEach(tp=>{const ps=parts.filter(p=>p.type===tp);const dt=ps[0].dayType;const total=ps.reduce((a,p)=>a+p.minutes,0);const bl=[];
-    const cats=[...new Set(ps.flatMap(p=>Object.keys(p.groups).filter(k=>p.groups[k])))];
-    cats.forEach(cat=>{const maxN=Math.max(...ps.map(p=>p.groups[cat]||0));const slots={};
-      for(let k=1;k<=maxN;k++){const m=ps.reduce((a,p)=>a+((p.groups[cat]||0)>=k?p.minutes:0),0);const r=priceCalc(cat,tp,dt,m);const key=m+'|'+r.price;
-        slots[key]=slots[key]||{cat,n:0,unit:r.price,minutes:m,rate:r.label,pack:!!r.pack};slots[key].n++;}
-      Object.values(slots).forEach(l=>{l.sub=l.unit*l.n;bl.push(l);lines.push(Object.assign({type:tp},l));tableCharge+=l.sub;});});
-    blocks.push({type:tp,parts:ps,minutes:total,dayType:dt,lines:bl,charge:bl.reduce((a,l)=>a+l.sub,0)});});
-  return{lines,cur,segs,blocks,minutes:parts.reduce((a,p)=>a+p.minutes,0),dayType:cur.dayType,tableCharge,orderTotal,total:tableCharge+orderTotal};
-}
-function segCalc(s,type,now){
-  const ms=billMs(s,now),minutes=Math.max(1,Math.floor(ms/60000));
-  const dt=dayType(s.start);const lines=[];let charge=0;
-  Object.entries(s.groups||{}).forEach(([cat,n])=>{if(!n)return;const r=priceCalc(cat,type,dt,minutes);
-    lines.push({cat,n,unit:r.price,sub:r.price*n,rate:r.label,pack:!!r.pack});charge+=r.price*n;});
-  return{lines,minutes,dayType:dt,charge};
-}
 function billBlocks(c,end,withRate){
   const L=ls=>ls.map(l=>`<div class="l"><span>${esc(l.cat)} ${l.n}人 × ${yen(l.unit)}${withRate?`<br><small class="muted">${esc(l.rate)}</small>`:''}</span><span class="num">${yen(l.sub)}</span></div>`).join('');
   const head=(name,a,b,m,dt)=>`<div class="l segh"><span>${esc(name)}　${hm(a)}〜${b?hm(b):'今'}${dt?'（'+dt+'）':''}</span><span>${fmtMin(m)}</span></div>`;
@@ -490,13 +480,11 @@ function billBlocks(c,end,withRate){
     +`<div class="l segsub"><span>${tname(b.type)} 小計</span><span class="num">${yen(b.charge)}</span></div>`).join('');
 }
 function usageMin(s,a,b){let ms=b-a;if(!S.settings.chargeBreak)(s.pauses||[]).forEach(p=>{const x=Math.max(p.s,a),y=Math.min(p.e||b,b);if(y>x)ms-=y-x;});return Math.max(0,Math.floor(ms/60000));}
-function usageOf(s,tid,end){const u=(s.usage||[]).slice();const a=s.useStart||s.start;u.push({tableId:tid,name:tableOf(tid).name,type:tableOf(tid).type,start:a,end,minutes:usageMin(s,Math.max(a,s.start),end)});return u;}
 function usageSum(u){const by={};let tot=0;(u||[]).forEach(x=>{const tp=x.type||tableOf(x.tableId).type;const k=tp==='ポケット'?'ポケット':'スリー';by[k]=(by[k]||0)+x.minutes;tot+=x.minutes;});
   return ['スリー','ポケット'].filter(k=>by[k]!=null).map(k=>`${k} ${fmtMin(by[k])}`).concat([`計 ${fmtMin(tot)}`]).join('　');}
 function usageText(u){return (u||[]).map(x=>`${x.name} ${fmtMin(x.minutes)}`).join(' → ');}
 function moveLog(s){const m=s.moves||[];if(!m.length)return'';
   return `<div class="mlog"><b>移動履歴</b>${m.map(x=>`<div>${hm(x.at)}　${esc(x.from)} → ${esc(x.to)}　${x.split?`<span class="tag o">種目変更：ここまで ${yen(x.charge)}（同じ種目に戻ったら合計時間で計算し直し）</span>`:'<span class="tag">同じ種目：時間はそのまま</span>'}</div>`).join('')}</div>`;}
-const people=s=>Object.values(s.groups||{}).reduce((a,b)=>a+(+b||0),0);
 
 
 /* ========= イラストアイコン ========= */
@@ -682,8 +670,8 @@ ${['スリークッション','ポケット'].map(tp=>{const all=S.settings.tabl
   S.settings.tables.forEach(t=>{
     const s=S.sessions[t.id],rot=!!t.rot,w=rot?TH:TW,ht=rot?TW:TH;
     let cls='tb',info='';
-    if(s){const paused=(s.pauses||[]).some(p=>!p.e);const c=calcSession(t.id);cls+=paused?' pause':' busy';
-      info=`<div class="tinfo"><div class="tst">${esc(t.name)}</div>${paused?'<div class="pbadge">休憩中</div>':''}${(s.moves||[]).length?`<div class="mvb">${esc(s.moves[s.moves.length-1].from)}から移動</div>`:''}<div class="tcu">${s.customerName?esc(s.customerName)+'<small>様</small>':'<span class="nn">お名前なし</span>'}</div><div class="te num" data-el="${t.id}">${fmtDur(billMs(s))}</div><div class="tm"><span>${people(s)}人・${hm(s.start)}〜</span><b class="num" data-amt="${t.id}">${yen(c.total)}</b></div></div>`;}
+    if(s){const paused=sessPaused(s),pz=sessPlayers(s).filter(pPaused).length,c=calcSession(t.id),ps=sessPlayers(s),nm=ps.filter(p=>p.name);cls+=paused?' pause':' busy';
+      info=`<div class="tinfo"><div class="tst">${esc(t.name)}</div>${paused?'<div class="pbadge">休憩中</div>':pz?`<div class="pbadge">${pz}人休憩</div>`:''}${s.lastMove?`<div class="mvb">${esc(s.lastMove.from)}から移動</div>`:''}<div class="tcu">${nm.length?esc(nm[0].name)+(ps.length>1?`<small>ほか${ps.length-1}人</small>`:'<small>様</small>'):'<span class="nn">お名前なし</span>'}</div><div class="te num" data-el="${t.id}">${fmtDur(sessMs(s))}</div><div class="tm"><span>${ps.length}人・${hm(sessStart(s))}〜</span><b class="num" data-amt="${t.id}">${yen(c.total)}</b></div></div>`;}
     else if(S.cleaning[t.id]){cls+=' clean';info=`<div class="tinfo"><div class="tn">${esc(t.name)}</div><div class="ts">要清掃</div></div>`;}
     else{info=`<div class="tfree"><div class="tn">${esc(t.name)}</div><div class="ts chip">${editMode?'':'空き'}</div></div>`;}
     if(rot)cls+=' rot';if(editMode&&selId===t.id)cls+=' sel';
@@ -737,7 +725,7 @@ async function delTableFloor(id){const i=S.settings.tables.findIndex(t=>t.id===i
 function tick(){
   tickClock();
   if(page!=='home')return;
-  document.querySelectorAll('[data-el]').forEach(e=>{const s=S.sessions[e.dataset.el];if(s)e.textContent=fmtDur(billMs(s));});
+  document.querySelectorAll('[data-el]').forEach(e=>{const s=S.sessions[e.dataset.el];if(s)e.textContent=fmtDur(sessMs(s));});
   document.querySelectorAll('[data-amt]').forEach(e=>{const c=calcSession(e.dataset.amt);if(c)e.textContent=yen(c.total);});
   if(modalTid&&$('#mlive'))refreshLive();
 }
@@ -749,29 +737,219 @@ function openM(html,narrow){const m=$('#mdl');m.className='mdl'+(narrow?' narrow
 function closeM(){$('#ov').classList.remove('on');modalTid=null;window.pendingRender=false;render();}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM();});
 
-/* 開始 */
+/* ===== 1人ずつの利用（個人ごとの時間・休憩・移動・注文） ===== */
+const CATS=()=>S.settings.categories;
+function newPlayer(o){o=o||{};return Object.assign({id:uid(),name:'',customerId:'',cat:o.cat||CATS()[0],start:Date.now(),pauses:[],segs:[],usage:[],moves:[],orders:[]},o||{});}
+function normSessions(ss){Object.keys(ss||{}).forEach(tid=>{const s=ss[tid];if(!s||s.players)return;
+  s.players=[];s.orders=s.orders||[];
+  if(tid!=='counter'){let first=true;Object.entries(s.groups||{}).forEach(([cat,n])=>{for(let i=0;i<(+n||0);i++){
+    s.players.push(newPlayer({cat,start:s.start,name:first?(s.customerName||''):'',customerId:first?(s.customerId||''):'',pauses:JSON.parse(JSON.stringify(s.pauses||[])),
+      segs:(s.segments||[]).map(g=>({type:g.type,tableName:g.tableName,start:g.start,end:g.end,minutes:g.minutes,dayType:g.dayType})),
+      usage:JSON.parse(JSON.stringify(s.usage||[])),useStart:s.useStart,moves:JSON.parse(JSON.stringify(s.moves||[]))}));first=false;}});
+    if(s.moves&&s.moves.length)s.lastMove={from:s.moves[s.moves.length-1].from,at:s.moves[s.moves.length-1].at};}
+  ['groups','customerName','customerId','pauses','segments','usage','useStart','moves'].forEach(k=>delete s[k]);});return ss;}
+function pMs(p,now){now=now||Date.now();let ms=now-p.start;
+  if(!S.settings.chargeBreak)(p.pauses||[]).forEach(q=>{const a=Math.max(q.s,p.start),b=Math.min(q.e||now,now);if(b>a)ms-=b-a;});return Math.max(0,ms);}
+const pMin=(p,now)=>{const m=Math.floor(pMs(p,now)/60000);return p.segs&&p.segs.length?m:Math.max(1,m);};
+const pPaused=p=>(p.pauses||[]).some(q=>!q.e);
+const sessPlayers=s=>(s&&s.players)||[];
+function sessStart(s){const ps=sessPlayers(s);return ps.length?Math.min(...ps.map(p=>p.start)):(s.start||Date.now());}
+function sessMs(s,now){const ps=sessPlayers(s);return ps.length?Math.max(...ps.map(p=>pMs(p,now))):0;}
+function sessPaused(s){const ps=sessPlayers(s);return ps.length>0&&ps.every(pPaused);}
+const pName=(p,i)=>p.name||p.label||('お客様'+(i+1));
+const namesOf=s=>sessPlayers(s).map(pName).join('・');
+const people=s=>s.players?s.players.length:Object.values(s.groups||{}).reduce((a,b)=>a+(+b||0),0);
+const tname=tp=>tp==='ポケット'?'ポケット':'スリー';
+function pCalc(p,tid,now){const t=tableOf(tid);
+  const parts=(p.segs||[]).map(g=>Object.assign({},g)).concat([{type:t.type,tableName:t.name,start:p.start,end:null,minutes:pMin(p,now),dayType:dayType(p.start),current:true}]).filter((x,k,arr)=>x.minutes>0||arr.length===1||!x.current);
+  const blocks=[];parts.forEach(x=>{let b=blocks.find(b=>b.type===x.type);if(!b){b={type:x.type,parts:[],minutes:0,dayType:x.dayType};blocks.push(b);}b.parts.push(x);b.minutes+=x.minutes;});
+  blocks.forEach(b=>{const r=priceCalc(p.cat,b.type,b.dayType,b.minutes);b.price=r.price;b.rate=r.label;b.pack=!!r.pack;});
+  const charge=blocks.reduce((a,b)=>a+b.price,0),orderTotal=(p.orders||[]).reduce((a,o)=>a+o.price*o.qty,0);
+  return{blocks,charge,minutes:blocks.reduce((a,b)=>a+b.minutes,0),orderTotal,total:charge+orderTotal};}
+function sessCalc(tid,now,pids,withShared){const s=S.sessions[tid];if(!s)return null;
+  const ps=sessPlayers(s).map((p,i)=>({p,i})).filter(x=>!pids||pids.includes(x.p.id)).map(x=>Object.assign({p:x.p,i:x.i},pCalc(x.p,tid,now)));
+  const shared=withShared===false?0:(s.orders||[]).reduce((a,o)=>a+o.price*o.qty,0);
+  const tableCharge=ps.reduce((a,x)=>a+x.charge,0),orderTotal=ps.reduce((a,x)=>a+x.orderTotal,0)+shared;
+  return{ps,shared,tableCharge,orderTotal,total:tableCharge+orderTotal,minutes:ps.length?Math.max(...ps.map(x=>x.minutes)):0,dayType:ps[0]?ps[0].blocks[ps[0].blocks.length-1].dayType:''};}
+function calcSession(tid,now){return sessCalc(tid,now,null,true);}
+function playerBill(x,end,withRate,name){
+  const multi=x.blocks.length>1||x.blocks.some(b=>b.parts.length>1);
+  return `<div class="l segh"><span><b>${esc(name)}</b>　<small>${esc(x.cat)}</small></span><span class="num">${fmtMin(x.minutes)}</span></div>`+
+   x.blocks.map(b=>(multi?b.parts.map(q=>`<div class="l segp"><span>・${esc(q.tableName)} ${hm(q.start)}〜${q.end?hm(q.end):(end?hm(end):'今')}</span><span>${fmtMin(q.minutes)}</span></div>`).join(''):'')
+     +`<div class="l"><span>${tname(b.type)} ${fmtMin(b.minutes)}${multi?'（合計）':`（${hm(b.parts[0].start)}〜${end?hm(end):'今'}）`}・${esc(b.dayType)}${withRate?`<br><small class="muted">${esc(b.rate)}</small>`:''}</span><span class="num">${yen(b.price)}</span></div>`).join('')
+   +(x.orders||[]).map(o=>`<div class="l"><span>　${esc(o.name)} ×${o.qty}</span><span class="num">${yen(o.price*o.qty)}</span></div>`).join('');}
+function sharedBill(orders,label){if(!orders||!orders.length)return'';
+  return `<div class="l segh"><span><b>${label||'台の注文（みんなで）'}</b></span><span></span></div>`+orders.map(o=>`<div class="l"><span>　${esc(o.name)} ×${o.qty}</span><span class="num">${yen(o.price*o.qty)}</span></div>`).join('');}
+function pUsage(p,tid,end){const u=(p.usage||[]).slice();const a=p.useStart||p.start;const t=tableOf(tid);u.push({tableId:tid,name:t.name,type:t.type,start:a,end,minutes:usageMin(p,Math.max(a,p.start),end)});return u;}
+const usageTot=u=>(u||[]).reduce((a,x)=>a+x.minutes,0);
+function pMoveLog(list){const m=[];list.forEach(({p,name})=>(p.moves||[]).forEach(x=>m.push(Object.assign({who:name},x))));if(!m.length)return'';m.sort((a,b)=>a.at-b.at);
+  return `<div class="mlog"><b>移動履歴</b>${m.map(x=>`<div>${hm(x.at)}　${esc(x.who)}：${esc(x.from)} → ${esc(x.to)}　${x.split?`<span class="tag o">種目が変わったので区切り（ここまで ${yen(x.charge)}・同じ種目に戻ったら合計時間で計算し直し）</span>`:'<span class="tag">同じ種目：時間はそのまま</span>'}</div>`).join('')}</div>`;}
+function tsNear(v,ref){const[h,m]=v.split(':').map(Number);const d=new Date(ref);d.setHours(h,m,0,0);let t=d.getTime();if(t-ref>12*3600000)t-=86400000;if(ref-t>12*3600000)t+=86400000;return t;}
+
+/* 開始・途中参加 */
 let draft=null;
-function startModal(tid){
-  const t=tableOf(tid);
-  draft={tid,groups:Object.fromEntries(S.settings.categories.map((c,i)=>[c,i===0?1:0])),customerId:'',customerName:'',start:hm(new Date())};
+function startModal(tid,join){
+  draft={tid,join:!!join,players:[{cat:CATS()[0],name:'',customerId:''}],customerName:'',customerId:'',start:hm(new Date())};
   drawStart();
 }
 function drawStart(){setTimeout(custHits,0);
-  const t=tableOf(draft.tid);
-  const custOpts=S.customers.slice().sort((a,b)=>(b.fav-a.fav)||(a.kana||a.name).localeCompare(b.kana||b.name,'ja')).map(c=>`<option value="${c.id}" ${draft.customerId===c.id?'selected':''}>${c.fav?'★ ':''}${esc(c.name)}（${esc(c.no)}）</option>`).join('');
-  openM(`<div class="mh"><h2>${esc(t.name)}　開始</h2><span class="tag ${dayType(new Date())==='平日'?'b':'o'}">${dayType(new Date())}料金</span><button class="x" onclick="closeM()">×</button></div>
+  const t=tableOf(draft.tid),back=draft.join?'drawTable()':'closeM()';
+  openM(`<div class="mh"><h2>${esc(t.name)}　${draft.join?'途中参加':'開始'}</h2><span class="tag ${dayType(new Date())==='平日'?'b':'o'}">${dayType(new Date())}料金</span><button class="x" onclick="${back}">×</button></div>
   <div class="mb">
-    <div class="panel" style="padding:8px 16px">${S.settings.categories.map(c=>`<div class="stepper"><span class="lb">${esc(c)}</span><button onclick="dStep('${esc(c)}',-1)">−</button><b class="num">${draft.groups[c]||0}</b><button onclick="dStep('${esc(c)}',1)">＋</button><span class="muted" style="width:20px">人</span></div>`).join('')}</div>
-    <div class="field"><label>お客様（名前か会員番号で探す・登録していない人は名前をそのまま入力）</label>
+    <div class="field"><label>遊ぶ人（${draft.players.length}人）</label>
+      <div class="plist">${draft.players.map((p,i)=>`<div class="prow"><b class="num" style="width:20px;text-align:center">${i+1}</b><span class="grow">${p.name?esc(p.name)+(p.customerId?' <span class="tag g">会員</span>':''):'<span class="muted">お名前なし</span>'}</span>
+        <div class="cats" style="margin:0">${CATS().map(c=>`<button class="${p.cat===c?'on':''}" onclick="draft.players[${i}].cat='${esc(c)}';drawStart()">${esc(c)}</button>`).join('')}</div>
+        <button class="btn sm out" onclick="draft.players.splice(${i},1);drawStart()">×</button></div>`).join('')||'<div class="muted" style="padding:6px">まだいません</div>'}</div>
+      <div class="row" style="margin-top:8px;gap:6px">${CATS().map(c=>`<button class="btn out sm" onclick="draft.players.push({cat:'${esc(c)}',name:'',customerId:''});drawStart()">＋ ${esc(c)}</button>`).join('')}<span class="muted" style="font-size:12.5px">名前なしで1人ふやす</span></div></div>
+    <div class="field"><label>お客様の名前（選ぶと「お名前なし」の人に順番に入ります）</label>
       <input id="dname" class="inp" value="${esc(draft.customerName)}" placeholder="例：山田 / M066" autocomplete="off" oninput="draft.customerName=this.value;draft.customerId='';custHits()">
       <div id="krow" class="krow"></div><div id="chits" class="chits"></div></div>
-    <div class="field"><label>開始時刻（今の時刻が入っています。遅れて入力したときは直してください）</label>${timeEd('draft.start',"draft.start=v;drawStart()",draft.start)}</div>
+    <div class="field"><label>${draft.join?'参加した時刻':'開始時刻'}（今の時刻が入っています。遅れて入力したときは直してください）</label>${timeEd('draft.start',"draft.start=v;drawStart()",draft.start)}</div>
   </div>
-  <div class="mf"><button class="btn out" onclick="closeM()">やめる</button><button class="btn pri lg" onclick="doStart()">開始する</button></div>`,true);
+  <div class="mf"><button class="btn out" onclick="${back}">やめる</button><button class="btn pri lg" onclick="doStart()">${draft.join?'参加させる':'開始する'}</button></div>`,true);
+}
+function draftPut(o){const slot=draft.players.find(p=>!p.name);if(slot)Object.assign(slot,o);else draft.players.push(Object.assign({cat:CATS()[0],name:'',customerId:''},o));draft.customerName='';drawStart();}
+function pickDraftCust(id){const c=S.customers.find(x=>x.id===id);
+  if(draft.players.some(p=>p.customerId===id)){toast(c.name+' さんはもう入っています');return;}
+  const o={name:c.name,customerId:id};if(c.category&&CATS().includes(c.category))o.cat=c.category;draftPut(o);}
+function addTypedName(){const q=(draft.customerName||'').trim();if(q)draftPut({name:q,customerId:''});}
+function doStart(){
+  if(!draft.players.length){toast('遊ぶ人を入れてください');return;}
+  const at=parseTimeToday(draft.start);
+  const base=draft.join&&S.sessions[draft.tid]?S.sessions[draft.tid].players.length:0;
+  const ps=draft.players.map((d,k)=>newPlayer({name:(d.name||'').trim(),label:'お客様'+(base+k+1),customerId:d.customerId||'',cat:d.cat,start:at}));
+  if(draft.join){const s=S.sessions[draft.tid];if(!s){toast('この台はもう終わっています');closeM();return;}
+    s.players.push(...ps);save();toast(ps.length+'人 途中参加（'+hm(at)+'から）');drawTable();return;}
+  S.sessions[draft.tid]={players:ps,orders:[]};
+  delete S.cleaning[draft.tid];save();closeM();toast(tableOf(draft.tid).name+' 開始');
 }
 
-function pickDraftCust(id){const c=S.customers.find(x=>x.id===id);draft.customerId=id;draft.customerName=c.name;
-  const n=Object.values(draft.groups).reduce((a,b)=>a+b,0);if(n<=1&&c.category&&draft.groups[c.category]!=null){Object.keys(draft.groups).forEach(k=>draft.groups[k]=0);draft.groups[c.category]=1;}drawStart();}
+/* 台の詳細 */
+let ocat=null,otgt='';
+function openTable(tid){
+  if(tid==='counter'&&!S.sessions.counter){S.sessions.counter={start:Date.now(),orders:[],players:[]};}
+  modalTid=tid;otgt='';ocat=tid==='counter'&&S.settings.menuCats.includes('物販')?'物販':(ocat||S.settings.menuCats[0]);drawTable();
+}
+function tgtOrders(s,key){if(!key)return s.orders;const p=sessPlayers(s).find(p=>p.id===key);return p?p.orders:s.orders;}
+function drawTable(){
+  const tid=modalTid,s=S.sessions[tid];if(!s){closeM();return;}
+  const isC=tid==='counter',t=isC?{name:'カウンター'}:tableOf(tid),ps=sessPlayers(s);
+  if(otgt&&!ps.some(p=>p.id===otgt))otgt='';
+  const allP=sessPaused(s),anyActive=ps.some(p=>!pPaused(p));
+  const items=S.menu.filter(m=>m.cat===ocat);
+  const ti=ps.findIndex(p=>p.id===otgt),tgtName=otgt?pName(ps[ti],ti)+' さん':(isC?'カウンター':'台（みんな）');
+  const oBox=(list,label,key)=>`<div class="ogh ${!isC&&otgt===key?'on':''}" onclick="otgt='${key}';drawTable()"><span>${label}</span><span class="num">${yen(list.reduce((a,o)=>a+o.price*o.qty,0))}</span></div>`
+    +list.map((o,i)=>`<div class="oi"><span class="oic">${itemThumb(S.menu.find(x=>x.id===o.itemId)||{name:o.name,cat:o.cat})}</span><span class="grow">${esc(o.name)}<br><span class="muted num" style="font-size:12.5px">${yen(o.price)}</span></span><div class="qty"><button onclick="oQty('${key}',${i},-1)">−</button><b class="num">${o.qty}</b><button onclick="oQty('${key}',${i},1)">＋</button></div><b class="num" style="min-width:64px;text-align:right">${yen(o.price*o.qty)}</b></div>`).join('');
+  const anyOrder=s.orders.length||ps.some(p=>p.orders.length);
+  openM(`<div class="mh"><h2>${esc(t.name)}</h2>${isC?'':`<span class="tag ${allP?'o':'b'}">${allP?'休憩中':'使用中'}</span><span class="muted">${ps.length}人・${hm(sessStart(s))}〜</span>`}<button class="x" onclick="closeM()">×</button></div>
+  <div class="mb"><div class="split">
+    <div>
+      ${isC?'':`<div class="plhead"><b>遊んでいる人</b><span class="grow"></span>
+        <button class="btn sm ${anyActive?'warn':'pri'}" onclick="pauseAll()">${anyActive?'全員休憩':'全員再開'}</button>
+        <button class="btn sm out" onclick="moveModal()">全員を移動</button>
+        <button class="btn sm out" onclick="startModal('${tid}',true)">＋ 途中参加</button></div>
+      <div class="plist">${ps.map((p,i)=>{const pz=pPaused(p);return `<div class="pl ${otgt===p.id?'on':''} ${pz?'pz':''}">
+        <button class="pnm" onclick="otgt='${p.id}';drawTable()"><b>${esc(pName(p,i))}${otgt===p.id?' <span class="tag b">注文中</span>':''}</b><small>${esc(p.cat)}・${hm(p.start)}〜${pz?'・<b style="color:var(--orange)">休憩中</b>':''}${p.orders.length?'・注文'+p.orders.reduce((a,o)=>a+o.qty,0)+'点':''}</small></button>
+        <span class="num pel" data-pel="${p.id}">${fmtDur(pMs(p))}</span>
+        <button class="btn sm ${pz?'pri':'warn'}" onclick="togglePause('${p.id}')">${pz?'再開':'休憩'}</button>
+        <button class="btn sm out" onclick="moveModal('${p.id}')">移動</button>
+        <button class="btn sm out" onclick="pEdit('${p.id}')">修正</button>
+        <button class="btn sm ok" onclick="payModal(['${p.id}'])">精算</button></div>`;}).join('')}</div>`}
+      ${isC?'':`<div class="tgtbar"><span>注文を入れる先：</span><b>${esc(tgtName)}</b><span class="grow"></span>${otgt?`<button class="btn sm out" onclick="otgt='';drawTable()">台（みんな）にもどす</button>`:'<span class="muted" style="font-size:12.5px">名前をタップするとその人の注文になります</span>'}</div>`}
+      <div class="cats">${S.settings.menuCats.map(c=>`<button class="${c===ocat?'on':''}" onclick="ocat='${esc(c)}';drawTable()">${esc(c)}</button>`).join('')}</div>
+      <div class="items">${items.map(m=>`<button onclick="addOrder('${m.id}')">${itemThumb(m)}<b>${esc(m.name)}</b><span>${yen(m.price)}</span></button>`).join('')||'<div class="muted">このカテゴリに商品がありません（「メニュー」で追加）</div>'}</div>
+    </div>
+    <div>
+      ${isC?'':pMoveLog(ps.map((p,i)=>({p,name:pName(p,i)})))}
+      <div class="olist" style="margin-bottom:12px">${isC?(s.orders.length?oBox(s.orders,'注文',''):'<div class="oi muted" style="justify-content:center;padding:16px">注文はまだありません。左の商品をタップ！</div>')
+        :ps.map((p,i)=>oBox(p.orders,esc(pName(p,i))+' さん',p.id)).join('')+oBox(s.orders,'台（みんな）','')}</div>
+      <div class="bill" id="mlive"></div>
+    </div>
+  </div></div>
+  <div class="mf">
+    <button class="btn dng" onclick="cancelSession()">${isC?'クリア':'この台を取り消す'}</button>
+    <span class="grow"></span>
+    ${isC?`<button class="btn ok lg" onclick="payModal()" ${!anyOrder?'disabled':''}>精算へ</button>`:`<button class="btn out lg" onclick="payModal([])">個別に精算</button><button class="btn ok lg" onclick="payModal()">一括精算（全員）</button>`}
+  </div>`);
+  refreshLive();
+}
+function refreshLive(){
+  const s=S.sessions[modalTid];if(!s)return;const c=calcSession(modalTid);
+  document.querySelectorAll('[data-pel]').forEach(e=>{const p=sessPlayers(s).find(p=>p.id===e.dataset.pel);if(p)e.textContent=fmtDur(pMs(p));});
+  if(!$('#mlive'))return;
+  $('#mlive').innerHTML=c.ps.map(x=>`<div class="l"><span>${esc(pName(x.p,x.i))} <small class="muted">${x.blocks.map(b=>tname(b.type)+' '+fmtMin(b.minutes)).join('・')}${x.orderTotal?'・注文 '+yen(x.orderTotal):''}</small></span><span class="num">${yen(x.total)}</span></div>`).join('')
+    +(c.shared?`<div class="l"><span>${modalTid==='counter'?'注文':'台（みんな）の注文'}</span><span class="num">${yen(c.shared)}</span></div>`:'')
+    +`<div class="l tot"><span>現在の合計</span><span class="num">${yen(c.total)}</span></div>`;
+}
+function addOrder(id){const m=S.menu.find(x=>x.id===id),s=S.sessions[modalTid];const L=tgtOrders(s,otgt);const o=L.find(x=>x.itemId===id);if(o)o.qty++;else L.push({itemId:id,name:m.name,price:m.price,cat:m.cat,qty:1});save();drawTable();}
+function oQty(key,i,d){const L=tgtOrders(S.sessions[modalTid],key);L[i].qty+=d;if(L[i].qty<=0)L.splice(i,1);save();drawTable();}
+function togglePause(pid){const p=sessPlayers(S.sessions[modalTid]).find(p=>p.id===pid);const q=p.pauses.find(q=>!q.e);if(q)q.e=Date.now();else p.pauses.push({s:Date.now()});save();drawTable();}
+function pauseAll(){const ps=sessPlayers(S.sessions[modalTid]),now=Date.now();const act=ps.filter(p=>!pPaused(p));
+  if(act.length)act.forEach(p=>p.pauses.push({s:now}));else ps.forEach(p=>{const q=p.pauses.find(q=>!q.e);if(q)q.e=now;});
+  save();drawTable();toast(act.length?'全員休憩にしました（時刻は「修正」で直せます）':'全員再開しました');}
+async function cancelSession(){
+  const isC=modalTid==='counter';
+  if(!await conf(isC?'カウンターの注文をクリアしますか？':'この台の利用を全員分取り消しますか？（売上には残りません）'))return;
+  delete S.sessions[modalTid];save();closeM();toast('取り消しました');
+}
+
+/* 1人の修正（名前・区分・開始時刻・休憩の時刻） */
+let ped=null;
+function pEdit(pid){const p=sessPlayers(S.sessions[modalTid]).find(p=>p.id===pid);
+  ped={pid,name:p.name,customerId:p.customerId,cat:p.cat,start:hm(p.start),pauses:p.pauses.map(q=>({s:hm(q.s),e:q.e?hm(q.e):''}))};drawPEdit();}
+function drawPEdit(){const s=S.sessions[modalTid],i=s.players.findIndex(p=>p.id===ped.pid),p=s.players[i];
+  const opts=S.customers.slice().sort((a,b)=>(b.fav-a.fav)||toHira(a.kana||a.name).localeCompare(toHira(b.kana||b.name),'ja')).map(c=>`<option value="${c.id}" ${ped.customerId===c.id?'selected':''}>${c.fav?'★ ':''}${esc(c.name)}（${esc(c.no)}）</option>`).join('');
+  openM(`<div class="mh"><h2>${esc(pName(p,i))} さんを修正</h2><button class="x" onclick="drawTable()">×</button></div><div class="mb">
+    <div class="grid2"><div class="field"><label>登録済みのお客様</label><select class="inp" onchange="pedCust(this.value)"><option value="">選ばない</option>${opts}</select></div>
+    <div class="field"><label>お名前（台に表示されます）</label><input class="inp" value="${esc(ped.name)}" oninput="ped.name=this.value"></div></div>
+    <div class="field"><label>区分</label><div class="cats" style="margin:0">${CATS().map(c=>`<button class="${ped.cat===c?'on':''}" onclick="ped.cat='${esc(c)}';drawPEdit()">${esc(c)}</button>`).join('')}</div></div>
+    <div class="field"><label>開始時刻（途中参加・移動してきた人はその時刻）</label>${timeEd('',"ped.start=v;drawPEdit()",ped.start)}</div>
+    <div class="field"><label>休憩の時刻</label>${ped.pauses.map((q,k)=>`<div class="pzrow"><b>${k+1}回目</b>${timeEd('',`ped.pauses[${k}].s=v;drawPEdit()`,q.s)}<span>〜</span>${q.e?timeEd('',`ped.pauses[${k}].e=v;drawPEdit()`,q.e):`<span class="tag o">休憩中</span><button class="btn sm out" onclick="ped.pauses[${k}].e=hm(new Date());drawPEdit()">終わりを入れる</button>`}<button class="btn sm dng" onclick="ped.pauses.splice(${k},1);drawPEdit()">消す</button></div>`).join('')||'<div class="muted">休憩はありません</div>'}
+      <button class="btn sm out" style="margin-top:6px" onclick="ped.pauses.push({s:hm(new Date()),e:hm(new Date())});drawPEdit()">＋ 休憩を足す（取り忘れたとき）</button></div>
+  </div><div class="mf"><button class="btn dng" onclick="pRemove()">この人を取り消す</button><span class="grow"></span><button class="btn out" onclick="drawTable()">やめる</button><button class="btn pri lg" onclick="pEditSave()">保存</button></div>`,true);}
+function pedCust(id){ped.customerId=id;if(id){const c=S.customers.find(x=>x.id===id);ped.name=c.name;if(c.category&&CATS().includes(c.category))ped.cat=c.category;}drawPEdit();}
+function pEditSave(){const p=sessPlayers(S.sessions[modalTid]).find(p=>p.id===ped.pid),now=Date.now();
+  const st=tsNear(ped.start,p.start);if(st>now+60000){toast('開始が今より後になっています');return;}
+  const pz=[];for(const q of ped.pauses){const a=tsNear(q.s,st);const b=q.e?tsNear(q.e,a):null;
+    if(a<st){toast('休憩が開始より前になっています');return;}if(b!=null&&b<=a){toast('休憩の終わりは始まりより後にしてください');return;}if(a>now+60000||(b&&b>now+60000)){toast('休憩が今より後になっています');return;}pz.push({s:a,e:b||undefined});}
+  pz.forEach(q=>{if(!q.e)delete q.e;});
+  Object.assign(p,{name:ped.name.trim(),customerId:ped.customerId,cat:ped.cat,start:st,pauses:pz.sort((a,b)=>a.s-b.s)});
+  if(p.useStart&&p.useStart<st)p.useStart=st;
+  save();drawTable();toast('直しました');}
+async function pRemove(){const s=S.sessions[modalTid];const p=s.players.find(p=>p.id===ped.pid);
+  if(s.players.length<=1){cancelSession();return;}
+  if(!await conf(`${pName(p,s.players.indexOf(p))} さんの利用を取り消しますか？（売上には残りません。注文は「台（みんな）」に移します）`))return;
+  s.orders.push(...p.orders);s.players=s.players.filter(x=>x!==p);save();drawTable();toast('取り消しました');}
+
+/* 移動（1人・全員、空き台へも使用中の台への合流も） */
+let mv=null;
+function moveModal(pid){const s=S.sessions[modalTid];mv={pids:pid?[pid]:sessPlayers(s).map(p=>p.id),at:hm(new Date()),to:''};drawMove();}
+function drawMove(){const s=S.sessions[modalTid],ps=sessPlayers(s);
+  const who=mv.pids.length===ps.length?'全員':ps.filter(p=>mv.pids.includes(p.id)).map(p=>pName(p,ps.indexOf(p))).join('・')+' さん';
+  const others=S.settings.tables.filter(t=>t.id!==modalTid);
+  openM(`<div class="mh"><h2>${esc(tableOf(modalTid).name)} → 移動先（${esc(who)}）</h2><button class="x" onclick="drawTable()">×</button></div><div class="mb">
+    <div class="items mvitems">${others.map(t=>{const o=S.sessions[t.id];return `<button class="${mv.to===t.id?'on':''} ${o?'busy':''}" onclick="mv.to='${t.id}';drawMove()"><b>${esc(t.name)}</b><span>${o?'使用中 → 合流':S.cleaning[t.id]?'要清掃':'空き'}</span>${o?`<small class="muted">${esc(namesOf(o))}</small>`:''}</button>`;}).join('')}</div>
+    <div class="field" style="margin-top:14px"><label>移動した時刻（今の時刻が入っています。遅れて入力したときは直してください）</label>${timeEd('',"mv.at=v;drawMove()",mv.at)}</div>
+    ${mv.to&&tableOf(mv.to).type!==tableOf(modalTid).type?'<div class="pwarn">種目が変わるので、ここまでの時間で区切って、移動先では0からはかります</div>':''}</div>
+  <div class="mf"><button class="btn out" onclick="drawTable()">やめる</button><button class="btn pri lg" ${mv.to?'':'disabled'} onclick="doMove()">移動する</button></div>`,true);}
+function doMove(){const from=modalTid,to=mv.to,s=S.sessions[from],ft=tableOf(from),tt=tableOf(to);
+  const at=parseTimeToday(mv.at);
+  const movers=s.players.filter(p=>mv.pids.includes(p.id));
+  if(movers.some(p=>at<=p.start)){toast('移動の時刻が開始より前になっています');return;}
+  movers.forEach(p=>{p.usage=p.usage||[];p.segs=p.segs||[];p.moves=p.moves||[];
+    const us=p.useStart||p.start;p.usage.push({tableId:from,name:ft.name,type:ft.type,start:us,end:at,minutes:usageMin(p,Math.max(us,p.start),at)});p.useStart=at;
+    if(ft.type!==tt.type){const mn=Math.max(1,Math.floor(pMs(p,at)/60000)),dt=dayType(p.start);const r=priceCalc(p.cat,ft.type,dt,mn);
+      p.segs.push({type:ft.type,tableName:ft.name,start:p.start,end:at,minutes:mn,dayType:dt});
+      p.moves.push({at,from:ft.name,to:tt.name,split:true,charge:r.price});p.start=at;p.pauses=[];}
+    else p.moves.push({at,from:ft.name,to:tt.name,split:false});});
+  s.players=s.players.filter(p=>!mv.pids.includes(p.id));const all=!s.players.length;const dest=S.sessions[to];
+  if(dest){dest.players.push(...movers);if(all&&s.orders.length)dest.orders.push(...s.orders);}
+  else{S.sessions[to]={players:movers,orders:all?s.orders:[]};delete S.cleaning[to];}
+  S.sessions[to].lastMove={from:ft.name,at};
+  if(all){delete S.sessions[from];if(S.settings.cleanAfterPay)S.cleaning[from]=true;modalTid=to;}
+  save();drawTable();
+  toast(`${ft.name} → ${tt.name}${dest?'に合流':''}（${ft.type!==tt.type?'種目が変わるので時間は区切り':'時間はそのまま'}）`);}
+
 const KROWS=[['あ','あいうえおぁぃぅぇぉゔ'],['か','かきくけこがぎぐげご'],['さ','さしすせそざじずぜぞ'],['た','たちつてとだぢづでどっ'],['な','なにぬねの'],['は','はひふへほばびぶべぼぱぴぷぺぽ'],['ま','まみむめも'],['や','やゆよゃゅょ'],['ら','らりるれろ'],['わ','わをんゎ']];
 const toHira=t=>String(t||'').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
 const GOJU=['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','や・ゆ・よ','らりるれろ','わ・を・ん'];
@@ -789,91 +967,11 @@ function custHits(){
   else L=L.filter(c=>c.fav);
   L=L.slice().sort((a,b)=>(b.fav-a.fav)||toHira(a.kana||a.name).localeCompare(toHira(b.kana||b.name),'ja')).slice(0,q?18:60);
   box.innerHTML=(draft.customerId?`<span class="tag g" style="font-size:13px;padding:6px 10px">✓ 登録のお客様：${esc(draft.customerName)}</span>`:'')+
-    (draft.customerId?'':L.map(c=>`<button class="${c.fav?'fav':''}" onclick="pickDraftCust('${c.id}')">${c.fav?'★ ':''}${esc(c.name)}<small>${esc(c.no)}</small></button>`).join('')+
-    (q&&!L.length?'<span class="muted" style="font-size:13px">登録にない名前です。このまま開始できます</span>':'')+(!q&&!L.length?`<span class="muted" style="font-size:13px">${draft.kq&&draft.kq!=='★'?'この行のお客様はいません':'上の「あ か さ…」で頭文字から選ぶか、名前を入れてください（★はお気に入り）'}</span>`:''));
+    (draft.customerId?'':L.map(c=>`<button class="${c.fav?'fav':''} ${draft.players.some(p=>p.customerId===c.id)?'picked':''}" onclick="pickDraftCust('${c.id}')">${c.fav?'★ ':''}${esc(c.name)}<small>${esc(c.no)}</small></button>`).join('')+
+    (q?`<button class="addnm" onclick="addTypedName()">＋「${esc(q)}」で入れる${L.length?'':'（登録なし）'}</button>`:'')+(!q&&!L.length?`<span class="muted" style="font-size:13px">${draft.kq&&draft.kq!=='★'?'この行のお客様はいません':'上の「あ か さ…」で頭文字から選ぶか、名前を入れてください（★はお気に入り）'}</span>`:''));
 }
-function dStep(c,d){draft.groups[c]=Math.max(0,(draft.groups[c]||0)+d);drawStart();}
 function parseTimeToday(v){const[h,m]=v.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);if(d.getTime()>Date.now()+60000)d.setDate(d.getDate()-1);return d.getTime();}
-function doStart(){
-  const n=Object.values(draft.groups).reduce((a,b)=>a+b,0);if(!n){toast('人数を入れてください');return;}
-  S.sessions[draft.tid]={start:parseTimeToday(draft.start),pauses:[],groups:draft.groups,customerId:draft.customerId,customerName:draft.customerName.trim(),orders:[]};
-  delete S.cleaning[draft.tid];save();closeM();toast(tableOf(draft.tid).name+' 開始');
-}
-
 /* 台の詳細 */
-let ocat=null;
-function openTable(tid){
-  if(tid==='counter'&&!S.sessions.counter){S.sessions.counter={start:Date.now(),orders:[],groups:{},pauses:[]};}
-  modalTid=tid;ocat=tid==='counter'&&S.settings.menuCats.includes('物販')?'物販':(ocat||S.settings.menuCats[0]);drawTable();
-}
-function drawTable(){
-  const tid=modalTid,s=S.sessions[tid],t=tid==='counter'?{name:'カウンター'}:tableOf(tid);
-  const paused=(s.pauses||[]).some(p=>!p.e);const isC=tid==='counter';
-  const items=S.menu.filter(m=>m.cat===ocat);
-  openM(`<div class="mh"><h2>${esc(t.name)}</h2>${isC?'':`<span class="tag ${paused?'o':'b'}">${paused?'休憩中':'使用中'}</span><span class="muted">${hm(s.start)}〜</span>`}<button class="x" onclick="closeM()">×</button></div>
-  <div class="mb"><div class="split">
-    <div>
-      <div class="cats">${S.settings.menuCats.map(c=>`<button class="${c===ocat?'on':''}" onclick="ocat='${esc(c)}';drawTable()">${esc(c)}</button>`).join('')}</div>
-      <div class="items">${items.map(m=>`<button onclick="addOrder('${m.id}')">${itemThumb(m)}<b>${esc(m.name)}</b><span>${yen(m.price)}</span></button>`).join('')||'<div class="muted">このカテゴリに商品がありません（「メニュー」で追加）</div>'}</div>
-      ${isC?'':`<h3 style="margin:20px 0 6px;font-size:15px">人数</h3><div class="panel" style="padding:4px 14px">${S.settings.categories.map(c=>`<div class="stepper" style="padding:5px 0"><span class="lb">${esc(c)}</span><button style="width:34px;height:34px" onclick="tStep('${esc(c)}',-1)">−</button><b class="num" style="font-size:17px">${s.groups[c]||0}</b><button style="width:34px;height:34px" onclick="tStep('${esc(c)}',1)">＋</button></div>`).join('')}</div>
-      <div class="grid2"><div class="field"><label>登録済みのお客様</label><select class="inp" onchange="pickCust('${tid}',this.value)"><option value="">選ばない</option>${S.customers.slice().sort((a,b)=>(b.fav-a.fav)||(a.kana||a.name).localeCompare(b.kana||b.name,'ja')).map(c=>`<option value="${c.id}" ${s.customerId===c.id?'selected':''}>${c.fav?'★ ':''}${esc(c.name)}（${esc(c.no)}）</option>`).join('')}</select></div>
-      <div class="field"><label>お名前（台に表示されます）</label><input class="inp" value="${esc(s.customerName||'')}" onchange="S.sessions['${tid}'].customerName=this.value.trim();save()"></div></div>`}
-    </div>
-    <div>
-      ${isC?'':`<div style="text-align:center;margin-bottom:10px"><div class="muted" style="font-size:12.5px">${(s.segments||[]).length?'この台でのプレー時間':'プレー時間'}${S.settings.chargeBreak?'':'（休憩を除く）'}</div><div class="big num" id="mel">${fmtDur(billMs(s))}</div></div>${moveLog(s)}`}
-      <div class="olist" style="margin-bottom:12px">${s.orders.length?s.orders.map((o,i)=>`<div class="oi"><span class="oic">${itemThumb(S.menu.find(x=>x.id===o.itemId)||{name:o.name,cat:o.cat})}</span><span class="grow">${esc(o.name)}<br><span class="muted num" style="font-size:12.5px">${yen(o.price)}</span></span><div class="qty"><button onclick="oQty(${i},-1)">−</button><b class="num">${o.qty}</b><button onclick="oQty(${i},1)">＋</button></div><b class="num" style="min-width:64px;text-align:right">${yen(o.price*o.qty)}</b></div>`).join(''):'<div class="oi muted" style="justify-content:center;padding:16px">注文はまだありません。左の商品をタップ！</div>'}</div>
-      <div class="bill" id="mlive"></div>
-    </div>
-  </div></div>
-  <div class="mf">
-    ${isC?`<button class="btn dng" onclick="cancelSession()">クリア</button>`:`
-    <button class="btn dng" onclick="cancelSession()">開始を取り消す</button>
-    <button class="btn out" onclick="editStart()">開始時刻を直す</button>
-    <button class="btn out" onclick="moveModal()">台を移動</button>
-    <button class="btn ${paused?'pri':'warn'}" onclick="togglePause()">${paused?'再開':'休憩'}</button>`}
-    <span class="grow"></span>
-    <button class="btn ok lg" onclick="payModal()" ${isC&&!s.orders.length?'disabled':''}>精算へ</button>
-  </div>`);
-  refreshLive();
-}
-function refreshLive(){
-  const c=calcSession(modalTid);if(!c)return;const s=S.sessions[modalTid];
-  if($('#mel'))$('#mel').textContent=fmtDur(billMs(s));
-  $('#mlive').innerHTML=(modalTid==='counter'?'':billBlocks(c,null,false))+
-    `<div class="l"><span>注文</span><span class="num">${yen(c.orderTotal)}</span></div><div class="l tot"><span>現在の合計</span><span class="num">${yen(c.total)}</span></div>`;
-}
-function pickCust(tid,id){const s=S.sessions[tid];s.customerId=id;if(id){s.customerName=S.customers.find(x=>x.id===id).name;}save();drawTable();}
-function tStep(c,d){const s=S.sessions[modalTid];s.groups[c]=Math.max(0,(s.groups[c]||0)+d);save();drawTable();}
-function addOrder(id){const m=S.menu.find(x=>x.id===id),s=S.sessions[modalTid];const o=s.orders.find(x=>x.itemId===id);if(o)o.qty++;else s.orders.push({itemId:id,name:m.name,price:m.price,cat:m.cat,qty:1});save();drawTable();}
-function oQty(i,d){const s=S.sessions[modalTid];s.orders[i].qty+=d;if(s.orders[i].qty<=0)s.orders.splice(i,1);save();drawTable();}
-function togglePause(){const s=S.sessions[modalTid];const p=s.pauses.find(p=>!p.e);if(p)p.e=Date.now();else s.pauses.push({s:Date.now()});save();drawTable();}
-async function cancelSession(){
-  const isC=modalTid==='counter';
-  if(!await conf(isC?'カウンターの注文をクリアしますか？':'この台の利用を取り消しますか？（売上には残りません）'))return;
-  delete S.sessions[modalTid];save();closeM();toast('取り消しました');
-}
-async function editStart(){
-  const s=S.sessions[modalTid];const v=await ask('開始時刻（例 14:05）',hm(s.start));if(!v)return;
-  if(!/^\d{1,2}:\d{2}$/.test(v)){toast('形式は 14:05 のように');return;}
-  const[h,m]=v.split(':').map(Number);const d=new Date(s.start);d.setHours(h,m,0,0);if(d.getTime()>Date.now())d.setDate(d.getDate()-1);
-  s.start=d.getTime();save();drawTable();toast('開始時刻を直しました');
-}
-function moveModal(){
-  const free=S.settings.tables.filter(t=>!S.sessions[t.id]&&t.id!==modalTid);
-  openM(`<div class="mh"><h2>${esc(tableOf(modalTid).name)} → 移動先</h2><button class="x" onclick="drawTable()">×</button></div>
-  <div class="mb"><div class="items">${free.map(t=>`<button onclick="doMove('${t.id}')"><b>${esc(t.name)}</b><span>空き</span></button>`).join('')||'<div class="muted">空いている台がありません</div>'}</div></div>`,true);
-}
-function doMove(to){const from=modalTid,s=S.sessions[from],ft=tableOf(from),tt=tableOf(to),now=Date.now();
-  s.moves=s.moves||[];s.segments=s.segments||[];s.usage=s.usage||[];
-  s.usage.push({tableId:from,name:ft.name,type:ft.type,start:s.useStart||s.start,end:now,minutes:usageMin(s,s.useStart||s.start,now)});s.useStart=now;
-  if(ft.type!==tt.type){(s.pauses||[]).forEach(p=>{if(!p.e)p.e=now;});const g=segCalc(s,ft.type,now);
-    s.segments.push({tableName:ft.name,type:ft.type,start:s.start,end:now,minutes:g.minutes,dayType:g.dayType,lines:g.lines,charge:g.charge,groups:JSON.parse(JSON.stringify(s.groups||{}))});
-    s.moves.push({at:now,from:ft.name,to:tt.name,split:true,charge:g.charge});s.start=now;s.pauses=[];
-    toast(`${ft.name} → ${tt.name}（種目が変わるので ${yen(g.charge)} で区切り、時間は0から）`);}
-  else{s.moves.push({at:now,from:ft.name,to:tt.name,split:false});toast(ft.name+' → '+tt.name+'（時間はそのまま）');}
-  S.sessions[to]=s;delete S.sessions[from];if(S.settings.cleanAfterPay)S.cleaning[from]=true;modalTid=to;save();drawTable();}
-
-
 /* 時刻の入力（±ボタン付き） */
 function normTime(v,allow24){const z=String(v||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[：.]/g,':');const d=z.replace(/[^0-9]/g,'');if(!d)return '';
   let h,m;const cm=z.match(/^\s*(\d{1,2})\s*:\s*(\d{1,2})/);if(cm){h=+cm[1];m=+cm[2];}else if(d.length<=2){h=+d;m=0;}else if(d.length===3){h=+d[0];m=+d.slice(1);}else{h=+d.slice(0,2);m=+d.slice(2,4);}
@@ -882,23 +980,83 @@ function shiftHM(v,d){const[h,m]=v.split(':').map(Number);let t=(h*60+m+d+1440)%
 function timeEd(_,cb,v){const f=cb.replace(/"/g,'&quot;');
   return `<div class="ted"><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-10))">−10分</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-5))">−5分</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',-1))">−1</button>
   <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" onfocus="this.select()" class="inp num" value="${v}" onchange="(v=>{${f}})(normTime(this.value))"><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',1))">+1</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',5))">+5分</button><button class="btn out sm" onclick="(v=>{${f}})(shiftHM('${v}',10))">+10分</button></div>`;}
-function payStart(v){if(!/^\d{1,2}:\d{2}$/.test(v))return;const s=S.sessions[modalTid];const[h,m]=v.split(':').map(Number);const d=new Date(s.start);d.setHours(h,m,0,0);
-  if(d.getTime()-s.start>12*3600000)d.setDate(d.getDate()-1);if(s.start-d.getTime()>12*3600000)d.setDate(d.getDate()+1);
-  if(d.getTime()>=pay.end){toast('開始は終了より前にしてください');drawPay();return;}s.start=d.getTime();save();drawPay();}
-function payEnd(v){if(!/^\d{1,2}:\d{2}$/.test(v))return;const s=S.sessions[modalTid];const[h,m]=v.split(':').map(Number);const d=new Date(s.start);d.setHours(h,m,0,0);
-  if(d.getTime()<=s.start)d.setDate(d.getDate()+1);if(d.getTime()>Date.now()+60000){toast('終了は今より後にできません');drawPay();return;}pay.end=d.getTime();drawPay();}
 /* 精算 */
+/* 精算（個別・一括） */
 let pay=null;
-function payModal(){
-  const s=S.sessions[modalTid];
-  if((s.pauses||[]).some(p=>!p.e)){s.pauses.find(p=>!p.e).e=Date.now();}
-  pay={end:Date.now(),disc:0,discType:'円',coins:0,amt:{},recv:'',split:Math.max(1,people(s)||1)};
+function payModal(pids){
+  const s=S.sessions[modalTid],ps=sessPlayers(s),isC=modalTid==='counter';
+  const sel=pids?pids.slice():ps.map(p=>p.id);
+  pay={end:Date.now(),sel,shared:isC||!pids||(ps.length>0&&ps.every(p=>sel.includes(p.id))),disc:0,discType:'円',coins:0,amt:{},recv:'',split:Math.max(1,sel.length)};
   drawPay();
 }
+function paySel(id){const ps=sessPlayers(S.sessions[modalTid]);const wasAll=ps.every(p=>pay.sel.includes(p.id));
+  if(id==='*')pay.sel=ps.map(p=>p.id);else pay.sel=pay.sel.includes(id)?pay.sel.filter(x=>x!==id):pay.sel.concat(id);
+  const all=ps.every(p=>pay.sel.includes(p.id));if(all)pay.shared=true;else if(wasAll)pay.shared=false;
+  pay.split=Math.max(1,pay.sel.length);pay.coins=0;pay.amt={};pay.recv='';drawPay();}
+function payStart(v){if(!/^\d{1,2}:\d{2}$/.test(v))return;const p=sessPlayers(S.sessions[modalTid]).find(p=>p.id===pay.sel[0]);if(!p)return;
+  const t=tsNear(v,p.start);if(t>=pay.end){toast('開始は終了より前にしてください');drawPay();return;}p.start=t;if(p.useStart&&p.useStart<t)p.useStart=t;save();drawPay();}
+function payEnd(v){if(!/^\d{1,2}:\d{2}$/.test(v))return;const now=Date.now();const t=tsNear(v,now);
+  if(t>now+60000){toast('終了は今より後にできません');drawPay();return;}
+  const ps=sessPlayers(S.sessions[modalTid]).filter(p=>pay.sel.includes(p.id));if(ps.some(p=>t<=p.start)){toast('終了が開始より前の人がいます');drawPay();return;}
+  pay.end=t;drawPay();}
 function payCalc(){
-  const c=calcSession(modalTid,pay.end);
+  const c=sessCalc(modalTid,pay.end,pay.sel,pay.shared);
   const d=pay.discType==='%'?Math.round(c.total*(+pay.disc||0)/100):(+pay.disc||0);
   return Object.assign(c,{discount:Math.min(d,c.total),grand:Math.max(0,c.total-d)});
+}
+function drawPay(){
+  const c=payCalc(),s=S.sessions[modalTid],isC=modalTid==='counter',ps=sessPlayers(s);
+  const allSel=ps.length>0&&ps.every(p=>pay.sel.includes(p.id));const per=Math.ceil(c.grand/pay.split);
+  const one=pay.sel.length===1?ps.find(p=>p.id===pay.sel[0]):null,oi=one?ps.indexOf(one):-1;
+  const sharedSum=s.orders.reduce((a,o)=>a+o.price*o.qty,0);
+  openM(`<div class="mh"><h2>精算　${esc(isC?'カウンター':tableOf(modalTid).name)}</h2>${isC?'':`<span class="tag ${allSel?'b':'o'}">${allSel?'一括（全員）':'個別'}</span>`}<button class="x" onclick="drawTable()">×</button></div>
+  <div class="mb">
+   ${isC?'':`<div class="selbar"><span class="muted">精算する人</span>${ps.map((p,i)=>`<button class="${pay.sel.includes(p.id)?'on':''}" onclick="paySel('${p.id}')">${pay.sel.includes(p.id)?'✓ ':''}${esc(pName(p,i))}</button>`).join('')}<button class="all ${allSel?'on':''}" onclick="paySel('*')">全員（一括）</button>
+     ${s.orders.length?`<label class="chk"><input type="checkbox" ${pay.shared?'checked':''} ${allSel?'disabled':''} onchange="pay.shared=this.checked;drawPay()">台（みんな）の注文 ${yen(sharedSum)} も入れる</label>`:''}</div>
+   <div class="timebar">${one?`<div class="field" style="margin:0"><label>開始時刻（${esc(pName(one,oi))} さん）</label>${timeEd('',"payStart(v)",hm(one.start))}</div><div class="arrow">→</div>`:''}<div class="field" style="margin:0"><label>終了時刻（今の時刻が入っています）</label>${timeEd('',"payEnd(v)",hm(pay.end))}</div></div>`}
+   <div class="split">
+   <div>
+    <div class="bill">
+      ${isC?'':c.ps.map(x=>playerBill({cat:x.p.cat,minutes:x.minutes,blocks:x.blocks,orders:x.p.orders},pay.end,true,pName(x.p,x.i))+(c.ps.length>1?`<div class="l segsub"><span>${esc(pName(x.p,x.i))} さんの小計</span><span class="num">${yen(x.total)}</span></div>`:'')).join('')}
+      ${pay.shared?sharedBill(s.orders,isC?'注文':''):''}
+      ${!c.ps.length&&!(pay.shared&&s.orders.length)?'<div class="l muted"><span>上で精算する人を選んでください</span></div>':''}
+      ${c.discount?`<div class="l" style="color:var(--red)"><span>割引</span><span class="num">−${yen(c.discount)}</span></div>`:''}
+      <div class="l tot"><span>合計（税込）</span><span class="num">${yen(c.grand)}</span></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div class="field grow" style="margin:0"><label>割引</label><input class="inp num" type="number" inputmode="numeric" value="${pay.disc||''}" placeholder="0" onchange="pay.disc=this.value;drawPay()"></div>
+      <div class="cats" style="margin:18px 0 0">${['円','%'].map(x=>`<button class="${pay.discType===x?'on':''}" onclick="pay.discType='${x}';drawPay()">${x}</button>`).join('')}</div>
+    </div>
+    <div class="row" style="margin-top:12px"><span class="muted">割り勘</span><div class="qty"><button onclick="pay.split=Math.max(1,pay.split-1);drawPay()">−</button><b class="num">${pay.split}</b><button onclick="pay.split++;drawPay()">＋</button></div><span>人 → 1人 <b class="num">${yen(per)}</b>${per*pay.split!==c.grand?`<span class="muted" style="font-size:12px">（端数調整あり）</span>`:''}</span></div>
+   </div>
+   <div>${payPanel(c)}</div>
+  </div></div>
+  <div class="mf"><button class="btn out" onclick="drawTable()">戻る</button><button class="btn ok lg" onclick="doPay()">精算を確定する</button></div>`);
+}
+function doPay(){
+  const c=payCalc(),s=S.sessions[modalTid],isC=modalTid==='counter',tid=modalTid;
+  if(!c.ps.length&&!(pay.shared&&s.orders.length)){toast(isC?'注文がありません':'精算する人を選んでください');return;}
+  if(c.ps.some(x=>x.p.start>=pay.end)){toast('終了が開始より前の人がいます');return;}
+  const n=payNums(c);if(n.bad){toast('現金以外の金額が合計を超えています');return;}
+  if(n.cash>0&&pay.recv!==''&&(+pay.recv)<n.cash){toast('お預かりが足りません');return;}
+  const pays=[];if(n.coinUsed>0)pays.push({method:'メダル',amount:n.coinUsed,count:pay.coins});
+  Object.entries(pay.amt).forEach(([m,v])=>{if(+v>0)pays.push({method:m,amount:+v});});if(n.cash>0||!pays.length)pays.push({method:'現金',amount:n.cash});
+  const method=pays.length===1?pays[0].method:'混合';
+  const allSel=sessPlayers(s).length>0&&sessPlayers(s).every(p=>pay.sel.includes(p.id));
+  const players=c.ps.map(x=>({name:pName(x.p,x.i),cat:x.p.cat,customerId:x.p.customerId||'',start:(x.p.segs&&x.p.segs[0]?x.p.segs[0].start:(x.p.usage&&x.p.usage[0]?x.p.usage[0].start:x.p.start)),minutes:x.minutes,blocks:x.blocks,charge:x.charge,orders:x.p.orders,orderTotal:x.orderTotal,usage:pUsage(x.p,tid,pay.end),moves:x.p.moves||[]}));
+  const longest=players.slice().sort((a,b)=>usageTot(b.usage)-usageTot(a.usage))[0];
+  const groups={};players.forEach(p=>groups[p.cat]=(groups[p.cat]||0)+1);
+  const shared=pay.shared?s.orders:[];
+  S.sales.push({id:uid(),ts:pay.end,tableId:tid,tableName:isC?'カウンター':tableOf(tid).name,start:players.length?Math.min(...players.map(p=>p.start)):pay.end,end:pay.end,minutes:c.minutes,
+    dayType:c.dayType||'',groups,customerId:(c.ps.find(x=>x.p.customerId)||{p:{}}).p.customerId||'',customerName:c.ps.filter(x=>x.p.name).map(x=>x.p.name).join('・'),
+    kind:isC?'':(allSel?'一括':'個別'),players,sharedOrders:shared,usage:longest?longest.usage:[],tableCharge:c.tableCharge,
+    orders:[].concat(...players.map(p=>p.orders),shared),orderTotal:c.orderTotal,discount:c.discount,total:c.grand,method,payments:pays,coins:pay.coins,recv:+pay.recv||0,canceled:false});
+  if(isC)delete S.sessions.counter;
+  else{s.players=s.players.filter(p=>!pay.sel.includes(p.id));if(pay.shared)s.orders=[];
+    if(!s.players.length){if(s.orders.length){/* 残った台の注文はカウンター扱いにしない：そのまま残す */}else{delete S.sessions[tid];if(S.settings.cleanAfterPay)S.cleaning[tid]=true;}}}
+  save();
+  if(!isC&&S.sessions[tid]){toast(`${players.map(p=>p.name).join('・')} さん 精算しました ${yen(c.grand)}`);drawTable();}
+  else{closeM();toast('精算しました '+yen(c.grand));}
 }
 
 const coinVal=()=>+(S.settings.coinValue||500);
@@ -921,45 +1079,6 @@ function payPanel(c){
   </div>`;
 }
 function payRest(m){const c=payCalc();const cur=+pay.amt[m]||0;pay.amt[m]=String(Math.max(0,payNums(c).cash+cur));drawPay();}
-function drawPay(){
-  const c=payCalc(),s=S.sessions[modalTid],isC=modalTid==='counter';
-  const recv=+pay.recv||0;const per=Math.ceil(c.grand/pay.split);
-  openM(`<div class="mh"><h2>精算　${esc(isC?'カウンター':tableOf(modalTid).name)}</h2><button class="x" onclick="drawTable()">×</button></div>
-  <div class="mb">${isC?'':`<div class="timebar"><div class="field" style="margin:0"><label>開始時刻</label>${timeEd('',"payStart(v)",hm(s.start))}</div><div class="arrow">→</div><div class="field" style="margin:0"><label>終了時刻（今の時刻が入っています）</label>${timeEd('',"payEnd(v)",hm(pay.end))}</div></div>`}<div class="split">
-   <div>
-    ${isC?'':moveLog(s)}<div class="bill">
-      ${isC?'':billBlocks(c,pay.end,true)}
-      ${s.orders.map(o=>`<div class="l"><span>${esc(o.name)} ×${o.qty}</span><span class="num">${yen(o.price*o.qty)}</span></div>`).join('')}
-      ${c.discount?`<div class="l" style="color:var(--red)"><span>割引</span><span class="num">−${yen(c.discount)}</span></div>`:''}
-      <div class="l tot"><span>合計（税込）</span><span class="num">${yen(c.grand)}</span></div>
-    </div>
-    <div class="row" style="margin-top:14px">
-      <div class="field grow" style="margin:0"><label>割引</label><input class="inp num" type="number" inputmode="numeric" value="${pay.disc||''}" placeholder="0" onchange="pay.disc=this.value;drawPay()"></div>
-      <div class="cats" style="margin:18px 0 0">${['円','%'].map(x=>`<button class="${pay.discType===x?'on':''}" onclick="pay.discType='${x}';drawPay()">${x}</button>`).join('')}</div>
-    </div>
-    <div class="row" style="margin-top:12px"><span class="muted">割り勘</span><div class="qty"><button onclick="pay.split=Math.max(1,pay.split-1);drawPay()">−</button><b class="num">${pay.split}</b><button onclick="pay.split++;drawPay()">＋</button></div><span>人 → 1人 <b class="num">${yen(per)}</b>${per*pay.split!==c.grand?`<span class="muted" style="font-size:12px">（端数調整あり）</span>`:''}</span></div>
-   </div>
-   <div>
-    ${payPanel(c)}
-   </div>
-  </div></div>
-  <div class="mf"><button class="btn out" onclick="drawTable()">戻る</button><button class="btn ok lg" onclick="doPay()">精算を確定する</button></div>`);
-}
-function doPay(){
-  const c=payCalc(),s=S.sessions[modalTid],isC=modalTid==='counter';
-  const n=payNums(c);if(n.bad){toast('現金以外の金額が合計を超えています');return;}
-  if(n.cash>0&&pay.recv!==''&&(+pay.recv)<n.cash){toast('お預かりが足りません');return;}
-  const pays=[];if(n.coinUsed>0)pays.push({method:'メダル',amount:n.coinUsed,count:pay.coins});
-  Object.entries(pay.amt).forEach(([m,v])=>{if(+v>0)pays.push({method:m,amount:+v});});if(n.cash>0||!pays.length)pays.push({method:'現金',amount:n.cash});
-  const method=pays.length===1?pays[0].method:'混合';
-  S.sales.push({id:uid(),ts:pay.end,tableId:modalTid,tableName:isC?'カウンター':tableOf(modalTid).name,start:isC?pay.end:s.start,end:pay.end,minutes:c.minutes,
-    dayType:c.dayType||'',groups:s.groups||{},customerId:s.customerId||'',customerName:s.customerName||'',lines:c.lines,segments:c.segs||[],cur:c.cur||null,blocks:c.blocks||null,usage:isC?[]:usageOf(s,modalTid,pay.end),moves:s.moves||[],tableCharge:c.tableCharge,
-    orders:s.orders,orderTotal:c.orderTotal,discount:c.discount,total:c.grand,method,payments:pays,coins:pay.coins,recv:+pay.recv||0,canceled:false});
-  delete S.sessions[modalTid];
-  if(!isC&&S.settings.cleanAfterPay)S.cleaning[modalTid]=true;
-  save();closeM();toast('精算しました '+yen(c.grand));
-}
-
 /* ----- カレンダー ----- */
 function pCal(){
   const base=sub.calM?new Date(sub.calM):new Date();base.setDate(1);sub.calM=base.getTime();
@@ -1351,9 +1470,9 @@ function saleDetail(id){
   const x=S.sales.find(s=>s.id===id);
   openM(`<div class="mh"><h2>精算の詳細</h2>${x.canceled?'<span class="tag r">取消済み</span>':''}<button class="x" onclick="closeM()">×</button></div><div class="mb">
   <p class="muted">${new Date(x.ts).getMonth()+1}/${new Date(x.ts).getDate()} ${x.minutes?hm(x.start)+'〜':''}${hm(x.end)}　${esc(x.tableName)}　${esc(x.customerName||'')}</p>
-  ${x.usage&&x.usage.length>1?`<div class="mlog" style="background:var(--blue-ll)"><b>台ごとのプレー時間</b><div>${esc(usageText(x.usage))}</div><div style="font-weight:700">${esc(usageSum(x.usage))}</div></div>`:''}${x.moves&&x.moves.length?moveLog(x):''}
-  <div class="bill">${x.cur?billBlocks({segs:x.segments||[],cur:x.cur,blocks:x.blocks||null,dayType:x.dayType},x.end,false):(x.lines||[]).map(l=>`<div class="l"><span>${esc(l.cat)} ${l.n}人 × ${yen(l.unit)}（${fmtMin(x.minutes)}）</span><span class="num">${yen(l.sub)}</span></div>`).join('')}
-  ${(x.orders||[]).map(o=>`<div class="l"><span>${esc(o.name)} ×${o.qty}</span><span class="num">${yen(o.price*o.qty)}</span></div>`).join('')}
+  ${x.players?(x.kind?`<p><span class="tag ${x.kind==='一括'?'b':'o'}">${x.kind}精算</span>　${x.players.length}人</p>`:'')+x.players.filter(p=>p.usage&&p.usage.length>1).map(p=>`<div class="mlog" style="background:var(--blue-ll)"><b>${esc(p.name)} さんの台ごとのプレー時間</b><div>${esc(usageText(p.usage))}</div><div style="font-weight:700">${esc(usageSum(p.usage))}</div></div>`).join('')+pMoveLog(x.players.map(p=>({p,name:p.name}))):(x.usage&&x.usage.length>1?`<div class="mlog" style="background:var(--blue-ll)"><b>台ごとのプレー時間</b><div>${esc(usageText(x.usage))}</div><div style="font-weight:700">${esc(usageSum(x.usage))}</div></div>`:'')+(x.moves&&x.moves.length?moveLog(x):'')}
+  <div class="bill">${x.players?x.players.map(p=>playerBill(p,x.end,false,p.name)+(x.players.length>1?`<div class="l segsub"><span>${esc(p.name)} さんの小計</span><span class="num">${yen(p.charge+p.orderTotal)}</span></div>`:'')).join('')+sharedBill(x.sharedOrders,x.tableId==='counter'?'注文':''):x.cur?billBlocks({segs:x.segments||[],cur:x.cur,blocks:x.blocks||null,dayType:x.dayType},x.end,false):(x.lines||[]).map(l=>`<div class="l"><span>${esc(l.cat)} ${l.n}人 × ${yen(l.unit)}（${fmtMin(x.minutes)}）</span><span class="num">${yen(l.sub)}</span></div>`).join('')}
+  ${x.players?'':(x.orders||[]).map(o=>`<div class="l"><span>${esc(o.name)} ×${o.qty}</span><span class="num">${yen(o.price*o.qty)}</span></div>`).join('')}
   ${x.discount?`<div class="l" style="color:var(--red)"><span>割引</span><span>−${yen(x.discount)}</span></div>`:''}
   <div class="l tot"><span>合計（${esc(x.method)}）</span><span class="num">${yen(x.total)}</span></div>
   ${(x.payments||[]).length>1||['コイン','メダル'].includes((x.payments||[])[0]?.method)?x.payments.map(p=>`<div class="l muted"><span>${esc(p.method)}${p.count?`（${p.count}枚）`:''}</span><span class="num">${yen(p.amount)}</span></div>`).join(''):''}
@@ -1483,7 +1602,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(window.pendingRender
 function applyConfig(j){const o=JSON.parse(j);const imgs={};S.menu.forEach(m=>{if(m.img)imgs[m.id]=m.img;});
   S.settings=Object.assign(defaults().settings,o.settings||{});S.pricing=o.pricing||S.pricing;S.customers=o.customers||[];S.staff=o.staff||[];S.calendar=o.calendar||{};S.nextMember=o.nextMember||S.nextMember;
   S.menu=(o.menu||[]).map(m=>Object.assign({},m,imgs[m.id]?{img:imgs[m.id]}:{}));}
-function applyLive(j){const o=JSON.parse(j);S.sessions=o.sessions||{};S.cleaning=o.cleaning||{};}
+function applyLive(j){const o=JSON.parse(j);S.sessions=normSessions(o.sessions||{});S.cleaning=o.cleaning||{};}
 async function startSync(){
   setCloud('wait');
   try{
