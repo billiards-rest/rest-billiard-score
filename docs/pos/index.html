@@ -288,6 +288,7 @@ main.homep{padding:10px 12px 10px}
 .goju{display:grid;grid-template-columns:repeat(10,1fr);direction:rtl;gap:3px;flex:1}.goju>*{direction:ltr}
 .krow button{min-width:0;height:30px;padding:0;border-radius:7px;background:var(--gray-l);font-weight:800;font-size:14px}
 .gside button{width:40px}.krow button.on{background:var(--blue);color:#fff}.krow button.emp{opacity:.35}
+.chits button.fav{background:#fff6d6;border-color:#f0c63c;color:#7a5a00}
 </style>
 </head>
 <body>
@@ -784,7 +785,7 @@ function custHits(){
   else L=L.filter(c=>c.fav);
   L=L.slice().sort((a,b)=>(b.fav-a.fav)||toHira(a.kana||a.name).localeCompare(toHira(b.kana||b.name),'ja')).slice(0,q?18:60);
   box.innerHTML=(draft.customerId?`<span class="tag g" style="font-size:13px;padding:6px 10px">✓ 登録のお客様：${esc(draft.customerName)}</span>`:'')+
-    (draft.customerId?'':L.map(c=>`<button onclick="pickDraftCust('${c.id}')">${c.fav?'★ ':''}${esc(c.name)}<small>${esc(c.no)}</small></button>`).join('')+
+    (draft.customerId?'':L.map(c=>`<button class="${c.fav?'fav':''}" onclick="pickDraftCust('${c.id}')">${c.fav?'★ ':''}${esc(c.name)}<small>${esc(c.no)}</small></button>`).join('')+
     (q&&!L.length?'<span class="muted" style="font-size:13px">登録にない名前です。このまま開始できます</span>':'')+(!q&&!L.length?`<span class="muted" style="font-size:13px">${draft.kq&&draft.kq!=='★'?'この行のお客様はいません':'上の「あ か さ…」で頭文字から選ぶか、名前を入れてください（★はお気に入り）'}</span>`:''));
 }
 function dStep(c,d){draft.groups[c]=Math.max(0,(draft.groups[c]||0)+d);drawStart();}
