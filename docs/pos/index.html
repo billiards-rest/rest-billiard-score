@@ -315,6 +315,8 @@ main.homep{padding:10px 12px 10px}
 tr.kgrp td{background:#f4f6fa;padding:7px 10px}.kgi{grid-column:1/-1;padding:6px 2px 0;border-bottom:1px solid var(--line)}
 .pin{display:inline-flex;align-items:center;gap:4px;font-weight:700}.pin .inp{width:100px;text-align:right;padding:6px 8px}
 .oprice{background:none;border:0;padding:2px 0;color:var(--sub);font-size:12.5px;text-decoration:underline dotted;cursor:pointer}
+.pickg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.pickg .btn{font-size:20px;font-weight:800;padding:14px}
+.items button .vch{font-size:11px;color:var(--sub);font-weight:700}
 </style>
 </head>
 <body>
@@ -400,6 +402,9 @@ function migrate(d){
     const add=[200,250,300,400].filter(v=>!have.has('お菓子 '+v+'円')&&!(v===200&&ix>=0&&d.menu[ix].name==='お菓子 200円')).map(v=>({id:'snk'+v,cat,name:'お菓子 '+v+'円',price:v,img:''}));
     d.menu.splice(ix>=0?ix+1:d.menu.length,0,...add);st.snacks4=true;}
   if(!st.tipFree){if(!d.menu.some(m=>m.name==='タップ（その他）'))d.menu.push({id:'tipfree',cat:'物販',name:'タップ（その他）',price:0,img:'',askPrice:true});st.tipFree=true;}
+  if(!st.tipVars){const strip={'アスリートM':'アスリート','ムサシタップH':'ムサシタップ','カムイアスリートS':'カムイアスリート','ナビゲーターS':'ナビゲーター','ZANミディアム':'ZANミディアム'};
+    const tips=['クレストタップ','NISHIKIタップ','タップナビゲーター','ZAN','ZANミディアム','アスリートM','ムサシタップH','カムイアスリートS','ナビゲーターS'];
+    d.menu.forEach(m=>{if(tips.includes(m.name)&&!(m.variants&&m.variants.length)){m.variants=['S','M','H'];if(strip[m.name])m.name=strip[m.name];}});st.tipVars=true;}
   if(!st.minMin30){d.pricing.minMin=30;st.minMin30=true;}
   normSessions(d.sessions);
   return d;
@@ -870,7 +875,7 @@ function drawTable(){
         <button class="btn sm ok" onclick="payModal(['${p.id}'])">精算</button></div>`;}).join('')}</div>`}
       ${isC?'':`<div class="tgtbar"><span>注文を入れる先：</span><b>${esc(tgtName)}</b><span class="grow"></span><span class="muted" style="font-size:12.5px">名前をタップすると切りかわります</span></div>`}
       <div class="cats">${S.settings.menuCats.map(c=>`<button class="${c===ocat?'on':''}" onclick="ocat='${esc(c)}';drawTable()">${esc(c)}</button>`).join('')}</div>
-      <div class="items">${kindGroups(items).map(g=>`<div class="kgi">${kindHead(g)}</div>`+g.items.map(m=>`<button onclick="addOrder('${m.id}')">${itemThumb(m)}<b>${esc(m.name)}</b><span>${m.askPrice?'金額を入力':yen(m.price)}</span></button>`).join('')).join('')||'<div class="muted">このカテゴリに商品がありません（「メニュー」で追加）</div>'}</div>
+      <div class="items">${kindGroups(items).map(g=>`<div class="kgi">${kindHead(g)}</div>`+g.items.map(m=>`<button onclick="addOrder('${m.id}')">${itemThumb(m)}<b>${esc(m.name)}</b>${m.variants&&m.variants.length?`<small class="vch">${esc(m.variants.join('・'))}</small>`:''}<span>${m.askPrice?'金額を入力':yen(m.price)}</span></button>`).join('')).join('')||'<div class="muted">このカテゴリに商品がありません（「メニュー」で追加）</div>'}</div>
     </div>
     <div>
       ${isC?'':pMoveLog(ps.map((p,i)=>({p,name:pName(p,i)})))}
@@ -896,9 +901,10 @@ function refreshLive(){
   $('#mlive').innerHTML=(c.shared?`<div class="l"><span>注文</span><span class="num">${yen(c.shared)}</span></div>`:'')
     +`<div class="l tot"><span>現在の合計</span><span class="num">${yen(c.total)}</span></div>`;
 }
-async function addOrder(id){const m=S.menu.find(x=>x.id===id),s=S.sessions[modalTid];const L=tgtOrders(s,otgt);let price=m.price;
+async function addOrder(id){const m=S.menu.find(x=>x.id===id),s=S.sessions[modalTid];const L=tgtOrders(s,otgt);let price=m.price,name=m.name;
+  if(m.variants&&m.variants.length){const v=await pick(m.name+'　硬さ（種類）を選んでください',m.variants);if(v==null)return;name=m.name+'（'+v+'）';}
   if(m.askPrice){const v=await ask(m.name+' の金額（円）',m.price?String(m.price):'',1);if(v==null||v==='')return;price=Math.max(0,+String(v).replace(/[^0-9]/g,'')||0);}
-  const o=L.find(x=>x.itemId===id&&x.price===price);if(o)o.qty++;else L.push({itemId:id,name:m.name,price,cat:m.cat,qty:1});save();drawTable();}
+  const o=L.find(x=>x.itemId===id&&x.price===price&&x.name===name);if(o)o.qty++;else L.push({itemId:id,name,price,cat:m.cat,qty:1});save();drawTable();}
 async function oPrice(key,i){const o=tgtOrders(S.sessions[modalTid],key)[i];const v=await ask(o.name+' の金額（この注文だけ）',String(o.price),1);if(v==null||v==='')return;o.price=Math.max(0,+String(v).replace(/[^0-9]/g,'')||0);save();drawTable();}
 function oQty(key,i,d){const L=tgtOrders(S.sessions[modalTid],key);L[i].qty+=d;if(L[i].qty<=0)L.splice(i,1);save();drawTable();}
 function togglePause(pid){const p=sessPlayers(S.sessions[modalTid]).find(p=>p.id===pid);const q=p.pauses.find(q=>!q.e);if(q)q.e=Date.now();else p.pauses.push({s:Date.now()});save();drawTable();}
@@ -1352,7 +1358,7 @@ function setPrice(path,v){
 function pMenu(){
   $('#hdr').innerHTML=`<button class="btn pri" onclick="menuModal()">＋ 商品を追加</button>`;
   $('#main').innerHTML=S.settings.menuCats.map(cat=>{const it=S.menu.filter(m=>m.cat===cat);
-    return `<div class="panel"><h3>${esc(cat)} <span class="muted" style="font-weight:500;font-size:13px">${it.length}品</span></h3>${it.length?`<table class="t">${kindGroups(it).map(g=>`<tr class="kgrp"><td colspan="3">${kindHead(g,1)}</td></tr>`+g.items.map(m=>`<tr><td><span class="mi">${itemThumb(m)}${esc(m.name)}</span></td><td class="r num" style="width:150px">${m.askPrice?'<span class="tag o">注文のときに入力</span>':`<span class="pin">¥<input class="inp num" type="number" inputmode="numeric" value="${m.price}" onfocus="this.select()" onchange="setMenuPrice('${m.id}',this.value)"></span>`}</td><td class="r" style="width:150px"><button class="btn sm out" onclick="menuModal('${m.id}')">編集</button> <button class="btn sm dng" onclick="delMenu('${m.id}')">削除</button></td></tr>`).join('')).join('')}</table>`:'<div class="muted">商品なし</div>'}</div>`;}).join('')+
+    return `<div class="panel"><h3>${esc(cat)} <span class="muted" style="font-weight:500;font-size:13px">${it.length}品</span></h3>${it.length?`<table class="t">${kindGroups(it).map(g=>`<tr class="kgrp"><td colspan="3">${kindHead(g,1)}</td></tr>`+g.items.map(m=>`<tr><td><span class="mi">${itemThumb(m)}${esc(m.name)}${m.variants&&m.variants.length?`<span class="tag" style="margin-left:6px">${esc(m.variants.join('・'))}</span>`:''}</span></td><td class="r num" style="width:150px">${m.askPrice?'<span class="tag o">注文のときに入力</span>':`<span class="pin">¥<input class="inp num" type="number" inputmode="numeric" value="${m.price}" onfocus="this.select()" onchange="setMenuPrice('${m.id}',this.value)"></span>`}</td><td class="r" style="width:150px"><button class="btn sm out" onclick="menuModal('${m.id}')">編集</button> <button class="btn sm dng" onclick="delMenu('${m.id}')">削除</button></td></tr>`).join('')).join('')}</table>`:'<div class="muted">商品なし</div>'}</div>`;}).join('')+
   `<p class="muted" style="font-size:12.5px">金額は一覧の数字をタップしてそのまま直せます。値段がよく変わる商品は「編集」で「注文のときに金額を入れる」にできます。カテゴリは「設定」で変更できます。</p>`;
 }
 function menuModal(id){
@@ -1361,11 +1367,17 @@ function menuModal(id){
   <div class="field"><label>カテゴリ</label><select id="m_cat" class="inp">${S.settings.menuCats.map(c=>`<option ${c===m.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
   <div class="field"><label>商品名</label><input id="m_name" class="inp" value="${esc(m.name)}"></div>
   <div class="field"><label>価格（税込）</label><input id="m_price" class="inp num" type="number" inputmode="numeric" value="${m.price}"></div>
-  <label class="chk" style="margin:4px 0 0"><input id="m_ask" type="checkbox" ${m.askPrice?'checked':''}>注文のときに金額を入れる（値段が変わる商品・種類が多い商品向け）</label></div>
+  <label class="chk" style="margin:4px 0 0"><input id="m_ask" type="checkbox" ${m.askPrice?'checked':''}>注文のときに金額を入れる（値段が変わる商品・種類が多い商品向け）</label>
+  ${varField(m.variants,'m_var')}</div>
   <div class="mf"><button class="btn out" onclick="closeM()">やめる</button><button class="btn pri" onclick="saveMenu('${id||''}')">保存</button></div>`,true);
 }
+function parseVars(v){return String(v||'').split(/[,、，・\s]+/).map(x=>x.trim()).filter(Boolean);}
+function varField(vars,id,oninp){const v=(vars||[]).join(',');
+  return `<div class="field" style="margin-top:10px"><label>硬さ（種類）を注文のときに選ぶ　<span class="muted" style="font-weight:500">空欄なら選ばない</span></label>
+  <input id="${id}" class="inp" value="${esc(v)}" placeholder="例：S,M,H" ${oninp?`oninput="${oninp}"`:''}>
+  <div class="row" style="gap:6px;margin-top:6px">${[['S,M,H','S・M・H'],['SS,S,M,H','SS・S・M・H'],['S,M,H,ブレイク','S・M・H・ブレイク'],['','なし']].map(([a,l])=>`<button type="button" class="btn sm out" onclick="const e=document.getElementById('${id}');e.value='${a}';e.dispatchEvent(new Event('input'))">${l}</button>`).join('')}</div></div>`;}
 function setMenuPrice(id,v){const m=S.menu.find(x=>x.id===id);m.price=Math.max(0,+v||0);save();toast(m.name+' を '+yen(m.price)+' にしました');}
-function saveMenu(id){const f={cat:$('#m_cat').value,name:$('#m_name').value.trim(),price:+$('#m_price').value||0,askPrice:$('#m_ask').checked};if(!f.name){toast('商品名を入れてください');return;}
+function saveMenu(id){const f={cat:$('#m_cat').value,name:$('#m_name').value.trim(),price:+$('#m_price').value||0,askPrice:$('#m_ask').checked,variants:parseVars($('#m_var').value)};if(!f.name){toast('商品名を入れてください');return;}
   if(id)Object.assign(S.menu.find(x=>x.id===id),f);else S.menu.push(Object.assign({id:uid()},f));save();closeM();}
 
 
@@ -1416,7 +1428,7 @@ async function readPrice(canvas){
     return [...new Set(found.map(f=>f.v))].slice(0,5);
   }finally{await w.terminate();}
 }
-function regEdit(id){const m=S.menu.find(x=>x.id===id);reg={id,cat:m.cat,ask:!!m.askPrice,img:m.img||'',name:m.name,price:String(m.price),cands:[],step:'input',ocr:''};drawReg();}
+function regEdit(id){const m=S.menu.find(x=>x.id===id);reg={id,cat:m.cat,ask:!!m.askPrice,vars:m.variants||[],img:m.img||'',name:m.name,price:String(m.price),cands:[],step:'input',ocr:''};drawReg();}
 function drawReg(){
   const r=reg;
   if(r.step==='confirm'){
@@ -1424,7 +1436,7 @@ function drawReg(){
     <div class="mb"><div class="confirm">${r.img?`<img src="${r.img}" alt="">`:`<div class="gnoimg">${itemIcon({name:r.name,cat:r.cat||'物販'})}</div>`}
       <div><div class="muted" style="font-size:13px">カテゴリ</div><div style="font-weight:700;margin-bottom:10px">${esc(r.cat||'物販')}　<span class="muted" style="font-weight:500">（${esc(itemKind({name:r.name,cat:r.cat||'物販'}).l)}）</span></div>
       <div class="muted" style="font-size:13px">商品名</div><div class="big" style="font-size:26px">${esc(r.name)}</div>
-      <div class="muted" style="font-size:13px;margin-top:10px">価格（税込）</div><div class="big num">${yen(+r.price)}</div>${r.ask?'<div class="tag o" style="margin-top:6px">注文のときに金額を入れる</div>':''}</div></div>
+      <div class="muted" style="font-size:13px;margin-top:10px">価格（税込）</div><div class="big num">${yen(+r.price)}</div>${r.ask?'<div class="tag o" style="margin-top:6px">注文のときに金額を入れる</div>':''}${r.vars&&r.vars.length?`<div class="tag" style="margin-top:6px">硬さ：${esc(r.vars.join('・'))}</div>`:''}</div></div>
       <p class="muted" style="margin-bottom:0">この内容で${r.id?'更新':'登録'}してよろしいですか？</p></div>
     <div class="mf"><button class="btn out" onclick="reg.step='input';drawReg()">戻って直す</button><button class="btn ok lg" onclick="regSave()">この内容で${r.id?'更新':'登録'}する</button></div>`,true);
     return;
@@ -1439,6 +1451,7 @@ function drawReg(){
       <div class="field"><label>商品名（手入力）</label><input id="rg_name" class="inp" style="font-size:18px" value="${esc(r.name)}" placeholder="例：チョーク（青）" oninput="reg.name=this.value"></div>
       <div class="field"><label>価格（税込）</label><input id="rg_price" class="inp num" style="font-size:24px;font-weight:700" type="number" inputmode="numeric" value="${esc(r.price)}" placeholder="0" oninput="reg.price=this.value"></div>
       <label class="chk" style="margin:0 0 10px"><input type="checkbox" ${r.ask?'checked':''} onchange="reg.ask=this.checked">注文のときに金額を入れる（値段が変わる商品）</label>
+      ${varField(r.vars,'rg_var',"reg.vars=parseVars(this.value)")}
       <div style="margin-bottom:8px">${ocrMsg}</div>
       ${r.cands.length>1?`<div class="row" style="gap:6px"><span class="muted" style="font-size:13px">ほかの候補：</span>${r.cands.map(v=>`<button class="btn sm ${String(v)===r.price?'pri':'out'}" onclick="reg.price='${v}';drawReg()">${yen(v)}</button>`).join('')}</div>`:''}
     </div></div></div>
@@ -1448,7 +1461,7 @@ function drawReg(){
 function regNext(){reg.name=($('#rg_name').value||'').trim();reg.price=$('#rg_price').value;
   if(!reg.name){toast('商品名を入れてください');return;}if(reg.price===''||isNaN(+reg.price)){toast('価格を入れてください');return;}
   reg.step='confirm';drawReg();}
-function regSave(){const f={cat:reg.cat||'物販',name:reg.name,price:Math.round(+reg.price),img:reg.img||'',askPrice:!!reg.ask};
+function regSave(){const f={cat:reg.cat||'物販',name:reg.name,price:Math.round(+reg.price),img:reg.img||'',askPrice:!!reg.ask,variants:reg.vars||[]};
   if(reg.id)Object.assign(S.menu.find(x=>x.id===reg.id),f);else S.menu.push(Object.assign({id:uid()},f));
   if(!S.settings.menuCats.includes('物販'))S.settings.menuCats.push('物販');
   try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){toast('保存できませんでした（写真が多すぎる可能性があります）');return;}
@@ -1569,6 +1582,10 @@ function dlg(msg,input,def,num){return new Promise(res=>{
   $('#dlgn').onclick=()=>done(input?null:false);$('#dlgy').onclick=()=>done(input?i.value:true);
   if(i)i.onkeydown=e=>{if(e.key==='Enter')done(i.value);};
 });}
+function pick(msg,opts){return new Promise(res=>{const o=$('#ov2');
+  o.innerHTML=`<div class="mdl narrow" style="width:min(460px,100%)"><div class="mb" style="padding:22px 22px 10px"><div style="font-size:16px;font-weight:700;margin-bottom:12px">${esc(msg)}</div><div class="pickg">${opts.map((v,k)=>`<button class="btn out lg" data-k="${k}">${esc(v)}</button>`).join('')}</div></div>
+  <div class="mf" style="border:none"><button class="btn out" id="pkn">キャンセル</button></div></div>`;o.classList.add('on');
+  const done=v=>{o.classList.remove('on');o.innerHTML='';res(v);};$('#pkn').onclick=()=>done(null);o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>done(opts[+b.dataset.k]));});}
 const conf=m=>dlg(m,false);const ask=(m,d,n)=>dlg(m,true,d,n);
 
 
