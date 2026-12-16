@@ -143,7 +143,7 @@ input,select{background:#fff;color:#0b1c38;border:2px solid rgba(10,15,28,.15);b
 .end.res{background:var(--y);color:var(--blk);border-color:var(--y)}
 .small{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;min-height:0}
 .small button{border-radius:10px;font-family:"Inter Tight","Zen Kaku Gothic New";font-size:clamp(16px,1.9vw,24px);line-height:1.15;padding:4px;min-height:44px;color:#fff}
-.b-minus{background:var(--r)}#bUndo,#bQuiet{grid-column:1/-1}.b-quiet{background:#2a3550;display:flex!important;align-items:center;justify-content:center;gap:8px;font-weight:900}.b-quiet svg{width:1.2em;height:1.2em;flex:none}.b-quiet.off{background:var(--r)}.b-back{background:#1b2740}.b-sheet{background:#0b3f8c}.b-menu{background:#000}
+.b-minus{background:var(--r)}#bUndo,#bQuiet{grid-column:1/-1}.b-quiet{background:#2a3550;display:flex!important;align-items:center;justify-content:center;gap:8px;font-weight:900}.b-quiet svg{width:1.2em;height:1.2em;flex:none}.b-quiet span{display:flex;flex-direction:column;line-height:1.1}.b-quiet small{font-size:.55em;font-weight:700;opacity:.8}.b-back{background:#1b2740}.b-sheet{background:#0b3f8c}.b-menu{background:#000}
 /* result & history & modals */
 .card{background:var(--card);color:var(--cink);border-radius:20px;padding:clamp(18px,3vw,30px);max-width:860px;margin:0 auto}
 .card h2{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 6px}
@@ -628,7 +628,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
       <button class="cell end res" id="bMiss" hidden>Result</button>
       <div class="small">
         <button class="cell b-back" id="bUndo">戻す</button>
-        <button class="cell b-quiet" id="bQuiet" aria-label="音声のON/OFF"></button>
+        <button class="cell b-quiet" id="bQuiet" aria-label="声が出ないときに押す（読み上げを直す）"></button>
         <a class="cell b-home" id="bHome" href="./" title="REST Billiard Scoreのメイン画面へ"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg><span>REST</span></a>
         <button class="cell b-sheet" id="bSheet">Avg</button>
         <button class="cell b-menu" id="bMenu">設定</button>
@@ -1020,9 +1020,9 @@ let ctts=null,cdl=null;
 (async()=>{try{if(window.claude&&window.claude.use){cdl=await window.claude.use('downloads');const b=document.querySelectorAll('.csvb');b.forEach(x=>x.hidden=false)}}catch(e){}})();
 const CV={airy:'Claude（airy・やわらかい）',glassy:'Claude（glassy・すっきり）',buttery:'Claude（buttery・なめらか）',rounded:'Claude（rounded・まるい）'};
 const voiceChoice=()=>store.get('voiceName',ctts?'claude:airy':'');
-let clkVoice=store.get('clkVoice',true),quiet=store.get('quiet',false);
+let clkVoice=store.get('clkVoice',true);
 function say(t,kind){setTimeout(()=>sayNow(t,kind),0)}
-function sayNow(t,kind){t=String(t).replace(/\d+/g,m=>nw(+m));if(quiet)return;if(kind==='clock'?!clkVoice:!voice)return;
+function sayNow(t,kind){t=String(t).replace(/\d+/g,m=>nw(+m));if(kind==='clock'?!clkVoice:!voice)return;
   const ch=voiceChoice();
   if(ctts&&ch.startsWith('claude:')){try{ctts.speak(t,{voice:ch.slice(7),language:'en',rate:1.05}).catch(e=>{if(e&&e.code==='not_granted'){ctts=null;fillVoices()}if(e&&(e.code==='not_granted'||e.code==='rate_limited'))sysSay(t)})}catch(e){sysSay(t)}return}
   sysSay(t)}
@@ -1430,10 +1430,10 @@ $('sClose').onclick=()=>$('mSheet').classList.remove('on');
 $('bMenu').onclick=()=>$('mMenu').classList.add('on');
 $('oVoice').checked=voice;
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
-function renderQuiet(){const b=$('bQuiet');if(!b)return;b.classList.toggle('off',quiet);b.innerHTML=SPK+(quiet?'<path d="M16 9l5 6M21 9l-5 6"/>':'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>')+'</svg><span>'+(quiet?'音声OFF':'音声ON')+'</span>'}
+function renderQuiet(){const b=$('bQuiet');if(!b)return;b.innerHTML=SPK+'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span>声を直す<small>声が出ないとき</small></span>'}
 function renderMute(){const b=$('bMute');b.classList.toggle('off',!clkVoice);b.title=clkVoice?'ショットクロックの音声 ON':'ショットクロックの音声 OFF';b.innerHTML=SPK+(clkVoice?'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>':'<path d="M16 9l5 6M21 9l-5 6"/></svg>');$('oVoice').checked=voice}
 renderMute();renderQuiet();
-$('bQuiet').onclick=e=>{e.stopPropagation();quiet=!quiet;store.set('quiet',quiet);renderQuiet();if(quiet){try{speechSynthesis.cancel()}catch(x){}try{if(avAudio){avAudio.pause();avAudio=null}avSeq++}catch(x){}try{if(ctts)ctts.stop()}catch(x){}toast('音声OFF（もう一度押すと戻ります）')}else{toast('音声ON');say('Nice run!')}};
+$('bQuiet').onclick=e=>{e.stopPropagation();$('bVoiceFix').onclick()};
 $('bMute').onclick=e=>{e.stopPropagation();clkVoice=!clkVoice;store.set('clkVoice',clkVoice);renderMute();$('oClkVoice').checked=clkVoice;if(clkVoice)say('Ten seconds','clock');toast(clkVoice?'ショットクロックの音声 ON':'ショットクロックの音声 OFF（得点の読み上げはそのまま）')};
 $('uVoiceSel').onchange=e=>{store.set('voiceName',e.target.value);say('Nice run!')};
 $('bMenu').addEventListener('click',fillVoices);
