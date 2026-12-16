@@ -705,6 +705,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
         <label class="chk"><input type="checkbox" id="oClkVoice">ショットクロックの音声（Ten seconds・Time）</label>
         <label>読み上げの声<select id="uVoiceSel"></select></label>
         <button type="button" class="lockbtn" id="bVoiceTest">声を試す</button>
+        <button type="button" class="lockbtn" id="bVoiceFix">声が出ないときは「声を直す」</button>
         <p class="vnote" id="voiceNote" hidden>この端末（ブラウザ）には英語の読み上げ用の声が入っていません。このままだと日本語の声で読むか、音が出ない場合があります。<br>
         ・<b>iPad / iPhone：</b>設定 → アクセシビリティ → 読み上げコンテンツ → 声 → 英語 →「Samantha」などをダウンロード<br>
         ・<b>Android：</b>設定 → 言語と入力 → テキスト読み上げ → Google音声サービスで英語（米国）の音声をダウンロード<br>
@@ -1041,9 +1042,29 @@ async function avInstall(){const st=$('appVoiceSt'),btn=$('bAppVoice');btn.disab
     const W=AV_WARM();for(let i=0;i<W.length;i++){st.textContent=`声を作成中 ${i+1}/${W.length}`;URL.revokeObjectURL(await avClip(W[i]))}
     avReady=true;store.set('appVoice',true);st.textContent='入りました';fillVoices();avSay('Three points. Nice run!')}
   catch(e){st.textContent='失敗しました（Wi-Fiを確認して、もう一度押してください）'}btn.disabled=false}
-function sysSay(t){if(!enVoices().length&&avReady){avSay(t);return}if(!enVoices().length&&!warnedVoice){warnedVoice=true;toast('この端末には英語の声がありません（設定タブを見てください）')}try{const sy=window.speechSynthesis;if(!sy)return;
-  const v=pickVoice();
-  sy.cancel();const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=1;u.pitch=1.1;sy.speak(u)}catch(e){}}
+/* 端末の読み上げ（iPad/Androidの声）。読み上げが途中で黙ってしまう不具合への対策つき：
+   - 話し始め（onstart）が2秒来なければ「詰まった」とみなし、止めてから1回だけ言い直す
+   - 詰まったあとや、画面を開き直したあとは、次に画面を触ったときに読み上げを起こし直す（iPadは指で触った瞬間でないと声を出し直せない）
+   - 2回続けて直らなければ、アプリ内の英語の声（入れてある場合）で読む */
+let ttsFails=0,ttsPrime=true,ttsWarned=false;
+function ttsReset(){const sy=window.speechSynthesis;if(!sy)return;try{sy.cancel()}catch(e){}try{sy.resume()}catch(e){}try{sy.getVoices()}catch(e){}}
+function ttsWake(){const sy=window.speechSynthesis;if(!sy||!ttsPrime)return;ttsPrime=false;ttsReset();
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.rate=2;const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';sy.speak(u)}catch(e){}}
+document.addEventListener('pointerdown',ttsWake,true);document.addEventListener('touchstart',ttsWake,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){ttsPrime=true;ttsReset()}});
+window.addEventListener('pageshow',()=>{ttsPrime=true});
+function sysSay(t,retry){if(!enVoices().length&&avReady){avSay(t);return}if(!enVoices().length&&!warnedVoice){warnedVoice=true;toast('この端末には英語の声がありません（設定タブを見てください）')}
+  const sy=window.speechSynthesis;if(!sy)return;
+  let done=false;
+  const stuck=()=>{if(done)return;done=true;ttsFails++;ttsPrime=true;ttsReset();
+    if(!retry){setTimeout(()=>sysSay(t,true),150);return}
+    if(avReady){avSay(t);return}
+    if(ttsFails>=2&&!ttsWarned){ttsWarned=true;toast('読み上げが止まりました。画面をどこか一度タップすると直ります（直らないときは設定の「声を直す」）')}};
+  try{const v=pickVoice();ttsReset();
+    const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=1;u.pitch=1.1;
+    u.onstart=()=>{done=true;ttsFails=0;ttsWarned=false};
+    u.onerror=e=>{const c=e&&e.error;if(c==='interrupted'||c==='canceled')return;stuck()};
+    sy.speak(u);setTimeout(()=>{if(!done)stuck()},2000)}catch(e){stuck()}}
 function fillVoices(){const sel=document.getElementById('uVoiceSel');if(!sel)return;const vs=enVoices(),cur=pickVoice(),ch=voiceChoice();
   sel.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${cur&&v.name===cur.name?'selected':''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join(''):'<option>英語の声が見つかりません</option>';
   if(ctts)sel.innerHTML=Object.entries(CV).map(([k,l])=>`<option value="claude:${k}" ${ch==='claude:'+k?'selected':''}>${l}</option>`).join('')+(vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${!ch.startsWith('claude:')&&cur&&v.name===cur.name?'selected':''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join(''):'');
@@ -1414,6 +1435,7 @@ $('bMute').onclick=e=>{e.stopPropagation();clkVoice=!clkVoice;store.set('clkVoic
 $('uVoiceSel').onchange=e=>{store.set('voiceName',e.target.value);say('Nice run!')};
 $('bMenu').addEventListener('click',fillVoices);
 $('oClkVoice').checked=clkVoice;$('oClkVoice').onchange=e=>{clkVoice=e.target.checked;store.set('clkVoice',clkVoice);renderMute()};
+$('bVoiceFix').onclick=()=>{ttsFails=0;ttsWarned=false;ttsPrime=true;ttsWake();warnedVoice=false;fillVoices();setTimeout(()=>{sayNow('Sound check. Three points.');toast('読み上げを起こし直しました。声が出れば直っています')},300)};
 $('oVoice').onchange=e=>{voice=e.target.checked;store.set('voice',voice);renderMute();if(voice)say('Nice run!')};
 $('bAppVoice').onclick=avInstall;
 $('bVoiceTest').onclick=()=>{const was=voice;voice=true;say('Three points. Nice run!');voice=was};
