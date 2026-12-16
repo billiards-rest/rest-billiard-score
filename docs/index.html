@@ -3454,7 +3454,8 @@ LE_ANN.home="📱【REST Billiard Score】アプリみたいにアイコンか�
 var lineLog=store.get("cb_linelog",[]),lineTpls=store.get("cb_linetpl",[]),lineLogDb=null,lineTplDb=null,lnOpen=null;
 const GAME_JA={"9":"9ボール","8":"8ボール","10":"10ボール","bowl":"ボーラード"};
 function lnTourDefaults(){
-  const c=entryCfg&&entryCfg.name?entryCfg:null;
+  /* 終わった大会（日付が過ぎた受付）は使わず、次の第3土曜日の大会として作る */
+  const c=entryCfg&&entryCfg.name&&!entryDatePassed(entryCfg)?entryCfg:null;
   return {name:c?c.name:`第${nextTourNo()}回ハウストーナメント`,game:c?(entryGameLabel()||""):(()=>{try{return tour&&tourGameFmt().game==="9"?"8ボール":"9ボール"}catch(e){return "9ボール"}})(),when:c?(c.when||""):nextThirdSat(),fee:c?(c.fee||""):"￥2,000",note:c?(c.note||""):"12:30より練習可",dead:""};
 }
 function lnTourVals(){return {name:$("lnTName").value.trim(),game:$("lnTGame").value.trim(),when:$("lnTWhen").value.trim(),fee:$("lnTFee").value.trim(),note:$("lnTNote").value.trim(),dead:$("lnTDead").value.trim()}}
@@ -3579,7 +3580,8 @@ function renderEntryAdmin(){
   entryToTour(false);
   $("eClose").hidden=!(entryCfg&&entryCfg.open&&entryList().length);
   if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#entryAdmin"))return;
-  const c=entryCfg||{};$("eGame").value=c.game||"9";$("eFmt").value=c.fmt||"long";$("eFmt").disabled=$("eGame").value==="bowl";$("eName").value=c.name||`第${nextTourNo()}回ハウストーナメント`;$("eWhen").value=c.name?(c.when||""):nextThirdSat();$("eFee").value=c.name?(c.fee||""):"￥2,000";$("eNote").value=c.name?(c.note||""):"12:30より練習可";$("eCap").value=c.cap||"";
+  /* 日付が過ぎた受付は終わった大会：大会名・日時は次の第3土曜日の大会のものを出す */
+  const old=!!(entryCfg&&entryCfg.name&&entryDatePassed(entryCfg)),c=old?Object.assign({},entryCfg,{name:"",when:"",note:"",open:true}):(entryCfg||{});$("eGame").value=c.game||"9";$("eFmt").value=c.fmt||"long";$("eFmt").disabled=$("eGame").value==="bowl";$("eName").value=c.name||`第${nextTourNo()}回ハウストーナメント`;$("eWhen").value=c.name?(c.when||""):nextThirdSat();$("eFee").value=c.name?(c.fee||""):"￥2,000";$("eNote").value=c.name?(c.note||""):"12:30より練習可";$("eCap").value=c.cap||"";
   $("eOpen").checked=c.name?!!c.open:true;$("eEnd").hidden=!c.name;
   $("eMsg").textContent=c.name?`いま「${c.name}」（${entryGameLabel()||"種目なし"}）の受付${c.open?"中":"を止めています"}。エントリー ${entryList().length}人。`:"まだ受付をしていません。";
 }
@@ -3594,8 +3596,8 @@ function saveEntryCfg(fresh){
 $("eSave").onclick=()=>{
   /* 大会名を変えて「保存」すると、前の大会のエントリーをそのまま引き継いでしまうので確かめる */
   const nm=$("eName").value.trim();
-  if(entryCfg&&entryCfg.name&&nm&&nm!==entryCfg.name&&entryList().length){
-    if(confirm(`大会名が「${entryCfg.name}」から「${nm}」に変わります。\n\n新しい大会として受付を始めますか？\n（OK：エントリー0人から始める ／ キャンセル：今の${entryList().length}人のエントリーをそのまま残して名前だけ直す）`)){saveEntryCfg(true);return}
+  if(entryCfg&&entryCfg.name&&nm&&(nm!==entryCfg.name||entryDatePassed(entryCfg))&&entryList().length){
+    if(confirm(`${nm!==entryCfg.name?`大会名が「${entryCfg.name}」から「${nm}」に変わります。`:`「${entryCfg.name}」の日付（${entryCfg.when}）は過ぎています。`}\n\n新しい大会として受付を始めますか？\n（OK：エントリー0人から始める ／ キャンセル：今の${entryList().length}人のエントリーをそのまま残して名前だけ直す）`)){saveEntryCfg(true);return}
   }
   saveEntryCfg(false)};
 $("eGame").addEventListener("change",()=>{$("eFmt").disabled=$("eGame").value==="bowl"});
@@ -3605,7 +3607,10 @@ $("tPlayers").addEventListener("input",()=>{tManual=true});
 let eNewArmed=false;
 $("eNew").onclick=()=>{
   if(entryCfg&&entryList().length&&!eNewArmed){eNewArmed=true;$("eNew").textContent="もう一度押して新しく始める";$("eMsg").textContent="今の大会のエントリー一覧は表示されなくなります。";setTimeout(()=>{eNewArmed=false;$("eNew").textContent="新しい大会として受付を始める"},4000);return}
-  eNewArmed=false;$("eNew").textContent="新しい大会として受付を始める";saveEntryCfg(true);
+  eNewArmed=false;$("eNew").textContent="新しい大会として受付を始める";
+  /* 新しい大会：前の大会の名前・日時のままなら、次の第3土曜日の大会に入れ替える */
+  if(entryCfg){if($("eWhen").value.trim()===(entryCfg.when||"")||!$("eWhen").value.trim())$("eWhen").value=nextThirdSat();if($("eName").value.trim()===entryCfg.name)$("eName").value=`第${nextTourNo()}回ハウストーナメント`}
+  saveEntryCfg(true);
 };
 let eEndArmed=false;
 $("eEnd").onclick=()=>{
