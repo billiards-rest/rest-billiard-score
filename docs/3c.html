@@ -1078,7 +1078,7 @@ const tier=r=>r>=15?'Incredible!':r>=10?'Amazing!':r>=8?'Excellent!':r>=5?'Great
 const MS={3:['NICE RUN!','Nice run!',1],5:['GREAT RUN!','Great run!',2],8:['EXCELLENT!','Excellent!',3],10:['AMAZING!','Amazing!',4]};
 function callout(p){
   const r=G.run,left=p.target-p.score,now=Date.now();
-  const m=MS[r]||(r>10&&r%5===0?['INCREDIBLE!','Incredible!',4]:null);
+  const m=G.lg?null:(MS[r]||(r>10&&r%5===0?['INCREDIBLE!','Incredible!',4]:null));
   const more=left>=1&&left<=3?`${['','one','two','three'][left]} more`:'';
   if(m){say(more||String(r));fx={i:G.turn,text:m[0],sub:`${r} RUN${more?' ・ '+more.toUpperCase():''}`,lv:m[2],t:now};if(m[2]>=4)burst(m[0],r)}
   else if(left<=0){say(`${r}. Game!${tier(r)&&!(G&&G.lg)?' '+tier(r):''}`);fx={i:G.turn,text:'GAME!',lv:2,t:now}}
