@@ -1842,7 +1842,7 @@ function showPage(p){
   if(p==="rate")renderMe();
   if(p==="rules"){ruleGame=cfg.game;renderRules()}
   if(p==="sched"){if(!schedView){let v=null;try{v=sessionStorage.getItem("cb_sview")}catch(e){}setSchedView(v||((!sched.items.length&&tour)?"tour":"league"))}else setSchedView(schedView)}
-  if(p==="settings"){renderSched();renderTour();if(window.restGate)window.restGate.mountAdmin($("devAdmin"))}
+  if(p==="settings"){renderSched();renderTour();if(window.restGate)window.restGate.mountAdmin($("devAdmin"));lnLoadDrafts()}
   try{sessionStorage.setItem("cb_page",p)}catch(e){}
   window.scrollTo(0,0);
 }
@@ -3492,6 +3492,8 @@ const LN_BUILTIN=[
   {k:"blank",n:"白紙から書く",f:()=>""}];
 function lnRenderTpl(){
   const sel=$("lnTpl"),v=sel.value||"tour";sel.innerHTML="";
+  if(lineDrafts.length){const g0=document.createElement("optgroup");g0.label="Claudeから届いた文面";
+    lineDrafts.forEach(t=>{const o=document.createElement("option");o.value="c:"+t.id;o.textContent=(lnSeenDraft(t.id)?"":"🆕 ")+t.name;g0.appendChild(o)});sel.appendChild(g0)}
   const g1=document.createElement("optgroup");g1.label="お店のフォーマット";
   LN_BUILTIN.forEach(t=>{const o=document.createElement("option");o.value=t.k;o.textContent=t.n;g1.appendChild(o)});sel.appendChild(g1);
   if(lineTpls.length){const g2=document.createElement("optgroup");g2.label="保存したフォーマット";
@@ -3503,9 +3505,22 @@ function lnApply(){
   $("lnTourBox").hidden=!(b&&b.tour);$("lnDelTpl").hidden=!k.startsWith("u:");
   if(b&&b.tour&&!$("lnTName").value){const d=lnTourDefaults();$("lnTName").value=d.name;$("lnTGame").value=d.game;$("lnTWhen").value=d.when;$("lnTFee").value=d.fee;$("lnTNote").value=d.note;$("lnTDead").value=d.dead}
   if(b){$("lnText").value=b.f();return}
+  const c=lineDrafts.find(t=>"c:"+t.id===k);if(c){$("lnText").value=c.text;lnMarkDraft(c.id);return}
   const u=lineTpls.find(t=>"u:"+t.id===k);$("lnText").value=u?u.text:"";
 }
-function lnTitle(){const o=$("lnTpl").selectedOptions[0];return o?o.textContent:"文面"}
+/* Claudeが作ったLINEの文面：GitHubの line-drafts.json に置かれたものを、設定を開くたびに読み込む。新しいものは最初から選ばれた状態になる */
+var lineDrafts=[];
+function lnSeenDraft(id){return (store.get("cb_lnseen",[])||[]).includes(id)}
+function lnMarkDraft(id){const a=store.get("cb_lnseen",[])||[];if(!a.includes(id))store.set("cb_lnseen",[...a,id].slice(-100))}
+function lnLoadDrafts(){
+  fetch("line-drafts.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():[]).then(list=>{
+    lineDrafts=(Array.isArray(list)?list:[]).filter(t=>t&&t.id&&t.text).sort((a,b)=>(b.at||"").localeCompare(a.at||""));
+    const fresh=lineDrafts.find(t=>!lnSeenDraft(t.id));
+    lnRenderTpl();
+    if(fresh&&!$("lnText").matches(":focus")){$("lnTpl").value="c:"+fresh.id;lnApply();toast(`Claudeから新しい文面「${fresh.name}」が届いています`)}
+  }).catch(()=>{});
+}
+function lnTitle(){const o=$("lnTpl").selectedOptions[0];return o?o.textContent.replace(/^🆕 /,""):"文面"}
 function lnSaveLog(){if(lineLogDb)lineLogDb.set({list:lineLog}).catch(()=>{});store.set("cb_linelog",lineLog)}
 function lnSaveTpls(){if(lineTplDb)lineTplDb.set({list:lineTpls}).catch(()=>toast("保存できませんでした"));store.set("cb_linetpl",lineTpls)}
 function logLine(title,text,how){
