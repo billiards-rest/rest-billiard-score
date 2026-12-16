@@ -1430,7 +1430,7 @@ $('sClose').onclick=()=>$('mSheet').classList.remove('on');
 $('bMenu').onclick=()=>$('mMenu').classList.add('on');
 $('oVoice').checked=voice;
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>';
-function renderQuiet(){const b=$('bQuiet');if(!b)return;b.innerHTML=SPK+'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span>声を直す<small>声が出ないとき</small></span>'}
+function renderQuiet(){const b=$('bQuiet');if(!b)return;b.innerHTML=SPK+'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span>音声を直す<small>声が出ないとき</small></span>'}
 function renderMute(){const b=$('bMute');b.classList.toggle('off',!clkVoice);b.title=clkVoice?'ショットクロックの音声 ON':'ショットクロックの音声 OFF';b.innerHTML=SPK+(clkVoice?'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>':'<path d="M16 9l5 6M21 9l-5 6"/></svg>');$('oVoice').checked=voice}
 renderMute();renderQuiet();
 $('bQuiet').onclick=e=>{e.stopPropagation();$('bVoiceFix').onclick()};
