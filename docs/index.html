@@ -3591,7 +3591,13 @@ function saveEntryCfg(fresh){
   if(entryDb)entryDb.set(entryCfg).then(()=>toast(fresh?"新しい大会の受付を始めました":"保存しました")).catch(()=>toast("保存できませんでした"));
   if(document.activeElement)document.activeElement.blur();renderEntry();
 }
-$("eSave").onclick=()=>saveEntryCfg(false);
+$("eSave").onclick=()=>{
+  /* 大会名を変えて「保存」すると、前の大会のエントリーをそのまま引き継いでしまうので確かめる */
+  const nm=$("eName").value.trim();
+  if(entryCfg&&entryCfg.name&&nm&&nm!==entryCfg.name&&entryList().length){
+    if(confirm(`大会名が「${entryCfg.name}」から「${nm}」に変わります。\n\n新しい大会として受付を始めますか？\n（OK：エントリー0人から始める ／ キャンセル：今の${entryList().length}人のエントリーをそのまま残して名前だけ直す）`)){saveEntryCfg(true);return}
+  }
+  saveEntryCfg(false)};
 $("eGame").addEventListener("change",()=>{$("eFmt").disabled=$("eGame").value==="bowl"});
 $("eClose").onclick=()=>{$("eOpen").checked=false;saveEntryCfg(false);tManual=false;entryToTour(true);
   $("tourAdmin").scrollIntoView({behavior:"smooth",block:"start"});toast("受付を締め切りました。エントリーした人をトーナメントに入れました")};
