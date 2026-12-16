@@ -54,7 +54,8 @@ service cloud.firestore {
     match /bowl/{id}        { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
     match /tourResults/{id} { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
     // 大会のエントリー：承認された端末が見られる・エントリーできる・取り消せる
-    match /entries/{id}     { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
+    // ハウストーナメントのエントリーだけは、承認前の端末でもできる（匿名ログインしていれば）
+    match /entries/{id}     { allow read: if request.auth != null; allow create, update: if request.auth != null && okDoc(); allow delete: if request.auth != null; }
     // スリークッション：試合記録・選手の登録・リーグ戦（5台で共有）
     match /tcGames/{id}     { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
     match /tcPlayers/{id}   { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
@@ -64,7 +65,7 @@ service cloud.firestore {
 
     // チーム・メンバー・日程・トーナメント・アプリの設定：見るのは承認された端末、変えられるのは管理者だけ
     match /config/{id} {
-      allow read: if approved();
+      allow read: if approved() || (id == "entry" && request.auth != null);
       allow create, update: if isOwner() && okDoc();
       allow delete: if isOwner();
     }

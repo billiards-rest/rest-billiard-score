@@ -37,9 +37,9 @@
 
   /* ---------- 画面 ---------- */
   const css = `
-#rgate{position:fixed;inset:0;z-index:2147483000;background:#0b3f8c;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow:auto}
+#rgate{position:fixed;inset:0;z-index:2147483000;background:#0b3f8c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:16px;padding:24px;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow:auto}
 #rgate[hidden]{display:none}
-#rgate .rg-box{width:100%;max-width:420px;background:#fff;color:#14213d;border-radius:20px;padding:28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.35);margin:auto}
+#rgate .rg-box{box-sizing:border-box;width:100%;max-width:420px;background:#fff;color:#14213d;border-radius:20px;padding:28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.35);margin:0 auto}
 #rgate h1{margin:0 0 4px;font-size:22px;font-weight:900;color:#0b3f8c}
 #rgate .rg-app{font-size:13px;font-weight:800;color:#d9a000;margin:0 0 14px;letter-spacing:.08em}
 #rgate p{margin:0 0 14px;font-size:15px;line-height:1.7}
@@ -55,6 +55,14 @@
 #rgate .rg-dot{width:10px;height:10px;border-radius:50%;background:#f5b700;animation:rgp 1.2s infinite}
 @keyframes rgp{50%{opacity:.25}}
 #rgate .rg-adm{border-top:1px solid #e3e8f2;margin-top:16px;padding-top:8px}
+#rgate .rg-ent h2{margin:0 0 4px;font-size:20px;font-weight:900}
+#rgate .rg-tag{display:inline-block;background:#2e9e5b;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;margin:0 6px 8px 0}
+#rgate .rg-tag.off{background:#8a93a8}
+#rgate .rg-meta{font-size:14px;color:#44506a;margin:0 0 8px}
+#rgate .rg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px;padding:0;list-style:none}
+#rgate .rg-chips li{background:#eef3fb;border-radius:999px;padding:5px 12px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px}
+#rgate .rg-chips li.mine{background:#ffe48a}
+#rgate .rg-chips button{width:auto;min-height:0;background:none;color:#d22;font-size:13px;padding:0 2px}
 #rgate .rg-small{font-size:12px;color:#66708a;margin:6px 0 0}
 `;
   let el = null;
@@ -72,8 +80,8 @@
       mount();
       if (shown !== key) {
         shown = key;
-        el.innerHTML = `<div class="rg-box"><h1>ビリヤードREST</h1><div class="rg-app">${APP === "3C" ? "REST 3C SCORE" : "REST BILLIARD SCORE"}</div>${html}${admHTML()}</div>`;
-        wireAdm(); if (after) after();
+        el.innerHTML = `${key === "ng" ? "" : `<div class="rg-box rg-ent" id="rgEntry" hidden></div>`}<div class="rg-box"><h1>ビリヤードREST</h1><div class="rg-app">${APP === "3C" ? "REST 3C SCORE" : "REST BILLIARD SCORE"}</div>${html}${admHTML()}</div>`;
+        wireAdm(); if (after) after(); startEntry(); drawEntry();
       }
       el.hidden = false;
     };
@@ -135,6 +143,48 @@
     <div class="rg-who">${esc(d.name || "")} さん</div><div class="rg-wait"><span class="rg-dot"></span>承認を待っています</div>
     <p class="rg-small">お店のスタッフに「申請しました」と声をかけてください。</p>`);
   const ngScreen = () => show("ng", `<p>この端末ではご利用いただけません。<br>ご不明な点はビリヤードRESTまでお問い合わせください。</p>`);
+
+  /* ---------- ハウストーナメントのエントリー（承認前でもできる） ---------- */
+  const dec = (d) => { try { const x = d.data(); return x && typeof x.j === "string" ? JSON.parse(x.j) : x; } catch (e) { return null; } };
+  let eCfg = null, eList = [], eOn = false;
+  const mine = () => { try { return JSON.parse(LS.get("rgxEntries") || "[]"); } catch (e) { return []; } };
+  function startEntry() {
+    if (eOn) return; eOn = true;
+    db.collection("config").doc("entry").onSnapshot((s) => { eCfg = s.exists ? dec(s) : null; drawEntry(); }, () => {});
+    db.collection("entries").onSnapshot((q) => { eList = q.docs.map(dec).filter(Boolean); drawEntry(); }, () => {});
+  }
+  function drawEntry() {
+    const box = document.getElementById("rgEntry"); if (!box) return;
+    if (!eCfg || !eCfg.id || !eCfg.name || !eCfg.open) { box.hidden = true; return; }
+    const L = eList.filter((e) => e && e.eid === eCfg.id && e.name && e.kind !== "team").sort((a, b) => (a.at || 0) - (b.at || 0));
+    const full = !!eCfg.cap && L.length >= eCfg.cap, my = mine();
+    box.hidden = false;
+    box.innerHTML = `<span class="rg-tag ${full ? "off" : ""}">${full ? "定員に達しました" : "エントリー受付中"}</span><h2>${esc(eCfg.name)}</h2>
+      <p class="rg-meta">${esc([eCfg.when, eCfg.fee && "参加費 " + eCfg.fee, eCfg.note].filter(Boolean).join(" ・ "))}</p>
+      <p class="rg-meta"><b>エントリー ${L.length}人${eCfg.cap ? ` ／ 定員 ${eCfg.cap}人` : ""}</b></p>
+      ${L.length ? `<ul class="rg-chips">${L.map((e) => `<li class="${my.includes(e.id) ? "mine" : ""}">${esc(e.name)}${my.includes(e.id) ? `<button type="button" data-rgcan="${esc(e.id)}">取消</button>` : ""}</li>`).join("")}</ul>` : ""}
+      ${full ? "" : `<input id="rgxEnName" maxlength="20" placeholder="エントリーする人の名前" value="${esc(LS.get("rgxName") || "")}"><div class="rg-err" id="rgxEnErr"></div><button class="rg-pri" type="button" id="rgxEnOk">エントリーする</button>
+      <p class="rg-small">大会のエントリーは、アプリの承認を待たずにできます。</p>`}`;
+    box.querySelectorAll("[data-rgcan]").forEach((b) => b.onclick = () => {
+      if (!confirm("エントリーを取り消しますか？")) return;
+      const id = b.dataset.rgcan;
+      db.collection("entries").doc(id).delete().then(() => LS.set("rgxEntries", JSON.stringify(mine().filter((x) => x !== id)))).catch(() => alert("取り消せませんでした"));
+    });
+    const ok = document.getElementById("rgxEnOk"); if (!ok) return;
+    ok.onclick = async () => {
+      const n = document.getElementById("rgxEnName").value.trim(), er = document.getElementById("rgxEnErr");
+      if (!n) { er.textContent = "名前を入れてください"; return; }
+      if (L.some((e) => e.name === n)) { er.textContent = `${n} さんはエントリー済みです`; return; }
+      if (!auth.currentUser) { er.textContent = "通信を確認して、もう一度押してください"; return; }
+      ok.disabled = true;
+      const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), eid: eCfg.id, name: n, team: "", at: Date.now(), uid: null, by: n };
+      LS.set("rgxEntries", JSON.stringify([...mine(), rec.id])); if (!LS.get("rgxName")) LS.set("rgxName", n);
+      try {
+        await db.collection("entries").doc(rec.id).set({ j: JSON.stringify(rec) });
+        alert(`${n} さんのエントリーを受け付けました`);
+      } catch (e) { LS.set("rgxEntries", JSON.stringify(mine().filter((x) => x !== rec.id))); er.textContent = "エントリーできませんでした。通信を確認するか、お店に伝えてください"; ok.disabled = false; }
+    };
+  }
 
   /* ---------- 判定 ---------- */
   let resolveReady; const ready = new Promise((r) => (resolveReady = r));
