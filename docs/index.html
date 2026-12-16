@@ -1211,6 +1211,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
  <div class="page" data-page="settings" id="settings" hidden>
   <h1 class="page-title">設定</h1>
   <button class="ghost" id="closeSettings" type="button" hidden>戻る</button>
+  <section class="sheet" id="devAdmin"></section>
   <section class="sheet" id="lineAdmin" aria-labelledby="h-line">
     <h2 id="h-line">グループLINE</h2>
     <p class="hint">お店のグループLINEに流す文面を作って送ります。フォーマットを選ぶと文面が入るので、必要なところを直してから送ってください。</p>
@@ -1525,7 +1526,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 
   let fs = null, auth = null;
   try {
-    if (window.firebase) { firebase.initializeApp(FIREBASE_CONFIG); fs = firebase.firestore(); auth = firebase.auth(); }
+    if (window.firebase) { if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG); fs = firebase.firestore(); auth = firebase.auth(); }
   } catch (e) { fs = null; auth = null; }
 
   /* who is signed in (only the administrator ever signs in) */
@@ -1536,6 +1537,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
     auth.onAuthStateChanged((u) => { authUser = u; if (!done) { done = true; res(); } });
     setTimeout(() => { if (!done) { done = true; res(); } }, 4000);
   });
+  window.REST_OWNER_EMAIL = OWNER_EMAIL;
   const ownerNow = () => !!(authUser && authUser.email && authUser.email.toLowerCase() === OWNER_EMAIL);
   window.restAdmin = {
     ready: authReady,
@@ -1564,7 +1566,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
       if (u.providerData.some((p) => p && p.providerId === "password")) await u.updatePassword(pw);
       else await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(OWNER_EMAIL, pw));
     },
-    async signOut() { if (auth) await auth.signOut(); location.reload(); },
+    async signOut() { if (window.restGate) await window.restGate.prepareSignOut(); if (auth) await auth.signOut(); location.reload(); },
   };
 
   const enc = (o) => ({ j: JSON.stringify(o === undefined ? {} : o) });
@@ -1648,6 +1650,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
   });
 })();
 </script>
+<script src="gate.js"></script>
 <script>
 (function(){
   const typing=t=>!!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'));
@@ -1839,7 +1842,7 @@ function showPage(p){
   if(p==="rate")renderMe();
   if(p==="rules"){ruleGame=cfg.game;renderRules()}
   if(p==="sched"){if(!schedView){let v=null;try{v=sessionStorage.getItem("cb_sview")}catch(e){}setSchedView(v||((!sched.items.length&&tour)?"tour":"league"))}else setSchedView(schedView)}
-  if(p==="settings"){renderSched();renderTour()}
+  if(p==="settings"){renderSched();renderTour();if(window.restGate)window.restGate.mountAdmin($("devAdmin"))}
   try{sessionStorage.setItem("cb_page",p)}catch(e){}
   window.scrollTo(0,0);
 }

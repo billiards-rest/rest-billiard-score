@@ -16,22 +16,55 @@ service cloud.firestore {
         && request.resource.data.j.size() < 500000;
     }
 
-    // 試合・ボーラード・トーナメントの結果：誰でも見られる・記録できる（承認・否認も）
-    match /matches/{id}     { allow read: if true; allow create, update: if okDoc(); allow delete: if true; }
-    match /bowl/{id}        { allow read: if true; allow create, update: if okDoc(); allow delete: if true; }
-    match /tourResults/{id} { allow read: if true; allow create, update: if okDoc(); allow delete: if true; }
-    // 大会のエントリー：誰でも見られる・エントリーできる・取り消せる
-    match /entries/{id}     { allow read: if true; allow create, update: if okDoc(); allow delete: if true; }
-    // スリークッション：試合記録・選手の登録・リーグ戦（5台で共有）
-    match /tcGames/{id}     { allow read: if true; allow create, update: if okDoc(); allow delete: if true; }
-    match /tcPlayers/{id}   { allow read: if true; allow create, update: if okDoc(); allow delete: if true; }
-    match /tcLeagues/{id}   { allow read: if true; allow create, update: if okDoc(); allow delete: if true; }
-    // 各スマホの「自分の名前」
-    match /data/users/{uid}/{doc} { allow read: if true; allow create, update: if okDoc(); allow delete: if true; }
+    // ===== 承認制（9ボール・3C）=====
+    // お店が承認した端末（devices/{その端末の番号} の st が "ok"）と管理者だけが使える
+    function approved() {
+      return request.auth != null
+        && (isOwner()
+            || get(/databases/$(database)/documents/devices/$(request.auth.uid)).data.st == "ok");
+    }
+    // 端末の申請：自分の分だけ「申請中」で書ける。承認・お断り・削除は管理者だけ
+    // （管理者がログアウトするときに出した合い札 passes/{code} があれば、その端末は自分で「承認済み」にできる）
+    function okDevice() {
+      return request.resource.data.keys().hasOnly(['name', 'app', 'kind', 'at', 'st', 'pass'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.app is string && request.resource.data.app.size() <= 10
+        && request.resource.data.kind is string && request.resource.data.kind.size() <= 30;
+    }
+    match /devices/{uid} {
+      allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);
+      allow create: if isOwner()
+        || (request.auth != null && request.auth.uid == uid && okDevice()
+            && (request.resource.data.st == "wait"
+                || (request.resource.data.st == "ok" && request.resource.data.pass is string
+                    && exists(/databases/$(database)/documents/passes/$(request.resource.data.pass)))));
+      allow update: if isOwner()
+        || (request.auth != null && request.auth.uid == uid && okDevice()
+            && resource.data.st == "wait" && request.resource.data.st == "wait");
+      allow delete: if isOwner();
+    }
+    match /passes/{code} {
+      allow create: if isOwner();
+      allow read: if isOwner();
+      allow delete: if request.auth != null;
+    }
 
-    // チーム・メンバー・日程・トーナメント・アプリの設定：見るのは誰でも、変えられるのは管理者だけ
+    // 試合・ボーラード・トーナメントの結果：承認された端末が見られる・記録できる（承認・否認も）
+    match /matches/{id}     { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
+    match /bowl/{id}        { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
+    match /tourResults/{id} { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
+    // 大会のエントリー：承認された端末が見られる・エントリーできる・取り消せる
+    match /entries/{id}     { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
+    // スリークッション：試合記録・選手の登録・リーグ戦（5台で共有）
+    match /tcGames/{id}     { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
+    match /tcPlayers/{id}   { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
+    match /tcLeagues/{id}   { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
+    // 各スマホの「自分の名前」
+    match /data/users/{uid}/{doc} { allow read: if approved(); allow create, update: if approved() && okDoc(); allow delete: if approved(); }
+
+    // チーム・メンバー・日程・トーナメント・アプリの設定：見るのは承認された端末、変えられるのは管理者だけ
     match /config/{id} {
-      allow read: if true;
+      allow read: if approved();
       allow create, update: if isOwner() && okDoc();
       allow delete: if isOwner();
     }
