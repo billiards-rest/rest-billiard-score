@@ -110,6 +110,7 @@ input,select{background:#fff;color:#0b1c38;border:2px solid rgba(10,15,28,.15);b
 .tm{margin-top:6px;padding-top:6px;border-top:2px solid rgba(10,15,28,.2);width:100%;display:flex;align-items:baseline;justify-content:center;gap:8px}
 .tm small{font-family:"Inter Tight";font-weight:800;font-size:clamp(11px,1.3vw,15px)}
 .tm b{font-weight:900;font-size:clamp(20px,min(4.5vh,2.6vw),38px);line-height:1}
+.inn.lg{background:#d32f2f!important;color:#fff!important}.inn.lg .tm{border-top-color:rgba(255,255,255,.45)!important}.inn.lg em.last{background:#fff;color:#d32f2f}
 .inn{position:relative}.tno{position:absolute;top:0;left:0;background:var(--blk);color:var(--y);border-radius:6px 0 8px 0;padding:2px 10px;font-size:clamp(13px,1.5vw,18px)!important}
 .tno:empty{display:none}
 .ink{display:inline-block;white-space:nowrap}
@@ -1080,7 +1081,7 @@ function callout(p){
   const m=MS[r]||(r>10&&r%5===0?['INCREDIBLE!','Incredible!',4]:null);
   const more=left>=1&&left<=3?`${['','one','two','three'][left]} more`:'';
   if(m){say(more||String(r));fx={i:G.turn,text:m[0],sub:`${r} RUN${more?' ・ '+more.toUpperCase():''}`,lv:m[2],t:now};if(m[2]>=4)burst(m[0],r)}
-  else if(left<=0){say(`${r}. Game!${tier(r)?' '+tier(r):''}`);fx={i:G.turn,text:'GAME!',lv:2,t:now}}
+  else if(left<=0){say(`${r}. Game!${tier(r)&&!(G&&G.lg)?' '+tier(r):''}`);fx={i:G.turn,text:'GAME!',lv:2,t:now}}
   else if(more){say(more);fx={i:G.turn,text:left===1?'ONE MORE!':more.toUpperCase(),lv:0,t:now}}
   else say(String(r));
   if(fx&&fx.t===now&&(fx.lv||0)<4)showFlash(fx);
@@ -1184,7 +1185,7 @@ function renderGame(){
       ${act?`<div class="run"><span>Run</span><b class="num">${G.run}</b></div>${p.score===0&&p.inn===1?'<div class="tap">タップで＋1点</div>':''}`:''}
       ${st?`<div class="st ${cls}">${st}</div>`:''}`;
   });
-  requestAnimationFrame(centerInk);renderGS();try{renderLgBan()}catch(e){}$('iDate').textContent=md(G.started?G.start:Date.now());{const tt=G.started===false?((lockInfo()?lockInfo().table:setup.table)||1):G.table;$('iTable').textContent=tt?TB(tt):''}$('iInnV').textContent=G.p[0].inn;$('iTime').textContent=dur(elapsed());
+  requestAnimationFrame(centerInk);renderGS();try{renderLgBan()}catch(e){}$('iDate').textContent=md(G.started?G.start:Date.now());document.querySelector('.cell.inn').classList.toggle('lg',!!G.lg);{const tt=G.started===false?((lockInfo()?lockInfo().table:setup.table)||1):G.table;$('iTable').textContent=tt?TB(tt):''}$('iInnV').textContent=G.p[0].inn;$('iTime').textContent=dur(elapsed());
   const li=$('iLimit');
   if(G.over){li.textContent='Game';li.className=''}
   else if(G.last||(G.limit&&G.p[0].inn>=G.limit)){li.textContent='Last';li.className='last'}
