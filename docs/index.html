@@ -2256,7 +2256,9 @@ function hcFormats(){return hcRace()
   :{long:{label:"ロング",at500:60},middle:{label:"ミドル",at500:43},short:{label:"ショート",at500:30}}}
 function hcFmt(){const F=hcFormats();return F[(cfg&&cfg.fmt)||"long"]||F.long}
 /* curve through rating 500 → 60 and 200 → 22 (ロング); ミドル and ショート scale the same curve */
-function hcPoints(r){const HC_POW=Math.log(22/60)/Math.log(200/500);const v=Math.max(1,Math.round(hcFmt().at500*Math.pow(Math.max(r,1)/500,HC_POW)));
+/* トーナメントの途中で「残りの試合の持ち点」を減らしたとき：その後に始めた試合だけ、持ち点にその割合を掛ける（ラック先取の8ボールは対象外） */
+function hcScale(){try{return !hcRace()&&tourCtx&&tourCtx.scale&&tourCtx.scale<1?tourCtx.scale:1}catch(e){return 1}}
+function hcPoints(r){const HC_POW=Math.log(22/60)/Math.log(200/500);const v=Math.max(1,Math.round(hcFmt().at500*hcScale()*Math.pow(Math.max(r,1)/500,HC_POW)));
   return hcRace()?Math.min(7,v):v}   /* 8-ball set match: the biggest handicap is 7 to 1 */
 function renderFmt(){
   try{if(leagueCtx&&cfg.fmt!==leagueCtx.fmt)cfg.fmt=leagueCtx.fmt;else if(tourCtx&&tourCtx.fmt&&cfg.fmt!==tourCtx.fmt)cfg.fmt=tourCtx.fmt}catch(e){}
@@ -2812,7 +2814,7 @@ function startTourMatch(m,s,B,tb){
   if(tourLive()[m.id]&&!playingHere(m.id)&&!isAdminPhone()){toast("この試合は別のスマホで試合中です");return}
   leagueCtx=null;
   const gf=tourGameFmt();
-  tourCtx={tid:tour.id,mid:m.id,pa:s.pa,pb:s.pb,table:tb==null?null:tb,round:roundName(m.side,m.round,B),fmt:gf.game!=="bowl"?gf.fmt:null};
+  tourCtx={tid:tour.id,mid:m.id,pa:s.pa,pb:s.pb,table:tb==null?null:tb,round:roundName(m.side,m.round,B),fmt:gf.game!=="bowl"?gf.fmt:null,scale:tour.ptsScale&&tour.ptsScale<1?tour.ptsScale:1};
   showPage("match");
   if(gf.game&&GAMES[gf.game]&&cfg.game!==gf.game){const gb=$("gameSeg").querySelector(`[data-v="${gf.game}"]`);gb&&gb.click()}
   if(tourCtx.fmt){cfg.fmt=tourCtx.fmt}
@@ -3138,7 +3140,15 @@ function renderTour(){
       const inp=f.querySelector("input");inp.value=tablesText(tourTables()).replace("〜","-");
       f.onsubmit=e=>{e.preventDefault();const t=parseTables(inp.value);if(!t.length){toast("台番号を入れてください（例：3-8）");return}
         tour={...tour,tables:t};if(tourDb)tourDb.set({...tour,players:[...tour.players]}).then(()=>toast(`${tablesText(t)}番台で割り振ります`)).catch(()=>toast("保存できませんでした"));else{store.set("cb_tour",tour);renderTour()}};
-      box.appendChild(f)}
+      box.appendChild(f);
+      /* 残りの試合の持ち点を減らす（試合中・終わった試合はそのまま） */
+      const g=document.createElement("form");g.className="t-tbset";
+      g.innerHTML=`<label>残りの試合の持ち点</label><select aria-label="残りの試合の持ち点"><option value="1">そのまま（100%）</option><option value="0.9">少し減らす（90%）</option><option value="0.8">減らす（80%）</option><option value="0.7">もっと減らす（70%）</option></select><button type="submit" class="ghost">変更</button>`;
+      const gs=g.querySelector("select");gs.value=String(tour.ptsScale&&tour.ptsScale<1?tour.ptsScale:1);
+      g.onsubmit=e=>{e.preventDefault();const v=+gs.value;tour={...tour,ptsScale:v};
+        const msg=v<1?`これから始める試合の持ち点を${Math.round(v*100)}%にしました（試合中・終わった試合はそのまま）`:"持ち点を元に戻しました（これから始める試合から）";
+        if(tourDb)tourDb.set({...tour,players:[...tour.players]}).then(()=>toast(msg)).catch(()=>toast("保存できませんでした"));else{store.set("cb_tour",tour);renderTour();toast(msg)}};
+      box.appendChild(g)}
     head.appendChild(box);
   }
   if(admin&&isName(champ)){
