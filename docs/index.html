@@ -4161,7 +4161,8 @@ function fitPlay(){
   const on=!!(M&&!play.hidden&&(M.mode==="balls"||M.mode==="race")&&window.innerWidth<=820);
   play.classList.toggle("fit",on);
   if(!on){board.style.height="";return}
-  const vh=(window.visualViewport?window.visualViewport.height:window.innerHeight);
+  /* キーボードや選択肢が開いている間の狭い高さで計算すると小さいまま残るので、画面全体の高さの大きい方を使う */
+  const vh=Math.max(window.innerHeight||0,document.documentElement.clientHeight||0,window.visualViewport?window.visualViewport.height:0);
   const cs=getComputedStyle(play),gap=parseFloat(cs.rowGap)||8;
   const pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(getComputedStyle(document.documentElement).paddingTop)+parseFloat(getComputedStyle(document.documentElement).paddingBottom);
   let used=pad,n=0;
@@ -4178,6 +4179,8 @@ function fitPlay(){
   play.style.setProperty("--ball",ball+"px");play.style.setProperty("--bgap",g+"px");
 }
 window.addEventListener("resize",()=>{clearTimeout(fitPlay.t);fitPlay.t=setTimeout(fitPlay,120)});
+["orientationchange","pageshow","focusout"].forEach(ev=>window.addEventListener(ev,()=>{clearTimeout(fitPlay.t);fitPlay.t=setTimeout(fitPlay,300)}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(fitPlay,300)});
 if(window.visualViewport)window.visualViewport.addEventListener("resize",()=>{clearTimeout(fitPlay.t);fitPlay.t=setTimeout(fitPlay,120)});
 $("ccToShot").onclick=()=>{try{$("shotclock").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}};
 function ccDraw(){
@@ -4310,6 +4313,8 @@ function render(){
   if(M.mode==="balls"){board.insertBefore(cloth,board.children[1]||null);renderTable()}
   else if(lane8){board.insertBefore(cloth,board.children[1]||null);renderTable8()}
   requestAnimationFrame(fitPlay);
+  /* 画面の切り替え直後は高さが落ち着いていないことがあるので、少し後にもう一度合わせ直す */
+  [250,700,1500].forEach(ms=>setTimeout(fitPlay,ms));
   $("swapTurn").hidden=M.mode!=="pts";
   $("newRack").hidden=M.mode!=="balls";
   $("foulLose").hidden=!(M.mode==="race"&&M.game==="8");
