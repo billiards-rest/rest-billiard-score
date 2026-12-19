@@ -601,7 +601,8 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 #setup{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .page{display:flex;flex-direction:column;gap:20px}
 .page-title{font-family:var(--f-display);font-weight:900;font-size:clamp(34px,8vw,48px);line-height:1;margin:8px 0 0;text-transform:uppercase;letter-spacing:.01em}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;gap:4px;
+.tabbar.tb-hide{transform:translateY(calc(100% + 12px))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;transition:transform .22s ease;display:flex;justify-content:center;gap:4px;
   padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));
   background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border-top:1px solid var(--line);box-shadow:0 -8px 24px -18px rgba(0,0,0,.4)}
@@ -4830,4 +4831,16 @@ showPage(startPage==="settings"?"match":startPage);
 })();
 </script>
 
-<script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script></body></html>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script><script>
+/* 画面下のメニュー：下へスクロールしている間は引っ込め、上へ戻すか一番上・一番下に来たら出す（トーナメント表などが見やすいように） */
+(function(){let last=window.scrollY,acc=0,tick=false;
+  const bar=()=>document.querySelector(".tabbar");
+  function upd(){tick=false;const b=bar();if(!b)return;const y=window.scrollY,d=y-last;last=y;
+    const atTop=y<40,atEnd=window.innerHeight+y>=document.documentElement.scrollHeight-4;
+    if(atTop||atEnd){acc=0;b.classList.remove("tb-hide");return}
+    acc=(Math.sign(d)===Math.sign(acc)?acc:0)+d;
+    if(acc>24)b.classList.add("tb-hide");else if(acc<-24)b.classList.remove("tb-hide")}
+  window.addEventListener("scroll",()=>{if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
+})();
+</script>
+</body></html>
