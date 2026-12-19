@@ -33,7 +33,10 @@
   --felt:#2f9a7a;--felt-deep:#0c2e25;--bg:#0d1412;--surface:#16211d;--ink:#e9efe9;--muted:#93a39c;--line:#2a3833;
   --cue:#f0c64e;--red:#e2664f;--blue:#6d9ae3;--p1:#3fb08d;--p2:#6d9ae3;--rail:#3f2816;--cloth:#0f5c42;--cloth-hi:#16714f;color-scheme:dark}
 
-html,body{height:100%}
+html,body{min-height:100%}
+/* 横にはみ出す要素があっても画面全体が横に広がらないように（広がると下の固定メニューがずれる） */
+html,body{overflow-x:clip}
+.tabbar{transform:translateZ(0)}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   -webkit-tap-highlight-color:transparent}
