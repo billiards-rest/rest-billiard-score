@@ -3282,8 +3282,10 @@ function renderTourPlan(){
 ["tPlayers","tFormat","tQ","tSeed"].forEach(id=>$(id).addEventListener("input",renderTourPlan));
 $("tFromRoster").onclick=()=>{$("tPlayers").value=tKind==="team"?roster.teams.map(t=>t.name).join("\n"):allMembers().join("\n");renderTourPlan()};
 function renderTourAdmin(){
-  if(!$("tPlayers").value.trim()&&tour){if(tour.kind&&tour.kind!==tKind){const b=$("tKind").querySelector(`[data-v="${tour.kind}"]`);b&&b.click()}$("tPlayers").value=tour.players.join("\n")}
-  if(!$("tName").value&&tour)$("tName").value=tour.name||"";
+  /* 作成フォームは前の大会を引き継がない：大会名は今の受付（日付が過ぎていれば次の回）、参加者はエントリーした人から */
+  const curEntry=entryCfg&&entryCfg.name&&!entryDatePassed(entryCfg)?entryCfg:null;
+  if(!$("tPlayers").value.trim()&&curEntry&&entryList().length)$("tPlayers").value=entryList().map(e=>e.name).join("\n");
+  if(!$("tName").value)$("tName").value=curEntry?curEntry.name:`第${nextTourNo()}回ハウストーナメント`;
   renderTourPlan();$("tDel").hidden=!tour;
 }
 let tMakeArmed=false,tDelArmed=false;
@@ -3579,7 +3581,7 @@ function entryToTour(force){
   const L=entryList();if(!entryCfg||!L.length)return false;
   if(!force&&(entryCfg.open||tManual||(tour&&tour.entryId===entryCfg.id)))return false;
   if(tKind==="team"){const b=$("tKind").querySelector('[data-v="solo"]');b&&b.click()}
-  $("tPlayers").value=L.map(e=>e.name).join("\n");$("tName").value=entryCfg.name;renderTourPlan();
+  $("tPlayers").value=L.map(e=>e.name).join("\n");$("tName").value=entryDatePassed(entryCfg)?`第${nextTourNo()}回ハウストーナメント`:entryCfg.name;renderTourPlan();
   $("tMsg").textContent=`「${entryCfg.name}」にエントリーした ${L.length}人を入れました。組み合わせを選んで「この内容でトーナメントを作る」を押してください。`;
   return true;
 }
