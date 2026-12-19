@@ -1394,7 +1394,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
     <div class="grid2">
       <div class="field"><label for="tFormat">形式</label><select id="tFormat"><option value="de">ダブル → シングル</option><option value="se">シングルのみ</option></select></div>
       <div class="field" id="tQField"><label for="tQ" id="tQLab">シングルに進む人数</label><select id="tQ"></select></div>
-      <div class="field"><label for="tTables">使う台</label><input id="tTables" inputmode="numeric" autocomplete="off" value="3-8" placeholder="例：3-8"></div>
+      <div class="field"><label for="tTables">使う台</label><input id="tTables" inputmode="text" autocomplete="off" value="3-8" placeholder="例：3-8"></div>
       <div class="field"><label for="tSeed">組み合わせ</label><select id="tSeed"><option value="rate" id="tSeedRate">レート順（強い人どうしが序盤で当たらない）</option><option value="random">ランダム</option><option value="order">入力した順</option></select></div>
     </div>
     <div class="plan" id="tPlan" aria-live="polite"></div>
@@ -2985,7 +2985,7 @@ function tourHistMatches(B,st){
 }
 /* tables: "3-8" or "3,5,7" -> [3,4,...]; the shop uses tables 3–8 for tournaments */
 const TOUR_TABLES_DEFAULT=[3,4,5,6,7,8];
-function parseTables(v){const out=[];String(v||"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[〜～ー−–]/g,"-").split(/[,、\s]+/).forEach(p=>{
+function parseTables(v){const out=[];String(v||"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[〜～ー−–]/g,"-").split(/[,、，.。・\/\s]+/).forEach(p=>{
   const m=p.match(/^(\d+)-(\d+)$/);if(m){let a=+m[1],b=+m[2];if(a>b)[a,b]=[b,a];for(let i=a;i<=b&&out.length<40;i++)out.push(i)}else if(/^\d+$/.test(p))out.push(+p)});
   return [...new Set(out)].filter(n=>n>0&&n<100)}
 function tablesText(t){if(!t.length)return "";const sorted=[...t].sort((a,b)=>a-b);const cont=sorted.every((n,i)=>!i||n===sorted[i-1]+1);return cont&&sorted.length>2?`${sorted[0]}〜${sorted[sorted.length-1]}`:sorted.join("・")}
@@ -3134,7 +3134,7 @@ function renderTour(){
     if(!admin){const p=document.createElement("p");p.className="hint";
       p.textContent=myName?`このスマホは「${myName}」さん用です。自分の試合だけスコアと勝ち負けを入力できます。`:"スコアや勝ち負けを入力するには、レートタブの「MY RATE」で自分の名前を選んでください（自分の試合だけ入力できます）。";box.appendChild(p)}
     if(admin){const f=document.createElement("form");f.className="t-tbset";
-      f.innerHTML=`<label>使う台</label><input inputmode="numeric" autocomplete="off" aria-label="使う台"><button type="submit" class="ghost">変更</button>`;
+      f.innerHTML=`<label>使う台</label><input inputmode="text" autocomplete="off" aria-label="使う台"><button type="submit" class="ghost">変更</button>`;
       const inp=f.querySelector("input");inp.value=tablesText(tourTables()).replace("〜","-");
       f.onsubmit=e=>{e.preventDefault();const t=parseTables(inp.value);if(!t.length){toast("台番号を入れてください（例：3-8）");return}
         tour={...tour,tables:t};if(tourDb)tourDb.set({...tour,players:[...tour.players]}).then(()=>toast(`${tablesText(t)}番台で割り振ります`)).catch(()=>toast("保存できませんでした"));else{store.set("cb_tour",tour);renderTour()}};
