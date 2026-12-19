@@ -3238,6 +3238,13 @@ function matchCard(m,s,B,st){
     const here=playingHere(m.id),sb=document.createElement(here?"button":"div");sb.className="t-st live";
     sb.textContent=here?"● 試合中（スコアに戻る）":"● 試合中";if(here){sb.type="button";sb.onclick=()=>{showPage("match");openPlay()}}
     card.appendChild(sb);card.classList.add("live");
+    /* 管理者：別のスマホで試合中の試合を止めて、このスマホで最初からやり直す */
+    if(!here&&isAdminPhone()&&isName(s.pa)&&isName(s.pb)){
+      const rb=document.createElement("button");rb.type="button";rb.className="t-score";rb.textContent="↺ 管理者：この試合を最初からやり直す";
+      rb.onclick=()=>{if(!rb.dataset.armed){rb.dataset.armed="1";rb.textContent="もう一度押すと、途中のスコアを捨てて最初から始めます";setTimeout(()=>{if(rb.isConnected){delete rb.dataset.armed;rb.textContent="↺ 管理者：この試合を最初からやり直す"}},4000);return}
+        setTourLive(tour.id,m.id,false);startTourMatch(m,s,B,tourTB&&tourTB.at[m.id]);toast("この試合をこのスマホで最初から始めます。前のスマホのスコアは使わないでください")};
+      card.appendChild(rb);
+    }
   }
   else if(canEnter&&isName(s.pa)&&isName(s.pb)){
     const sb=document.createElement("button");sb.type="button";sb.className="t-score";sb.textContent="▶ スコアをつける";
