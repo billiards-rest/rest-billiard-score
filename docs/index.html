@@ -2995,14 +2995,21 @@ function tablesText(t){if(!t.length)return "";const sorted=[...t].sort((a,b)=>a-
 function tourTables(){return tour&&Array.isArray(tour.tables)&&tour.tables.length?tour.tables:TOUR_TABLES_DEFAULT}
 /* replay the results in the order they were entered: a match that becomes playable takes the lowest free table;
    when a match ends its table goes to the match that has waited longest. Same input on every phone -> same tables. */
+/* 同じ人が同じ台で続けて試合をしないように：空いている台のうち、2人がひとつ前に使った台を避ける（ほかに空きがなければその台）。
+   この決まりは TB_NOREPEAT_FROM より後に入った結果から使う（それより前に割り振った台は変わらない） */
+const TB_NOREPEAT_FROM=Date.parse("2026-12-19T14:30:00+09:00");
 function assignTables(B,res){
-  const tables=[...tourTables()],free=[...tables].sort((a,b)=>a-b),at={},queue=[],seen=new Set(),partial={};
+  const tables=[...tourTables()],free=[...tables].sort((a,b)=>a-b),at={},queue=[],seen=new Set(),partial={},lastTb={};
+  let noRepeat=false;
   const fill=()=>{const st=resolveBracket(tour,B,partial);
     B.M.forEach(m=>{const s=st[m.id];if(s.ready&&!s.done&&!seen.has(m.id)){seen.add(m.id);queue.push(m.id)}});
-    while(free.length&&queue.length){at[queue.shift()]=free.shift()}};
+    while(free.length&&queue.length){const mid=queue.shift(),s=st[mid]||{},names=[s.pa,s.pb].filter(n=>typeof n==="string");
+      let i=0;if(noRepeat){const k=free.findIndex(t=>!names.some(n=>lastTb[n]===t));if(k>=0)i=k}
+      const t=free.splice(i,1)[0];at[mid]=t;names.forEach(n=>lastTb[n]=t)}};
   fill();
   Object.entries(res).sort((a,b)=>(a[1].at||0)-(b[1].at||0)).forEach(([mid,r])=>{
     partial[mid]=r;const qi=queue.indexOf(mid);if(qi>=0)queue.splice(qi,1);
+    if((r.at||0)>=TB_NOREPEAT_FROM)noRepeat=true;
     if(at[mid]!=null&&!free.includes(at[mid])){free.push(at[mid]);free.sort((a,b)=>a-b)}
     fill()});
   const wait={};queue.forEach((id,i)=>wait[id]=i+1);
