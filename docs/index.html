@@ -2937,9 +2937,15 @@ function resolveBracket(T,B,res){
     if(s.seed)return s.seed<=T.players.length?T.players[s.seed-1]:BYE;
     const st=state(s.win||s.lose);if(!st.done)return null;return s.win?st.winner:st.loser;
   };
+  /* 繰り上げ（棄権）：T.subs = {棄権した人: 繰り上げる人}。決勝トーナメント（S）では棄権した人の枠に繰り上げる人が入り、
+     繰り上げた人がまだ残している予選の試合は、相手の不戦勝になる */
+  const subs=T.subs&&typeof T.subs==="object"?T.subs:{},promoted=new Set(Object.values(subs));
   function state(id){
     if(memo[id])return memo[id];
-    const m=by[id],pa=src(m.a),pb=src(m.b);let st;
+    const m=by[id];let pa=src(m.a),pb=src(m.b),st;
+    if(m.side==="S"){if(isName(pa)&&subs[pa])pa=subs[pa];if(isName(pb)&&subs[pb])pb=subs[pb]}
+    if(m.side!=="S"&&isName(pa)&&isName(pb)&&!res[id]&&(promoted.has(pa)||promoted.has(pb))){
+      const out=promoted.has(pa)?pa:pb,win=out===pa?pb:pa;return memo[id]={pa,pb,done:true,winner:win,loser:out,auto:true,walk:true}}
     if(pa===BYE&&pb===BYE)st={pa,pb,done:true,winner:BYE,loser:BYE,auto:true};
     else if(pa===BYE&&pb)st={pa,pb,done:true,winner:pb,loser:BYE,auto:true};
     else if(pb===BYE&&pa)st={pa,pb,done:true,winner:pa,loser:BYE,auto:true};
@@ -3159,7 +3165,20 @@ function renderTour(){
       g.onsubmit=e=>{e.preventDefault();const v=+gs.value;tour={...tour,ptsScale:v};
         const msg=v<1?`これから始める試合の持ち点を${Math.round(v*100)}%にしました（試合中・終わった試合はそのまま）`:"持ち点を元に戻しました（これから始める試合から）";
         if(tourDb)tourDb.set({...tour,players:[...tour.players]}).then(()=>toast(msg)).catch(()=>toast("保存できませんでした"));else{store.set("cb_tour",tour);renderTour();toast(msg)}};
-      box.appendChild(g)}
+      box.appendChild(g);
+      /* 繰り上げ（棄権）：決勝トーナメントに進んだ人が棄権したら、別の人をその枠に入れる */
+      const sb=document.createElement("form");sb.className="t-tbset";
+      const ppl=[...tour.players].filter(isName).sort((a,b)=>a.localeCompare(b,"ja"));
+      const opt=v=>ppl.map(n=>`<option${n===v?" selected":""}>${escHTML(n)}</option>`).join("");
+      const cur=Object.entries(tour.subs||{});
+      sb.innerHTML=`<label>繰り上げ（棄権）</label><select aria-label="棄権した人"><option value="">棄権した人</option>${opt("")}</select><span>→</span><select aria-label="繰り上げる人"><option value="">繰り上げる人</option>${opt("")}</select><button type="submit" class="ghost">繰り上げる</button>`
+        +(cur.length?`<p class="hint" style="width:100%;margin:4px 0 0">${cur.map(([a,b])=>`${escHTML(a)} → ${escHTML(b)} <button type="button" class="ghost" data-unsub="${escHTML(a)}">取り消す</button>`).join("　")}</p>`:"");
+      const [sa,sbb]=sb.querySelectorAll("select");
+      const saveSubs=(subs,msg)=>{tour={...tour,subs};if(tourDb)tourDb.set({...tour,players:[...tour.players]}).then(()=>toast(msg)).catch(()=>toast("保存できませんでした"));else{store.set("cb_tour",tour);renderTour();toast(msg)}};
+      sb.onsubmit=e=>{e.preventDefault();const a=sa.value,b=sbb.value;if(!a||!b||a===b){toast("棄権した人と繰り上げる人を選んでください");return}
+        saveSubs({...(tour.subs||{}),[a]:b},`${a} さんの枠に ${b} さんを繰り上げました。${b} さんの残りの予選は相手の不戦勝になります`)};
+      sb.querySelectorAll("[data-unsub]").forEach(x=>x.onclick=()=>{const n={...(tour.subs||{})};delete n[x.dataset.unsub];saveSubs(n,"繰り上げを取り消しました")});
+      box.appendChild(sb)}
     head.appendChild(box);
   }
   if(admin&&isName(champ)){
