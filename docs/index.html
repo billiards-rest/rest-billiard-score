@@ -33,7 +33,8 @@
   --felt:#2f9a7a;--felt-deep:#0c2e25;--bg:#0d1412;--surface:#16211d;--ink:#e9efe9;--muted:#93a39c;--line:#2a3833;
   --cue:#f0c64e;--red:#e2664f;--blue:#6d9ae3;--p1:#3fb08d;--p2:#6d9ae3;--rail:#3f2816;--cloth:#0f5c42;--cloth-hi:#16714f;color-scheme:dark}
 
-html,body{height:100%}
+/* html・body に高さ100%を付けると、iPhoneのSafariでスクロール中に下の固定メニューが途中の位置に止まって見える。高さは画面単位（dvh）で中身に付ける */
+html,body{min-height:100%}
 /* 横にはみ出す要素があっても画面全体が横に広がらないように（広がると下の固定メニューがずれる） */
 html,body{overflow-x:clip}
 .tabbar{transform:translateZ(0)}
@@ -488,7 +489,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .versus.solo .vs,.versus.solo .pblock.b{display:none}
 .gsw-ball.bowlic{background:transparent;box-shadow:none;width:44px;height:40px;border-radius:0}
 .gsw-ball.bowlic svg{width:44px;height:40px;display:block;overflow:visible}
-#bowl{min-height:100%;display:flex;flex-direction:column;gap:12px;padding-block:12px 24px;max-width:900px;margin:0 auto;position:relative}
+#bowl{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding-block:12px 24px;max-width:900px;margin:0 auto;position:relative}
 .bw-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-radius:18px;border:8px solid var(--rail);color:var(--chalk-white);padding:12px 16px;
   background:radial-gradient(130% 110% at 20% 10%,var(--cloth-hi),var(--cloth) 55%,var(--felt-deep))}
 .bw-who{display:flex;flex-direction:column;min-width:0}
@@ -726,7 +727,7 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .ptab tr:last-child td{border-bottom:0}
 
 /* play screen */
-#play{min-height:100%;display:flex;flex-direction:column;gap:12px;padding-block:12px 16px;max-width:1100px;margin:0 auto}
+#play{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:12px;padding-block:12px 16px;max-width:1100px;margin:0 auto}
 /* phones: score board, balls, buttons and both clocks fit in one screen; the board height is set by fitPlay() */
 #play.fit{gap:8px;padding-block:8px 10px}
 #play.fit .bar{gap:8px}
