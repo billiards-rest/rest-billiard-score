@@ -2930,6 +2930,22 @@ function buildBracket(T){
   return {M,S,W,L,de,sRounds:r};
 }
 /* who is in each match right now, given the recorded winners */
+/* トーナメントでは苗字だけを出す。登録・エントリーはフルネームでもよく、記録とレートは登録した名前のまま。
+   苗字：スペースで区切ってあれば最初の部分。区切りのない漢字4文字は前の2文字（例：打田昭二→打田）。それ以外はそのまま。
+   同じ大会に同じ苗字が2人いるときだけ、名前の1文字目を付けて区別する（例：田中昭・田中健） */
+function surnameOf(n){if(typeof n!=="string")return n;const t=n.trim(),p=t.split(/[\s\u3000]+/);if(p.length>1)return p[0];
+  if(/^[\u4e00-\u9fff\u3005]{4}$/.test(t))return t.slice(0,2);return t}
+function givenOf(n){const t=String(n).trim(),p=t.split(/[\s\u3000]+/);if(p.length>1)return p.slice(1).join("");const sn=surnameOf(t);return t.slice(sn.length)}
+let tnCache={key:"",map:{}};
+function tn(n){if(typeof n!=="string"||!tour||tour.kind==="team")return n;
+  const key=(tour.id||"")+"|"+(tour.players||[]).join(",");
+  if(tnCache.key!==key){const cnt={};(tour.players||[]).forEach(p=>{if(typeof p==="string"){const k=surnameOf(p);cnt[k]=(cnt[k]||0)+1}});
+    const map={};(tour.players||[]).forEach(p=>{if(typeof p!=="string")return;const k=surnameOf(p);map[p]=cnt[k]>1&&givenOf(p)?k+givenOf(p)[0]:k});tnCache={key,map}}
+  return tnCache.map[n]||n}
+/* 作成時：苗字だけで入れた人は、登録メンバーに同じ苗字が1人だけならその登録名（フルネーム）に置き換える（レートを正しく使うため） */
+function tResolveNames(ps){const mem=allMembers();return ps.map(p=>{if(typeof p!=="string"||mem.includes(p))return p;
+  const t=p.replace(/[\s\u3000]+/g," ").trim();if(mem.includes(t))return t;
+  const hit=mem.filter(m=>surnameOf(m)===t||m.replace(/[\s\u3000]+/g,"")===t.replace(/ /g,""));return hit.length===1?hit[0]:p})}
 function resolveBracket(T,B,res){
   const by={};B.M.forEach(m=>by[m.id]=m);
   const memo={};
@@ -2972,7 +2988,7 @@ function tourResultText(B,st,nextGame){
   /* only up to 3rd place: whoever went out in the round just before the final */
   const keys=[...new Set(Object.values(out))].sort((a,b)=>b-a);
   const third=keys.length?Object.keys(out).filter(n=>out[n]===keys[0]).sort((a,b)=>a.localeCompare(b,"ja")):[];
-  const lines=third.length?[`🥉 3位${third.length>1?"タイ":""}　${third.join("・")}`]:[];
+  const lines=third.length?[`🥉 3位${third.length>1?"タイ":""}　${third.map(tn).join("・")}`]:[];
   const gf=tourGameFmt();const GL={"9":"9ボール","8":"8ボール","10":"10ボール"};
   const what=[gf.game&&(GL[gf.game]||(GAMES[gf.game]&&GAMES[gf.game].label)),gf.fmt&&FMT_LABEL[gf.fmt]].filter(Boolean).join("・");
   const d=new Date(tour.created||Date.now());
@@ -2982,10 +2998,10 @@ function tourResultText(B,st,nextGame){
   const nextLine=nd?`📣 次回は ${nextName}${nextGame?`（${nextGame}）`:""}\n　 ${nd.getMonth()+1}月${nd.getDate()}日(土) 13:00 START 開催予定です！`:"";
   return [`🎱 ${tour.name||"トーナメント"} 結果`,
     `（${d.getMonth()+1}月${d.getDate()}日 ・ ${tour.players.length}${tour.kind==="team"?"チーム":"人"}参加${what?` ・ ${what}`:""}）`,"",
-    `🏆 優勝　${champ}`+(champLoss?"":"（全勝優勝！）"),
-    ...(typeof runner==="string"?[`🥈 準優勝　${runner}`]:[]),
+    `🏆 優勝　${tn(champ)}`+(champLoss?"":"（全勝優勝！）"),
+    ...(typeof runner==="string"?[`🥈 準優勝　${tn(runner)}`]:[]),
     ...lines,"",
-    `${champ}さん、優勝おめでとうございます！🎉`,
+    `${tn(champ)}さん、優勝おめでとうございます！🎉`,
     "ご参加のみなさん、ありがとうございました。","",...(nextLine?[nextLine,"たくさんのご参加お待ちしています！",""]:["次回もお待ちしています！",""]),"ビリヤードREST"].join("\n");
 }
 /* recorded matches that belong to this tournament: tagged from the bracket, or the same pair on the tournament day */
@@ -3140,15 +3156,15 @@ function renderTour(){
     const ul=document.createElement("ul");
     now.filter(m=>TB.at[m.id]!=null).sort((a,b)=>TB.at[a.id]-TB.at[b.id]).forEach(m=>{const s=st[m.id],li=document.createElement("li");
       li.innerHTML=`<b class="t-tb"></b><span class="t-vs"></span><small></small>`;li.querySelector("b").textContent=`${TB.at[m.id]}番台`;
-      li.querySelector(".t-vs").textContent=`${s.pa} vs ${s.pb}`;li.querySelector("small").textContent=roundName(m.side,m.round,B);
+      li.querySelector(".t-vs").textContent=`${tn(s.pa)} vs ${tn(s.pb)}`;li.querySelector("small").textContent=roundName(m.side,m.round,B);
       const lv=tourLive()[m.id],here=playingHere(m.id);
       if(lv||here){const st2=document.createElement(here?"button":"span");st2.className="t-go live";st2.textContent=here?"試合中 ▶":"試合中";
         if(here){st2.type="button";st2.onclick=()=>{showPage("match");openPlay()}}li.appendChild(st2);li.classList.add("live")}
-      else if(tourMine(s)){const go=document.createElement("button");go.type="button";go.className="t-go";go.textContent="スコア ▶";go.setAttribute("aria-label",`${s.pa} 対 ${s.pb} のスコアをつける`);go.onclick=()=>startTourMatch(m,s,B,TB.at[m.id]);li.appendChild(go)}
+      else if(tourMine(s)){const go=document.createElement("button");go.type="button";go.className="t-go";go.textContent="スコア ▶";go.setAttribute("aria-label",`${tn(s.pa)} 対 ${tn(s.pb)} のスコアをつける`);go.onclick=()=>startTourMatch(m,s,B,TB.at[m.id]);li.appendChild(go)}
       ul.appendChild(li)});
     now.filter(m=>TB.at[m.id]==null).sort((a,b)=>TB.wait[a.id]-TB.wait[b.id]).forEach(m=>{const s=st[m.id],li=document.createElement("li");li.className="wait";
       li.innerHTML=`<b class="t-tb"></b><span class="t-vs"></span><small></small>`;li.querySelector("b").textContent=`台待ち${TB.wait[m.id]}`;
-      li.querySelector(".t-vs").textContent=`${s.pa} vs ${s.pb}`;li.querySelector("small").textContent=roundName(m.side,m.round,B);ul.appendChild(li)});
+      li.querySelector(".t-vs").textContent=`${tn(s.pa)} vs ${tn(s.pb)}`;li.querySelector("small").textContent=roundName(m.side,m.round,B);ul.appendChild(li)});
     if(!ul.children.length){const p=document.createElement("p");p.className="hint";p.textContent="前の試合の結果待ちです";box.appendChild(p)}else box.appendChild(ul);
     if(!admin){const p=document.createElement("p");p.className="hint";
       p.textContent=myName?`このスマホは「${myName}」さん用です。自分の試合だけスコアと勝ち負けを入力できます。`:"スコアや勝ち負けを入力するには、レートタブの「MY RATE」で自分の名前を選んでください（自分の試合だけ入力できます）。";box.appendChild(p)}
@@ -3198,8 +3214,8 @@ function renderTour(){
     const mk=(txt,name,kind)=>{const b=document.createElement("button");b.type="button";b.className=kind==="champ"?"primary":"ghost";b.textContent=txt;
       const done=awardsCfg.list.some(a=>a.name===name&&a.kind===kind&&a.detail===(tour.name||""));if(done){b.disabled=true;b.textContent=txt.replace("贈る","贈りました")}
       b.onclick=()=>{if(giveAward(name,kind,tour.name||"",""))renderTour()};row.appendChild(b)};
-    mk(`${champ} さんに優勝の勲章を贈る`,champ,"champ");
-    if(isName(runner))mk(`${runner} さんに準優勝の勲章を贈る`,runner,"runner");
+    mk(`${tn(champ)} さんに優勝の勲章を贈る`,champ,"champ");
+    if(isName(runner))mk(`${tn(runner)} さんに準優勝の勲章を贈る`,runner,"runner");
     head.appendChild(row);
   }
 
@@ -3215,9 +3231,9 @@ function renderTour(){
     if(champ===myEntry){title="TOURNAMENT";big="優勝おめでとうございます";}
     else if(outM){title="TOURNAMENT";big="敗退";sub=`${roundName(outM.side,outM.round,B)}で負けました`}
     else if(nextM){const s=st[nextM.id],opp=s.pa===myEntry?s.pb:s.pa;
-      title=`NEXT ・ ${roundName(nextM.side,nextM.round,B)}`;big=isName(opp)?`vs ${opp}`:"相手待ち";
+      title=`NEXT ・ ${roundName(nextM.side,nextM.round,B)}`;big=isName(opp)?`vs ${tn(opp)}`:"相手待ち";
       const tb=TB.at[nextM.id];
-      if(isName(opp)&&tb!=null){title+=` ・ ${tb}番台`;big=`${tb}番台 vs ${opp}`}
+      if(isName(opp)&&tb!=null){title+=` ・ ${tb}番台`;big=`${tb}番台 vs ${tn(opp)}`}
       sub=isName(opp)?(tb!=null?`${tb}番台で始めてください`:`台が空くのを待っています（${TB.wait[nextM.id]||1}番目）`):"前の試合の結果が出ると相手が決まります";
       if(losses.length&&nextM.side==="L")sub="勝者側で1敗しました。敗者側で勝ち上がれば決勝トーナメントに進めます";}
     else{title="TOURNAMENT";big="待機中"}
@@ -3260,7 +3276,7 @@ function matchCard(m,s,B,st){
   [["a",s.pa],["b",s.pb]].forEach(([k,p])=>{
     const row=document.createElement(canEnter?"button":"div");row.className="t-p";
     if(canEnter)row.type="button";
-    const nm=isName(p)?p:p===BYE?"BYE":"未定";
+    const nm=isName(p)?tn(p):p===BYE?"BYE":"未定";
     row.textContent=nm;
     if(!isName(p))row.classList.add("tbd");
     if(s.done&&isName(p)){row.classList.add(s.winner===p?"win":"lose")}
@@ -3337,7 +3353,7 @@ function renderTourAdmin(){
 }
 let tMakeArmed=false,tDelArmed=false;
 $("tMake").onclick=()=>{
-  let ps=tParsePlayers();const msg=$("tMsg");
+  let ps=tParsePlayers();if(tKind!=="team")ps=tResolveNames(ps);const msg=$("tMsg");
   if(ps.length<2){msg.textContent=tKind==="team"?"参加チームを2チーム以上入れてください。":"参加者を2人以上入れてください。";return}
   if(tour&&!tMakeArmed){tMakeArmed=true;$("tMake").textContent="今のトーナメントを置き換えて作る";msg.textContent="今のトーナメントと結果は見えなくなります。よければもう一度押してください。";
     setTimeout(()=>{tMakeArmed=false;$("tMake").textContent="この内容でトーナメントを作る"},4000);return}
