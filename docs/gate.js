@@ -105,10 +105,11 @@
       try {
         a2 = firebase.initializeApp(CFG, "rgAdm" + Date.now());
         await a2.auth().signInWithEmailAndPassword(mail, pw);
-        const nIn = document.getElementById("rgxName");
-        const nm = (nIn && nIn.value.trim()) || LS.get("rgxName") || "お店の端末";
-        await a2.firestore().collection("devices").doc(u.uid).set({ name: nm.slice(0, 30), app: APP, kind: kind(), at: firebase.firestore.FieldValue.serverTimestamp(), st: "ok" });
-        LS.set("rgxName", nm);
+        let p = document.getElementById("rgxSei") ? readPerson() : null;
+        if (!p || !p.ok) p = { ok: true, name: LS.get("rgxName") || "お店の端末" };
+        const d = p.sei || p.shop ? deviceDoc(p, "ok") : { name: p.name.slice(0, 30), app: APP, kind: kind(), at: ts(), st: "ok" };
+        await a2.firestore().collection("devices").doc(u.uid).set(d);
+        if (p.sei || p.shop) savePerson(p); else LS.set("rgxName", p.name);
         await a2.auth().signOut().catch(() => {});
       } catch (e) {
         const c = e && e.code;
@@ -120,23 +121,55 @@
     };
   }
 
+  /* 申請の名前：姓・名・よみ（ひらがな）を分けて集め、「姓 名」の形にそろえる。例外はお店の端末（A〜E台・奥田亭）だけ */
+  const SHOPS = ["A台", "B台", "C台", "D台", "E台", "奥田亭"];
+  const toHira = (t) => String(t || "").replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s\u3000]+/g, "");
+  const isHira = (t) => /^[\u3041-\u3096\u30fc]+$/.test(t);
+  const clean = (t) => String(t || "").replace(/[\s\u3000]+/g, "");
+  function readPerson() {
+    const g = (id) => { const e = document.getElementById(id); return e ? e.value : ""; };
+    const shopOn = document.getElementById("rgxShopBox") && !document.getElementById("rgxShopBox").hidden;
+    if (shopOn) { const sh = g("rgxShop"); return sh ? { ok: true, name: "お店の端末 " + sh, shop: sh } : { ok: false, err: "どの端末か選んでください" }; }
+    const sei = clean(g("rgxSei")), mei = clean(g("rgxMei")), sy = toHira(g("rgxSeiY")), my = toHira(g("rgxMeiY"));
+    if (!sei || !mei) return { ok: false, err: "姓と名を入れてください" };
+    if (!sy || !my) return { ok: false, err: "よみ（ひらがな）を入れてください" };
+    if (!isHira(sy) || !isHira(my)) return { ok: false, err: "よみはひらがなで入れてください" };
+    return { ok: true, name: `${sei} ${mei}`, sei, mei, yomi: `${sy} ${my}` };
+  }
+  function savePerson(p) { LS.set("rgxName", p.name); if (!p.shop) { LS.set("rgxSei", p.sei); LS.set("rgxMei", p.mei); LS.set("rgxYomi", p.yomi); } }
+  function deviceDoc(p, st) {
+    const d = { name: p.name.slice(0, 30), app: APP, kind: kind() + (standalone() ? "・ホーム画面" : ""), at: ts(), st };
+    if (p.shop) d.shop = p.shop; else { d.sei = p.sei.slice(0, 20); d.mei = p.mei.slice(0, 20); d.yomi = p.yomi.slice(0, 40); }
+    return d;
+  }
+  /* ルールが新しい形（姓・名・よみ）をまだ受け付けないときは、名前だけで申請する */
+  async function writeDevice(ref, p, st) {
+    try { await ref.set(deviceDoc(p, st)); }
+    catch (e) { if (e && e.code === "permission-denied") { const d = deviceDoc(p, st); delete d.sei; delete d.mei; delete d.yomi; delete d.shop; await ref.set(d); } else throw e; }
+  }
   function formScreen() {
-    show("form", `<p>このアプリはビリヤードRESTのお客さん専用です。<br>名前を入れて申請してください。お店で承認されると使えるようになります。</p>
-      <input id="rgxName" maxlength="30" autocomplete="name" placeholder="お名前（例：鈴木 太郎）" value="${esc(LS.get("rgxName") || "")}">
+    const yo = (LS.get("rgxYomi") || "").split(" ");
+    show("form", `<p>このアプリはビリヤードRESTのお客さん専用です。<br>お名前を入れて申請してください。お店で承認されると使えるようになります。</p>
+      <div id="rgxPerson">
+        <div style="display:flex;gap:8px"><input id="rgxSei" maxlength="20" autocomplete="family-name" placeholder="姓（例：鈴木）" value="${esc(LS.get("rgxSei") || "")}"><input id="rgxMei" maxlength="20" autocomplete="given-name" placeholder="名（例：太郎）" value="${esc(LS.get("rgxMei") || "")}"></div>
+        <div style="display:flex;gap:8px"><input id="rgxSeiY" maxlength="20" placeholder="せい（すずき）" value="${esc(yo[0] || "")}"><input id="rgxMeiY" maxlength="20" placeholder="めい（たろう）" value="${esc(yo[1] || "")}"></div>
+      </div>
+      <div id="rgxShopBox" hidden><select id="rgxShop" style="width:100%;font-size:18px;padding:12px;border:2px solid #c9d3e6;border-radius:12px;margin:0 0 12px"><option value="">どの端末ですか？</option>${SHOPS.map((x) => `<option>${x}</option>`).join("")}</select></div>
       <div class="rg-err" id="rgErr"></div>
       <button class="rg-pri" type="button" id="rgSend">利用を申請する</button>
-      <p class="rg-small">フルネームのときは、苗字と名前の間にスペースを入れてください（例：鈴木 太郎）。トーナメントでは苗字だけが表示されます。<br>申請は最初の1回だけです。承認されると、この画面は出なくなります。</p>`, () => {
+      <p class="rg-small">よみはひらがなで入れてください。トーナメントでは苗字だけが表示されます。<br>申請は最初の1回だけです。承認されると、この画面は出なくなります。</p>
+      <button class="rg-link" type="button" id="rgxShopT">お店の端末（A〜E台・奥田亭）として申請する</button>`, () => {
+      const t = document.getElementById("rgxShopT");
+      t.onclick = () => { const box = document.getElementById("rgxShopBox"), per = document.getElementById("rgxPerson"); const on = box.hidden; box.hidden = !on; per.hidden = on; t.textContent = on ? "お客さんの名前で申請する" : "お店の端末（A〜E台・奥田亭）として申請する"; };
       const send = async () => {
-        const n = document.getElementById("rgxName").value.trim(), er = document.getElementById("rgErr"), b = document.getElementById("rgSend");
-        if (!n) { er.textContent = "お名前を入れてください"; return; }
+        const er = document.getElementById("rgErr"), b = document.getElementById("rgSend"), p = readPerson();
+        if (!p.ok) { er.textContent = p.err; return; }
         const u = auth.currentUser; if (!u) { er.textContent = "通信を確認して、もう一度押してください"; return; }
-        b.disabled = true; LS.set("rgxName", n);
-        try {
-          await db.collection("devices").doc(u.uid).set({ name: n.slice(0, 30), app: APP, kind: kind() + (standalone() ? "・ホーム画面" : ""), at: ts(), st: "wait" });
-        } catch (e) { er.textContent = "申請できませんでした。通信を確認してもう一度押してください"; b.disabled = false; }
+        b.disabled = true; savePerson(p);
+        try { await writeDevice(db.collection("devices").doc(u.uid), p, "wait"); }
+        catch (e) { er.textContent = "申請できませんでした。通信を確認してもう一度押してください"; b.disabled = false; }
       };
       document.getElementById("rgSend").onclick = send;
-      document.getElementById("rgxName").onkeydown = (e) => { if (e.key === "Enter") send(); };
     });
   }
   const waitScreen = (d) => show("wait:" + (d.name || ""), `<p>申請しました。お店で承認されると、この画面のまま自動で使えるようになります。</p>
@@ -236,14 +269,16 @@
       const setSt = (id, st) => db.collection("devices").doc(id).update({ st }).catch(fail);
       const draw = () => {
         const cnt = { wait: 0, ok: 0, ng: 0 }; rows.forEach((r) => { cnt[r.st] = (cnt[r.st] || 0) + 1; });
-        const list = rows.filter((r) => r.st === filter).sort((a, b) => (b.at ? b.at.seconds : 9e9) - (a.at ? a.at.seconds : 9e9));
+        const byTime = (a, b) => (b.at ? b.at.seconds : 9e9) - (a.at ? a.at.seconds : 9e9);
+        const byYomi = (a, b) => (a.shop ? 0 : 1) - (b.shop ? 0 : 1) || String(a.yomi || a.name || "").localeCompare(String(b.yomi || b.name || ""), "ja");
+        const list = rows.filter((r) => r.st === filter).sort(filter === "ok" ? byYomi : byTime);
         const tab = (k, l) => `<button type="button" class="${filter === k ? "primary" : "ghost"}" data-rgf="${k}">${l}（${cnt[k] || 0}）</button>`;
         box.innerHTML = `<h2>端末の承認</h2>
           <p class="hint">アプリを使えるのは、ここで承認した端末だけです。知らない名前は承認しないでください。ホーム画面に追加したアプリは、ブラウザとは別の端末として申請が来ます。</p>
           <div class="row" style="flex-wrap:wrap;gap:8px">${tab("wait", "申請中")}${tab("ok", "承認済み")}${tab("ng", "お断り")}</div>
           ${filter === "wait" && list.length > 1 ? `<div class="row"><button type="button" class="primary" data-rgall="1">申請中をまとめて承認（${list.length}件）</button></div>` : ""}
           <div style="display:flex;flex-direction:column;gap:8px">${list.length ? list.map((r) => `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap">
-            <div style="flex:1;min-width:160px"><b style="font-size:17px">${esc(r.name || "（名前なし）")}</b><div class="hint" style="margin:2px 0 0">${[r.app, r.kind, fmt(r.at)].filter(Boolean).map(esc).join("・")}</div></div>
+            <div style="flex:1;min-width:160px"><b style="font-size:17px">${esc(r.name || "（名前なし）")}</b>${r.shop ? ` <span style="font-size:11px;font-weight:800;background:#0b3f8c;color:#fff;border-radius:999px;padding:2px 8px">お店の端末</span>` : r.yomi ? ` <small style="opacity:.7">（${esc(r.yomi)}）</small>` : ` <small style="color:#c2412d">よみなし</small>`}<div class="hint" style="margin:2px 0 0">${[r.app, r.kind, fmt(r.at)].filter(Boolean).map(esc).join("・")}</div></div>
             ${r.st !== "ok" ? `<button type="button" class="primary" data-rgok="${r.id}">承認</button>` : ""}
             ${r.st !== "ng" ? `<button type="button" class="ghost danger" data-rgng="${r.id}">${r.st === "ok" ? "取り消す" : "お断り"}</button>` : ""}
             ${r.st !== "wait" ? `<button type="button" class="ghost" data-rgdel="${r.id}">リストから消す</button>` : ""}

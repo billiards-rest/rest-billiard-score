@@ -26,7 +26,11 @@ service cloud.firestore {
     // 端末の申請：自分の分だけ「申請中」で書ける。承認・お断り・削除は管理者だけ
     // （管理者がログアウトするときに出した合い札 passes/{code} があれば、その端末は自分で「承認済み」にできる）
     function okDevice() {
-      return request.resource.data.keys().hasOnly(['name', 'app', 'kind', 'at', 'st', 'pass'])
+      return request.resource.data.keys().hasOnly(['name', 'app', 'kind', 'at', 'st', 'pass', 'sei', 'mei', 'yomi', 'shop'])
+        && (!('sei' in request.resource.data) || (request.resource.data.sei is string && request.resource.data.sei.size() <= 20))
+        && (!('mei' in request.resource.data) || (request.resource.data.mei is string && request.resource.data.mei.size() <= 20))
+        && (!('yomi' in request.resource.data) || (request.resource.data.yomi is string && request.resource.data.yomi.size() <= 40))
+        && (!('shop' in request.resource.data) || (request.resource.data.shop is string && request.resource.data.shop.size() <= 10))
         && request.resource.data.name is string && request.resource.data.name.size() <= 30
         && request.resource.data.app is string && request.resource.data.app.size() <= 10
         && request.resource.data.kind is string && request.resource.data.kind.size() <= 30;
