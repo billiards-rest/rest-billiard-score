@@ -303,6 +303,7 @@ button{cursor:pointer}
 .dc-n{position:absolute;transform:translate(-50%,-50%);font:800 11px/1 var(--f-body);background:var(--surface);padding:1px 2px;border-radius:3px;opacity:.85}
 .dc-n.c{transform:translate(-100%,-50%);padding-right:4px}
 .dc-h{position:absolute;top:0;font-size:12px;font-weight:800;opacity:.6}
+.dc.flip{transform:scaleX(-1)}.dc.flip .dc-b,.dc.flip .dc-c,.dc.flip .dc-h{transform:scaleX(-1)}.dc.flip .dc-n{transform:translate(-50%,-50%) scaleX(-1)}.dc.flip .dc-b.drop i{left:auto;right:2px}
 .t-fold summary{cursor:pointer;font-weight:800;padding:6px 0}
 .t-cols{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
 .t-col{flex:0 0 min(220px,72vw);display:flex;flex-direction:column;gap:10px;justify-content:space-around;scroll-snap-align:start}
@@ -2905,8 +2906,9 @@ const BYE={bye:true};
 function seedOrder(S){let o=[1];while(o.length<S){const n=o.length*2+1;o=o.flatMap(x=>[x,n-x])}return o}
 function bracketSize(n){let S=2;while(S<n)S*=2;return S}
 function qOptions(n){const S=bracketSize(n),out=[];for(let q=2;q<=S/2;q*=2)out.push(q);return out}
+const DE_MAP_FROM=Date.parse("2026-12-22T16:20:00+09:00");
 function buildBracket(T){
-  const N=T.players.length,S=bracketSize(N),ord=seedOrder(S),M=[],WB={},LB={};
+  const N=T.players.length,S=bracketSize(N),ord=seedOrder(S),M=[],WB={},LB={};const LCOV={};
   const add=m=>{M.push(m);return m.id};
   let first=[],W=0,L=0;
   const de=T.format==="de"&&N>=3;
@@ -2924,11 +2926,22 @@ function buildBracket(T){
     }
     for(let r=1;r<=L;r++){
       const cur=[];
-      if(r===1){for(let j=0;j<S/4;j++)cur.push(add({id:`L1-${j+1}`,side:"L",round:1,a:{lose:WB[1][2*j]},b:{lose:WB[1][2*j+1]}}))}
-      else if(r%2===0){const prev=LB[r-1],drop=WB[r/2+1];
-        for(let j=0;j<prev.length;j++)cur.push(add({id:`L${r}-${j+1}`,side:"L",round:r,a:{win:prev[j]},b:{lose:drop[prev.length-1-j]}}))}
+      if(r===1){for(let j=0;j<S/4;j++){const id=add({id:`L1-${j+1}`,side:"L",round:1,a:{lose:WB[1][2*j]},b:{lose:WB[1][2*j+1]}});cur.push(id);LCOV[id]=new Set([2*j,2*j+1])}}
+      else if(r%2===0){const prev=LB[r-1],drop=WB[r/2+1],n=prev.length;
+        /* 勝者側で負けた人の入り先。2026-12-22より後に作った大会は「同じ半分の中で反対側」（紙の表と同じ）、
+           ただし勝者側で当たったかもしれない人とすぐ当たる場合はさらに反対の半分へ。それより前の大会は上下を丸ごと反対 */
+        const newMap=(T.created||0)>=DE_MAP_FROM;
+        const cov={};const used=new Set();
+        const lc=j=>{const id=prev[j];return LCOV[id]},wc=k=>{const t=r/2+1,sz=1<<(t-1);const a=[];for(let i=k*sz;i<(k+1)*sz;i++)a.push(i);return a};
+        for(let j=0;j<n;j++){let k;
+          if(!newMap)k=n-1-j;
+          else{const pref=[j^Math.max(1,n>>2),j^Math.max(1,n>>1),...Array.from({length:n},(_,i)=>i)].filter(x=>x>=0&&x<n&&!used.has(x));
+            const ov=x=>wc(x).filter(i=>lc(j).has(i)).length;let best=pref[0],bo=1e9;pref.forEach(x=>{const o=ov(x);if(o<bo){bo=o;best=x}});k=best}
+          used.add(k);
+          const id=add({id:`L${r}-${j+1}`,side:"L",round:r,a:{win:prev[j]},b:{lose:drop[k]}});cur.push(id);
+          LCOV[id]=new Set([...lc(j),...wc(k)])}}
       else{const prev=LB[r-1];
-        for(let j=0;j<prev.length/2;j++)cur.push(add({id:`L${r}-${j+1}`,side:"L",round:r,a:{win:prev[2*j]},b:{win:prev[2*j+1]}}))}
+        for(let j=0;j<prev.length/2;j++){const id=add({id:`L${r}-${j+1}`,side:"L",round:r,a:{win:prev[2*j]},b:{win:prev[2*j+1]}});cur.push(id);LCOV[id]=new Set([...LCOV[prev[2*j]],...LCOV[prev[2*j+1]]])}}
       LB[r]=cur;
     }
     const wq=WB[W],lq=LB[L],h=wq.length;
@@ -3333,8 +3346,9 @@ function deChartHTML(B,st,num){
       L(xi+BW,y[a.id],xj,y[a.id]);L(xi+BW,y[b.id],xj,y[b.id]);L(xj,y[a.id],xj,y[b.id]);L(xj,y[m.id],xo,y[m.id]);no(xj,y[m.id],m)}
     const last=r===B.L;box(xo,y[m.id],s.done&&isName(s.winner)?nm(s.winner):"",last?"q":"",last?"勝ち抜け":"")});
   const maxY=Math.max(...Object.values(y))+h+30;
-  return `<div class="dc-scroll"><div class="dc" style="width:${W}px;height:${Math.max(H,maxY)}px">
-    <div class="dc-h" style="left:${pad}px">◀ 勝者側</div><div class="dc-h" style="left:${xc}px;width:${CW}px;text-align:center">1回戦</div><div class="dc-h" style="right:${pad}px">敗者側 ▶</div>
+  /* 左右反転して、勝者側を右・敗者側を左に（文字は反転しない） */
+  return `<div class="dc-scroll"><div class="dc flip" style="width:${W}px;height:${Math.max(H,maxY)}px">
+    <div class="dc-h" style="left:${pad}px">勝者側 ▶</div><div class="dc-h" style="left:${xc}px;width:${CW}px;text-align:center">1回戦</div><div class="dc-h" style="right:${pad}px">◀ 敗者側</div>
     <svg class="dc-l" width="${W}" height="${Math.max(H,maxY)}">${lines.join("")}</svg>${out.join("")}</div></div>`;
 }
 function matchCard(m,s,B,st){
