@@ -122,10 +122,10 @@
 
   function formScreen() {
     show("form", `<p>このアプリはビリヤードRESTのお客さん専用です。<br>名前を入れて申請してください。お店で承認されると使えるようになります。</p>
-      <input id="rgxName" maxlength="30" autocomplete="name" placeholder="お名前（例：打田 昭二）" value="${esc(LS.get("rgxName") || "")}">
+      <input id="rgxName" maxlength="30" autocomplete="name" placeholder="お名前（例：鈴木 太郎）" value="${esc(LS.get("rgxName") || "")}">
       <div class="rg-err" id="rgErr"></div>
       <button class="rg-pri" type="button" id="rgSend">利用を申請する</button>
-      <p class="rg-small">フルネームのときは、苗字と名前の間にスペースを入れてください（例：打田 昭二）。トーナメントでは苗字だけが表示されます。<br>申請は最初の1回だけです。承認されると、この画面は出なくなります。</p>`, () => {
+      <p class="rg-small">フルネームのときは、苗字と名前の間にスペースを入れてください（例：鈴木 太郎）。トーナメントでは苗字だけが表示されます。<br>申請は最初の1回だけです。承認されると、この画面は出なくなります。</p>`, () => {
       const send = async () => {
         const n = document.getElementById("rgxName").value.trim(), er = document.getElementById("rgErr"), b = document.getElementById("rgSend");
         if (!n) { er.textContent = "お名前を入れてください"; return; }
@@ -163,8 +163,8 @@
       <p class="rg-meta">${esc([eCfg.when, eCfg.fee && "参加費 " + eCfg.fee, eCfg.note].filter(Boolean).join(" ・ "))}</p>
       <p class="rg-meta"><b>エントリー ${L.length}人${eCfg.cap ? ` ／ 定員 ${eCfg.cap}人` : ""}</b></p>
       ${L.length ? `<ul class="rg-chips">${L.map((e) => `<li class="${my.includes(e.id) ? "mine" : ""}">${esc(e.name)}${my.includes(e.id) ? `<button type="button" data-rgcan="${esc(e.id)}">取消</button>` : ""}</li>`).join("")}</ul>` : ""}
-      ${full ? "" : `<input id="rgxEnName" maxlength="20" placeholder="エントリーする人の名前（例：打田 昭二）" value="${esc(LS.get("rgxName") || "")}"><div class="rg-err" id="rgxEnErr"></div><button class="rg-pri" type="button" id="rgxEnOk">エントリーする</button>
-      <p class="rg-small">フルネームのときは、苗字と名前の間にスペースを入れてください（例：打田 昭二）。トーナメントでは苗字だけが表示されます。<br>大会のエントリーは、アプリの承認を待たずにできます。</p>`}`;
+      ${full ? "" : `<input id="rgxEnName" maxlength="20" placeholder="エントリーする人の名前（例：鈴木 太郎）" value="${esc(LS.get("rgxName") || "")}"><div class="rg-err" id="rgxEnErr"></div><button class="rg-pri" type="button" id="rgxEnOk">エントリーする</button>
+      <p class="rg-small">フルネームのときは、苗字と名前の間にスペースを入れてください（例：鈴木 太郎）。トーナメントでは苗字だけが表示されます。<br>大会のエントリーは、アプリの承認を待たずにできます。</p>`}`;
     box.querySelectorAll("[data-rgcan]").forEach((b) => b.onclick = () => {
       if (!confirm("エントリーを取り消しますか？")) return;
       const id = b.dataset.rgcan;
