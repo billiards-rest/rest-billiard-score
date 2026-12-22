@@ -1809,8 +1809,9 @@ function renderRoster(){
       const x=document.createElement("button");x.type="button";x.textContent="✕";x.setAttribute("aria-label",`${m} を外す`);
       x.onclick=()=>{t.members.splice(mi,1);if(roster.init&&!allMembers().includes(m))delete roster.init[m];saveRoster();renderRoster();renderPickers();renderRate(lastHist)};c.appendChild(x);ms.appendChild(c)});
     card.appendChild(ms);
+    if(t.solo){const hn=document.createElement("p");hn.className="hint";hn.textContent="フルネームのときは、苗字と名前の間にスペースを入れてください（例：打田 昭二）。トーナメントでは苗字だけが表示されます。";card.appendChild(hn)}
     const f=document.createElement("form");f.className="addrow";
-    const inp=document.createElement("input");inp.maxLength=16;inp.placeholder="メンバーの名前";inp.autocomplete="off";inp.id="addm"+ti;
+    const inp=document.createElement("input");inp.maxLength=16;inp.placeholder="メンバーの名前（例：打田 昭二）";inp.title="フルネームのときは、苗字と名前の間にスペースを入れてください（例：打田 昭二）。トーナメントでは苗字だけが表示されます。";inp.autocomplete="off";inp.id="addm"+ti;
     const rt=document.createElement("input");rt.type="number";rt.inputMode="numeric";rt.min="0";rt.max="1000";rt.step="1";rt.placeholder="開始レート";rt.id="addr"+ti;rt.className="start-rate";
     rt.setAttribute("aria-label","開始の目安レーティング");
     const btn=document.createElement("button");btn.className="primary";btn.type="submit";btn.textContent="メンバーを追加";
@@ -3430,13 +3431,13 @@ function renderEntry(){
     members.filter(n=>!L.some(e=>e.name===n)).forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;sel.appendChild(o)});
     const oo=document.createElement("option");oo.value="__other";oo.textContent="リストにない（名前を入れる）";sel.appendChild(oo);
     if(myName&&members.includes(myName)&&!L.some(e=>e.name===myName))sel.value=myName;
-    const inp=document.createElement("input");inp.maxLength=20;inp.placeholder="お名前";inp.autocomplete="off";inp.setAttribute("aria-label","お名前");inp.hidden=true;
+    const inp=document.createElement("input");inp.maxLength=20;inp.placeholder="お名前（例：打田 昭二）";inp.autocomplete="off";inp.setAttribute("aria-label","お名前");inp.hidden=true;
     sel.onchange=()=>{inp.hidden=sel.value!=="__other";if(!inp.hidden)inp.focus()};
     const b=document.createElement("button");b.type="submit";b.className="primary";b.textContent="エントリーする";
     f.append(sel,inp,b);
     f.onsubmit=ev=>{ev.preventDefault();addEntry(sel.value==="__other"?inp.value:sel.value)};
     el.appendChild(f);
-    const hn=document.createElement("p");hn.className="hint";hn.textContent="登録メンバーにいない人は、当日お店で最初のレートを決めます。";
+    const hn=document.createElement("p");hn.className="hint";hn.textContent="登録メンバーにいない人は、当日お店で最初のレートを決めます。フルネームのときは、苗字と名前の間にスペースを入れてください（例：打田 昭二）。トーナメントでは苗字だけが表示されます。";
     if(!members.length||true)el.appendChild(hn);
   });
   renderEntryAdmin();
