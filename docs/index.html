@@ -291,6 +291,19 @@ button{cursor:pointer}
 .sum-nums .t-champ{color:var(--felt)!important;font-weight:800}
 .t-big{font:900 clamp(30px,8vw,44px)/1.05 var(--f-display);color:var(--cue)}
 .t-side{gap:12px}
+.dc-scroll{overflow-x:auto;margin:6px -4px 0;padding:0 4px 6px}
+.dc{position:relative;font-size:13px}
+.dc-l{position:absolute;left:0;top:0}.dc-l line{stroke:var(--ink);stroke-width:1.2;opacity:.55}
+.dc-b{position:absolute;box-sizing:border-box;border:1px dashed color-mix(in srgb,var(--ink) 45%,transparent);border-radius:3px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-weight:800;white-space:nowrap;overflow:visible}
+.dc-b.q{border:2px solid var(--ink);font-size:15px}.dc-b.q i{position:absolute;top:-15px;left:0;font-size:10px;font-style:normal;opacity:.6;font-weight:700}
+.dc-b.drop i{position:absolute;left:2px;bottom:-14px;font-size:11px;font-style:normal;font-weight:800;color:var(--red)}
+.dc-c{position:absolute;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:3px;background:var(--surface)}
+.dc-c div{height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;white-space:nowrap;overflow:hidden}.dc-c div+div{border-top:1px dashed color-mix(in srgb,var(--ink) 30%,transparent)}
+.dc-c div.w{font-weight:900;color:var(--felt)}.dc-c em{opacity:.4;font-style:normal}
+.dc-n{position:absolute;transform:translate(-50%,-50%);font:800 11px/1 var(--f-body);background:var(--surface);padding:1px 2px;border-radius:3px;opacity:.85}
+.dc-n.c{transform:translate(-100%,-50%);padding-right:4px}
+.dc-h{position:absolute;top:0;font-size:12px;font-weight:800;opacity:.6}
+.t-fold summary{cursor:pointer;font-weight:800;padding:6px 0}
 .t-cols{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
 .t-col{flex:0 0 min(220px,72vw);display:flex;flex-direction:column;gap:10px;justify-content:space-around;scroll-snap-align:start}
 .t-rh{font:800 14px/1 var(--f-display);letter-spacing:.06em;color:var(--felt);padding-bottom:6px;border-bottom:2px solid var(--line)}
@@ -3243,11 +3256,24 @@ function renderTour(){
     if(nextM&&!outM&&champ!==myEntry){const s=st[nextM.id];if(s.ready&&isName(s.pa)&&isName(s.pb)){const sb=document.createElement("button");sb.type="button";sb.className="primary t-score-me";sb.textContent="▶ この試合のスコアをつける";sb.onclick=()=>startTourMatch(nextM,s,B,TB.at[nextM.id]);me.appendChild(sb)}}
   }
 
+  B.num=deNumbers(B);
+  if(B.de){const sec=document.createElement("section");sec.className="sheet t-side";
+    sec.innerHTML=`<h2>ダブルイリミネーション（予選）</h2><p class="hint">真ん中が1回戦。左が勝者側、右が敗者側です。数字は試合の番号で、「25L」は25番の試合で負けた人が入る枠です。</p>`+deChartHTML(B,st,B.num);
+    body.appendChild(sec)}
   const sides=[["W","勝者側（ダブルイリミネーション）"],["L","敗者側（ダブルイリミネーション）"],["S",B.de?"決勝トーナメント（シングル）":"トーナメント（シングル）"]];
   sides.forEach(([side,label])=>{
     const ms=B.M.filter(m=>m.side===side);if(!ms.length)return;
     const sec=document.createElement("section");sec.className="sheet t-side";
-    const h=document.createElement("h2");h.textContent=label;sec.appendChild(h);
+    const h=document.createElement("h2");h.textContent=label;
+    if(B.de&&side!=="S"){const d=document.createElement("details");d.className="t-fold";d.open=isAdminPhone();const sm=document.createElement("summary");sm.textContent=label+"の試合カード（結果の入力・スコア）";d.appendChild(sm);sec.appendChild(d);
+      const cols=document.createElement("div");cols.className="t-cols";
+      [...new Set(ms.map(m=>m.round))].forEach(r=>{const col=document.createElement("div");col.className="t-col";
+        const ch=document.createElement("div");ch.className="t-rh";ch.textContent=roundName(side,r,B);col.appendChild(ch);
+        ms.filter(m=>m.round===r&&!st[m.id].auto).forEach(m=>col.appendChild(matchCard(m,st[m.id],B,st)));
+        if(col.children.length===1){const e=document.createElement("p");e.className="hint";e.textContent="不戦勝のみ";col.appendChild(e)}
+        cols.appendChild(col)});
+      d.appendChild(cols);body.appendChild(sec);return}
+    sec.appendChild(h);
     const cols=document.createElement("div");cols.className="t-cols";
     const rounds=[...new Set(ms.map(m=>m.round))];
     rounds.forEach(r=>{
@@ -3268,9 +3294,52 @@ function tourMine(s){
   const me=tour&&tour.kind==="team"?teamOf(myName):myName;
   return !!me&&(s.pa===me||s.pb===me);
 }
+/* ダブルイリミネーションの試合番号：遊ぶ順に 勝者1回戦 → 敗者1回戦 → 勝者2回戦 → 敗者2回戦 → 勝者3回戦 → 敗者3回戦 → 敗者4回戦 …、そのあと決勝トーナメント */
+function deNumbers(B){const num={};let n=0;const put=(side,r)=>B.M.filter(m=>m.side===side&&m.round===r).forEach(m=>num[m.id]=++n);
+  if(B.de){put("W",1);put("L",1);for(let k=1;k<B.W;k++){put("W",k+1);if(k>1)put("L",2*k-1);put("L",2*k)}for(let r=1;r<=B.L;r++)if(!B.M.some(m=>m.side==="L"&&m.round===r&&num[m.id]))put("L",r)}
+  for(let r=1;r<=B.sRounds;r++)put("S",r);return num}
+/* 紙のトーナメント表のような一覧：真ん中に1回戦、左へ勝者側、右へ敗者側。敗者側に入る人の枠には「どの試合の負け（○L）」を書く */
+function deChartHTML(B,st,num){
+  const h=24,g=8,BW=84,CW=110,STEP=128,GAP=STEP-BW,top=26,pad=12;
+  const WB={},LB={};B.M.forEach(m=>{(m.side==="W"?WB:m.side==="L"?LB:{})[m.round]=((m.side==="W"?WB:LB)[m.round]||[]).concat(m)});
+  const n1=(WB[1]||[]).length;if(!n1)return"";
+  const xc=pad+B.W*STEP,W=xc+CW+GAP+(B.L-1)*STEP+BW+pad,H=top+n1*(2*h+g)+40;
+  const y={},out=[],lines=[];
+  const nm=p=>isName(p)?escHTML(tn(p)):"";
+  const box=(x,yc,text,cls,lab)=>out.push(`<div class="dc-b ${cls||""}" style="left:${x}px;top:${yc-h/2}px;width:${BW}px;height:${h}px">${text}${lab?`<i>${lab}</i>`:""}</div>`);
+  const L=(x1,y1,x2,y2)=>lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`);
+  const no=(x,yc,m)=>out.push(`<span class="dc-n" style="left:${x}px;top:${yc}px">${num[m.id]||""}</span>`);
+  /* 1回戦：真ん中に2人ずつ */
+  WB[1].forEach((m,j)=>{const s=st[m.id],y0=top+j*(2*h+g);y[m.id]=y0+h;
+    out.push(`<div class="dc-c" style="left:${xc}px;top:${y0}px;width:${CW}px">`+[s.pa,s.pb].map(p=>`<div class="${isName(p)&&s.done&&s.winner===p?"w":""}">${p===BYE?"<em>－</em>":nm(p)}</div>`).join("")+`</div>`);
+    no(xc-GAP/2,y0+h,m)});
+  /* 勝者側：左へ */
+  const colW=r=>xc-r*STEP;
+  for(let r=1;r<=B.W;r++)(WB[r]||[]).forEach((m,j)=>{const s=st[m.id];
+    if(r>1){const a=WB[r-1][2*j],b=WB[r-1][2*j+1];y[m.id]=(y[a.id]+y[b.id])/2;
+      const xi=colW(r-1),xj=colW(r)+BW+GAP/2;L(xi,y[a.id],xj,y[a.id]);L(xi,y[b.id],xj,y[b.id]);L(xj,y[a.id],xj,y[b.id]);L(xj,y[m.id],colW(r)+BW,y[m.id]);no(xj,y[m.id],m)}
+    else{L(xc,y[m.id],colW(1)+BW,y[m.id])}
+    const last=r===B.W;box(colW(r),y[m.id],s.done&&isName(s.winner)?nm(s.winner):"",last?"q":"",last?"勝ち抜け":"")});
+  /* 敗者側：右へ */
+  const colL=r=>xc+CW+GAP+(r-1)*STEP;
+  for(let r=1;r<=B.L;r++)(LB[r]||[]).forEach((m,j)=>{const s=st[m.id],xo=colL(r);
+    if(r===1){const a=WB[1][2*j],b=WB[1][2*j+1];y[m.id]=(y[a.id]+y[b.id])/2;const xj=xc+CW+GAP/2;
+      L(xc+CW,y[a.id],xj,y[a.id]);L(xc+CW,y[b.id],xj,y[b.id]);L(xj,y[a.id],xj,y[b.id]);L(xj,y[m.id],xo,y[m.id]);no(xj,y[m.id],m)}
+    else if(r%2===0){const prev=LB[r-1][j],src=m.b&&m.b.lose,dm=B.M.find(x=>x.id===src),xi=colL(r-1);
+      const ya=y[prev.id],yb=ya+h+6;y[m.id]=(ya+yb)/2;
+      box(xi,yb,isName(s.pb)?nm(s.pb):"","drop",dm?`${num[dm.id]}L`:"");
+      const xj=xi+BW+GAP/2;L(xi+BW,ya,xj,ya);L(xi+BW,yb,xj,yb);L(xj,ya,xj,yb);L(xj,y[m.id],xo,y[m.id]);no(xj,y[m.id],m)}
+    else{const a=LB[r-1][2*j],b=LB[r-1][2*j+1],xi=colL(r-1);y[m.id]=(y[a.id]+y[b.id])/2;const xj=xi+BW+GAP/2;
+      L(xi+BW,y[a.id],xj,y[a.id]);L(xi+BW,y[b.id],xj,y[b.id]);L(xj,y[a.id],xj,y[b.id]);L(xj,y[m.id],xo,y[m.id]);no(xj,y[m.id],m)}
+    const last=r===B.L;box(xo,y[m.id],s.done&&isName(s.winner)?nm(s.winner):"",last?"q":"",last?"勝ち抜け":"")});
+  const maxY=Math.max(...Object.values(y))+h+30;
+  return `<div class="dc-scroll"><div class="dc" style="width:${W}px;height:${Math.max(H,maxY)}px">
+    <div class="dc-h" style="left:${pad}px">◀ 勝者側</div><div class="dc-h" style="left:${xc}px;width:${CW}px;text-align:center">1回戦</div><div class="dc-h" style="right:${pad}px">敗者側 ▶</div>
+    <svg class="dc-l" width="${W}" height="${Math.max(H,maxY)}">${lines.join("")}</svg>${out.join("")}</div></div>`;
+}
 function matchCard(m,s,B,st){
   const card=document.createElement("div");card.className="t-match"+(s.done?" done":s.ready?" ready":"");
-  const lab=document.createElement("div");lab.className="t-id";lab.textContent=m.id;card.appendChild(lab);
+  const lab=document.createElement("div");lab.className="t-id";const no=B&&B.num&&B.num[m.id];lab.textContent=no?`No.${no}`:m.id;card.appendChild(lab);
   const tb=tourTB&&tourTB.at[m.id];
   if(tb!=null||(s.ready&&!s.done)){const t=document.createElement("span");t.className="t-tbl"+(s.done?" done":tb==null?" wait":"");t.textContent=tb!=null?`${tb}番台`:"台待ち";lab.appendChild(t)}
   const canEnter=!!(s.ready&&!s.done)&&tourMine(s);
