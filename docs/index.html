@@ -2928,15 +2928,15 @@ function buildBracket(T){
       const cur=[];
       if(r===1){for(let j=0;j<S/4;j++){const id=add({id:`L1-${j+1}`,side:"L",round:1,a:{lose:WB[1][2*j]},b:{lose:WB[1][2*j+1]}});cur.push(id);LCOV[id]=new Set([2*j,2*j+1])}}
       else if(r%2===0){const prev=LB[r-1],drop=WB[r/2+1],n=prev.length;
-        /* 勝者側で負けた人の入り先。2026-12-22より後に作った大会は「同じ半分の中で反対側」（紙の表と同じ）、
-           ただし勝者側で当たったかもしれない人とすぐ当たる場合はさらに反対の半分へ。それより前の大会は上下を丸ごと反対 */
-        const newMap=(T.created||0)>=DE_MAP_FROM;
+        /* 勝者側で負けた人の入り先（決まった形。対戦の組み合わせを見て変えることはしない）。
+           2026-12-22 16:20 より後に作った大会：紙の表と同じく、敗者側の1回目の合流（敗者2回戦）は同じ半分の中で反対側、
+           2回目の合流（敗者4回戦）は反対の半分、以降この繰り返し。それより前の大会は上下を丸ごと反対 */
+        const newMap=(T.created||0)>=DE_MAP_FROM,d=r/2;
         const cov={};const used=new Set();
         const lc=j=>{const id=prev[j];return LCOV[id]},wc=k=>{const t=r/2+1,sz=1<<(t-1);const a=[];for(let i=k*sz;i<(k+1)*sz;i++)a.push(i);return a};
         for(let j=0;j<n;j++){let k;
           if(!newMap)k=n-1-j;
-          else{const pref=[j^Math.max(1,n>>2),j^Math.max(1,n>>1),...Array.from({length:n},(_,i)=>i)].filter(x=>x>=0&&x<n&&!used.has(x));
-            const ov=x=>wc(x).filter(i=>lc(j).has(i)).length;let best=pref[0],bo=1e9;pref.forEach(x=>{const o=ov(x);if(o<bo){bo=o;best=x}});k=best}
+          else k=n<2?0:n<4?j^1:j^(d%2===1?n>>2:n>>1);
           used.add(k);
           const id=add({id:`L${r}-${j+1}`,side:"L",round:r,a:{win:prev[j]},b:{lose:drop[k]}});cur.push(id);
           LCOV[id]=new Set([...lc(j),...wc(k)])}}
