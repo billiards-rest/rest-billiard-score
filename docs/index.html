@@ -2272,7 +2272,7 @@ function hcRace(){try{return GAMES[cfg.game].mode==="race"}catch(e){return false
 function hcUnit(){return hcRace()?"ラック":"点"}
 function hcFormats(){return hcRace()
   ?{long:{label:"ロング",at500:5},middle:{label:"ミドル",at500:4},short:{label:"ショート",at500:3}}   /* 8-ball: racks to win */
-  :{long:{label:"ロング",at500:60},middle:{label:"ミドル",at500:43},short:{label:"ショート",at500:30}}}
+  :{long:{label:"ロング",at500:60},middle:{label:"ミドル",at500:43},short:{label:"ショート",at500:24}}}   /* ショートは2026-12から24（以前の30の8割） */
 function hcFmt(){const F=hcFormats();return F[(cfg&&cfg.fmt)||"long"]||F.long}
 /* curve through rating 500 → 60 and 200 → 22 (ロング); ミドル and ショート scale the same curve */
 /* トーナメントの途中で「残りの試合の持ち点」を減らしたとき：その後に始めた試合だけ、持ち点にその割合を掛ける（ラック先取の8ボールは対象外） */
@@ -2334,7 +2334,7 @@ function updateHandicap(){
   /* two lower-rated players: keep their ratio but lift the pair so the stronger one has the format's standard points (rating 500),
      so a match between two beginners is not over too quickly */
   const raw=[1,2].map(i=>rs[i-1]?hcPoints(rs[i-1].r):null);
-  const liftTo=Math.round(hcFmt().at500*2/3); /* ロング 40 ・ ミドル 29 ・ ショート 20 */
+  const liftTo=Math.round(hcFmt().at500*2/3); /* ロング 40 ・ ミドル 29 ・ ショート 16 */
   const lift=(raw[0]!=null&&raw[1]!=null&&Math.max(raw[0],raw[1])<liftTo)?liftTo/Math.max(raw[0],raw[1]):1;
   const lowI=(rs[0]&&rs[1]&&rs[0].r!==rs[1].r)?(rs[0].r<rs[1].r?1:2):0,cut=lowI?beginnerCut(rs[lowI-1].r):1;
   [1,2].forEach(i=>{const r=rs[i-1];if(!r)return;const v=Math.max(1,Math.min(hcRace()?7:1e9,Math.round(raw[i-1]*lift*(i===lowI?cut:1))));$("t"+i).value=v;parts.push(`${r.n} ${v}${hcUnit()}（レート${Math.round(r.r)}）`)});
