@@ -26,7 +26,7 @@ service cloud.firestore {
     // 端末の申請：自分の分だけ「申請中」で書ける。承認・お断り・削除は管理者だけ
     // （管理者がログアウトするときに出した合い札 passes/{code} があれば、その端末は自分で「承認済み」にできる）
     function okDevice() {
-      return request.resource.data.keys().hasOnly(['name', 'app', 'kind', 'at', 'st', 'pass', 'sei', 'mei', 'yomi', 'shop'])
+      return request.resource.data.keys().hasOnly(['name', 'app', 'kind', 'at', 'st', 'pass', 'sei', 'mei', 'yomi', 'shop', 'auto', 'pid'])
         && (!('sei' in request.resource.data) || (request.resource.data.sei is string && request.resource.data.sei.size() <= 20))
         && (!('mei' in request.resource.data) || (request.resource.data.mei is string && request.resource.data.mei.size() <= 20))
         && (!('yomi' in request.resource.data) || (request.resource.data.yomi is string && request.resource.data.yomi.size() <= 40))
@@ -35,12 +35,23 @@ service cloud.firestore {
         && request.resource.data.app is string && request.resource.data.app.size() <= 10
         && request.resource.data.kind is string && request.resource.data.kind.size() <= 30;
     }
+    // 自動承認：同じ人（姓・名・よみ）がそのアプリですでに1〜(2未満)か所承認されていて、承認の数を1つ増やすときだけ
+    function autoOk(d) {
+      let p = get(/databases/$(database)/documents/people/$(d.pid)).data;
+      let f = d.app == '3C' ? 'c3' : 'c9';
+      return d.auto == true && d.pid is string
+        && p.sei == d.sei && p.mei == d.mei && p.yomi == d.yomi
+        && p.get(f, 0) >= 1 && p.get(f, 0) < 2
+        && getAfter(/databases/$(database)/documents/people/$(d.pid)).data.get(f, 0) == p.get(f, 0) + 1;
+    }
     match /devices/{uid} {
       allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);
       allow create: if isOwner()
         || (request.auth != null && request.auth.uid == uid && okDevice()
             && (request.resource.data.st == "wait"
-                || (request.resource.data.st == "ok" && request.resource.data.pass is string
+                || (request.resource.data.st == "ok" && 'pid' in request.resource.data && 'auto' in request.resource.data
+                    && exists(/databases/$(database)/documents/people/$(request.resource.data.pid)) && autoOk(request.resource.data))
+                || (request.resource.data.st == "ok" && 'pass' in request.resource.data && request.resource.data.pass is string
                     && exists(/databases/$(database)/documents/passes/$(request.resource.data.pass))
                     && (!('exp' in get(/databases/$(database)/documents/passes/$(request.resource.data.pass)).data)
                         || get(/databases/$(database)/documents/passes/$(request.resource.data.pass)).data.exp > request.time))));
@@ -49,15 +60,21 @@ service cloud.firestore {
             && resource.data.st == "wait" && request.resource.data.st == "wait");
       allow delete: if isOwner();
     }
-    // 合い札・引き継ぎ番号：管理者のほか、承認された端末も出せる（15分で切れる）。番号を知っている人だけが1件読める
     match /passes/{code} {
-      allow create: if isOwner()
-        || (approved() && request.resource.data.keys().hasOnly(['name', 'sei', 'mei', 'yomi', 'by', 'at', 'exp'])
-            && request.resource.data.by == request.auth.uid && request.resource.data.exp is timestamp
-            && request.resource.data.exp < request.time + duration.value(30, 'm'));
-      allow get: if request.auth != null;
-      allow list: if isOwner();
+      allow create: if isOwner();
+      allow read: if isOwner();
       allow delete: if request.auth != null;
+    }
+    // 承認済みの人と、アプリ別の承認された場所の数（管理者の画面が書く。自動承認のときだけ本人が1つ増やせる）
+    match /people/{pid} {
+      allow get: if request.auth != null;
+      allow list, create, delete: if isOwner();
+      allow update: if isOwner()
+        || (request.auth != null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c9', 'c3'])
+            && ((request.resource.data.get('c9', 0) == resource.data.get('c9', 0) + 1 && request.resource.data.get('c3', 0) == resource.data.get('c3', 0))
+                || (request.resource.data.get('c3', 0) == resource.data.get('c3', 0) + 1 && request.resource.data.get('c9', 0) == resource.data.get('c9', 0)))
+            && getAfter(/databases/$(database)/documents/devices/$(request.auth.uid)).data.pid == pid);
     }
 
     // 試合・ボーラード・トーナメントの結果：承認された端末が見られる・記録できる（承認・否認も）

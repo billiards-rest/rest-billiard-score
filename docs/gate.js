@@ -141,6 +141,21 @@
     if (p.shop) d.shop = p.shop; else { d.sei = p.sei.slice(0, 20); d.mei = p.mei.slice(0, 20); d.yomi = p.yomi.slice(0, 40); }
     return d;
   }
+  /* 同じ人（姓・名・よみがすべて同じ）がすでに承認されていれば、アプリごとに2か所まで自動で承認する。
+     people/{人の番号} に、承認された場所の数（9ボール c9・3C c3）を管理者の画面が書いておき、ルールがそれを見て判断する */
+  const PER_APP = 2;
+  const pidOf = (p) => [p.sei, p.mei, p.yomi].map((x) => String(x || "").replace(/[\s\u3000\/]+/g, "")).join("_");
+  const cntKey = APP === "3C" ? "c3" : "c9";
+  async function tryAuto(uid, p) {
+    if (!p.sei || p.shop) return false;
+    const pid = pidOf(p), pref = db.collection("people").doc(pid);
+    let cur = null; try { const d = await pref.get(); cur = d.exists ? d.data() : null; } catch (e) { return false; }
+    const n = cur ? +(cur[cntKey] || 0) : 0;
+    if (!cur || n < 1 || n >= PER_APP || cur.sei !== p.sei || cur.mei !== p.mei || cur.yomi !== p.yomi) return false;
+    const doc = deviceDoc(p, "ok"); doc.auto = true; doc.pid = pid;
+    const b = db.batch(); b.set(db.collection("devices").doc(uid), doc); b.update(pref, { [cntKey]: n + 1 });
+    try { await b.commit(); return true; } catch (e) { return false; }
+  }
   /* ルールが新しい形（姓・名・よみ）をまだ受け付けないときは、名前だけで申請する */
   async function writeDevice(ref, p, st) {
     try { await ref.set(deviceDoc(p, st)); }
@@ -157,12 +172,7 @@
       <div class="rg-err" id="rgErr"></div>
       <button class="rg-pri" type="button" id="rgSend">利用を申請する</button>
       <p class="rg-small">よみはひらがなで入れてください。トーナメントでは苗字だけが表示されます。<br>申請は最初の1回だけです。承認されると、この画面は出なくなります。</p>
-      <button class="rg-link" type="button" id="rgxShopT">お店の端末として申請する</button>
-      <div class="rg-adm"><b style="display:block;margin:4px 0 6px">すでに承認されている方</b>
-        <p class="rg-small" style="margin:0 0 8px">LINEやブラウザで承認されたあと、ホーム画面のアプリなど別の場所で開くと、この画面が出ます。承認された方で「引き継ぎ番号」を出して、ここに入れてください。</p>
-        <input id="rgxCode" inputmode="numeric" maxlength="8" placeholder="引き継ぎ番号（8けた）"><div class="rg-err" id="rgxCodeErr"></div>
-        <button class="rg-pri" type="button" id="rgxCodeOk">番号で使えるようにする</button></div>`, () => {
-      document.getElementById("rgxCodeOk").onclick = claimCode;
+      <button class="rg-link" type="button" id="rgxShopT">お店の端末として申請する</button>`, () => {
       const t = document.getElementById("rgxShopT");
       t.onclick = () => { const box = document.getElementById("rgxShopBox"), per = document.getElementById("rgxPerson"); const on = box.hidden; box.hidden = !on; per.hidden = on; t.textContent = on ? "お客さんの名前で申請する" : "お店の端末として申請する"; };
       const send = async () => {
@@ -170,7 +180,7 @@
         if (!p.ok) { er.textContent = p.err; return; }
         const u = auth.currentUser; if (!u) { er.textContent = "通信を確認して、もう一度押してください"; return; }
         b.disabled = true; savePerson(p);
-        try { await writeDevice(db.collection("devices").doc(u.uid), p, "wait"); }
+        try { if (!(await tryAuto(u.uid, p))) await writeDevice(db.collection("devices").doc(u.uid), p, "wait"); }
         catch (e) { er.textContent = "申請できませんでした。通信を確認してもう一度押してください"; b.disabled = false; }
       };
       document.getElementById("rgSend").onclick = send;
@@ -223,56 +233,11 @@
     };
   }
 
-  /* ---------- 引き継ぎ番号：承認された場所（LINEの中など）で番号を出し、別の場所（ホーム画面のアプリなど）で入れると承認済みになる ---------- */
-  const XFER_MIN = 15;
-  async function issueCode() {
-    const u = auth.currentUser; if (!u) return null;
-    let me = null; try { const d = await db.collection("devices").doc(u.uid).get(); me = d.exists ? d.data() : null; } catch (e) {}
-    if (!me && !isOwnerUser(u)) return null;
-    const code = String(Math.floor(10000000 + Math.random() * 90000000));
-    const rec = { name: (me && me.name) || LS.get("rgxName") || "管理者の端末", by: u.uid, at: ts(), exp: firebase.firestore.Timestamp.fromMillis(Date.now() + XFER_MIN * 60000) };
-    if (me && me.sei) { rec.sei = me.sei; rec.mei = me.mei; rec.yomi = me.yomi || ""; }
-    await db.collection("passes").doc(code).set(rec);
-    return code;
-  }
-  function xferPanel(code, err) {
-    mount(); shown = "xfer";
-    el.innerHTML = `<div class="rg-box"><h1>引き継ぎ番号</h1><div class="rg-app">${APP === "3C" ? "REST 3C SCORE" : "REST BILLIARD SCORE"}</div>
-      ${code ? `<p>ホーム画面のアプリなど、別の場所でこのアプリを開くと申請画面が出ます。その画面の「すでに承認されている方」に、この番号を入れてください。</p>
-      <div style="font:900 40px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-align:center;background:#eef3fb;border-radius:12px;padding:14px 0;margin:0 0 10px">${code.slice(0, 4)} ${code.slice(4)}</div>
-      <p class="rg-small">${XFER_MIN}分間有効・1回だけ使えます。人に教えないでください。</p>` : `<p>${esc(err || "番号を出せませんでした。通信を確認して、もう一度お試しください。")}</p>`}
-      <button class="rg-pri" type="button" id="rgxXClose">閉じる</button></div>`;
-    el.hidden = false;
-    document.getElementById("rgxXClose").onclick = () => { el.hidden = true; shown = ""; };
-  }
-  async function showCode() { try { const c = await issueCode(); xferPanel(c, c ? "" : "この端末はまだ承認されていません。"); } catch (e) { xferPanel(null); } }
-  async function claimCode() {
-    const inp = document.getElementById("rgxCode"), er = document.getElementById("rgxCodeErr"), b = document.getElementById("rgxCodeOk");
-    const code = String(inp.value || "").replace(/\D/g, "");
-    if (code.length !== 8) { er.textContent = "8けたの番号を入れてください"; return; }
-    const u = auth.currentUser; if (!u) { er.textContent = "通信を確認して、もう一度押してください"; return; }
-    b.disabled = true; er.textContent = "";
-    try {
-      const p = await db.collection("passes").doc(code).get();
-      const d = p.exists ? p.data() : null;
-      if (!d || (d.exp && d.exp.toMillis && d.exp.toMillis() < Date.now())) { er.textContent = "番号が違うか、期限が切れています。もう一度番号を出してください"; b.disabled = false; return; }
-      const doc = { name: String(d.name || "").slice(0, 30), app: APP, kind: (kind() + (standalone() ? "・ホーム画面" : "") + "・引き継ぎ").slice(0, 30), at: ts(), st: "ok", pass: code };
-      if (d.sei) { doc.sei = d.sei; doc.mei = d.mei; doc.yomi = d.yomi || ""; }
-      await db.collection("devices").doc(u.uid).set(doc);
-      LS.set("rgxName", doc.name); if (d.sei) { LS.set("rgxSei", d.sei); LS.set("rgxMei", d.mei); LS.set("rgxYomi", d.yomi || ""); }
-      db.collection("passes").doc(code).delete().catch(() => {});
-    } catch (e) { er.textContent = "使えるようにできませんでした（" + ((e && e.code) || "通信") + "）"; b.disabled = false; }
-  }
-  /* LINEの中で承認された人には、ホーム画面で使うための番号を最初に1回だけ案内する */
-  const inLine = () => /\bLine\//i.test(navigator.userAgent || "");
-  function maybeOfferInLine() { if (inLine() && !LS.get("rgxXferOffered")) { LS.set("rgxXferOffered", "1"); setTimeout(showCode, 800); } }
-  function wireXferButtons() { document.querySelectorAll("[data-rgx-xfer]").forEach((b) => { if (!b._rg) { b._rg = true; b.onclick = showCode; } b.hidden = false; }); }
-
   /* ---------- 判定 ---------- */
   let resolveReady; const ready = new Promise((r) => (resolveReady = r));
   let unsub = null, wasBlocked = false;
   const open = (why) => { window.restGate.state = why; hide(); resolveReady(true); if (wasBlocked) { wasBlocked = false; location.reload(); return; }
-    if (why === "ok" || why === "owner") { const go = () => { wireXferButtons(); if (why === "ok") maybeOfferInLine(); }; if (document.body) go(); else document.addEventListener("DOMContentLoaded", go, { once: true }); } };
+ };
 
   auth.onAuthStateChanged(async (u) => {
     if (unsub) { unsub(); unsub = null; }
@@ -303,7 +268,7 @@
 
   /* ---------- 管理者用 ---------- */
   window.restGate = {
-    ready, state: "checking", app: APP, showCode,
+    ready, state: "checking", app: APP,
     /* 管理者がログアウトする前に呼ぶ：ログアウト後の新しい番号を自動で承認するための合い札 */
     async prepareSignOut() {
       if (!isOwnerUser(auth.currentUser)) return;
@@ -328,7 +293,7 @@
           <div class="row" style="flex-wrap:wrap;gap:8px">${tab("wait", "申請中")}${tab("ok", "承認済み")}${tab("ng", "お断り")}</div>
           ${filter === "wait" && list.length > 1 ? `<div class="row"><button type="button" class="primary" data-rgall="1">申請中をまとめて承認（${list.length}件）</button></div>` : ""}
           <div style="display:flex;flex-direction:column;gap:8px">${list.length ? list.map((r) => `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap">
-            <div style="flex:1;min-width:160px"><b style="font-size:17px">${esc(r.name || "（名前なし）")}</b>${r.shop ? ` <span style="font-size:11px;font-weight:800;background:#0b3f8c;color:#fff;border-radius:999px;padding:2px 8px">お店の端末</span>` : r.yomi ? ` <small style="opacity:.7">（${esc(r.yomi)}）</small>` : ` <small style="color:#c2412d">よみなし</small>`}<div class="hint" style="margin:2px 0 0">${[r.app, r.kind, fmt(r.at)].filter(Boolean).map(esc).join("・")}</div></div>
+            <div style="flex:1;min-width:160px"><b style="font-size:17px">${esc(r.name || "（名前なし）")}</b>${r.auto ? ` <span style="font-size:11px;font-weight:800;background:#2e9e5b;color:#fff;border-radius:999px;padding:2px 8px">自動承認</span>` : ""}${r.shop ? ` <span style="font-size:11px;font-weight:800;background:#0b3f8c;color:#fff;border-radius:999px;padding:2px 8px">お店の端末</span>` : r.yomi ? ` <small style="opacity:.7">（${esc(r.yomi)}）</small>` : ` <small style="color:#c2412d">よみなし</small>`}<div class="hint" style="margin:2px 0 0">${[r.app, r.kind, fmt(r.at)].filter(Boolean).map(esc).join("・")}</div></div>
             ${r.st !== "ok" ? `<button type="button" class="primary" data-rgok="${r.id}">承認</button>` : ""}
             ${r.st !== "ng" ? `<button type="button" class="ghost danger" data-rgng="${r.id}">${r.st === "ok" ? "取り消す" : "お断り"}</button>` : ""}
             ${r.st !== "wait" ? `<button type="button" class="ghost" data-rgdel="${r.id}">リストから消す</button>` : ""}
@@ -347,7 +312,22 @@
         }
       });
       draw();
-      db.collection("devices").onSnapshot((q) => { rows = q.docs.map((d) => Object.assign({ id: d.id }, d.data())); draw(); },
+      /* 承認済みの人ごとに、アプリ別の承認された場所の数を people/ に書く（自動承認の判断に使う） */
+      let lastPeople = "";
+      const syncPeople = () => {
+        const m = {};
+        rows.filter((r) => r.st === "ok" && r.sei && r.mei && r.yomi && !r.shop).forEach((r) => {
+          const pid = pidOf(r); const x = m[pid] || (m[pid] = { sei: r.sei, mei: r.mei, yomi: r.yomi, name: r.name, c9: 0, c3: 0 });
+          if (r.app === "3C") x.c3++; else x.c9++; });
+        const key = JSON.stringify(m); if (key === lastPeople) return; lastPeople = key;
+        db.collection("people").get().then((q) => {
+          const bt = db.batch(); let k = 0;
+          q.docs.forEach((d) => { if (!m[d.id]) { bt.delete(d.ref); k++; } });
+          Object.entries(m).forEach(([pid, x]) => { bt.set(db.collection("people").doc(pid), x); k++; });
+          if (k) return bt.commit();
+        }).catch(() => {});
+      };
+      db.collection("devices").onSnapshot((q) => { rows = q.docs.map((d) => Object.assign({ id: d.id }, d.data())); draw(); syncPeople(); },
         () => { box.innerHTML = `<h2>端末の承認</h2><p class="hint">承認リストを読めませんでした（Firebaseのルールがまだ公開されていない可能性があります）。</p>`; });
     },
   };
