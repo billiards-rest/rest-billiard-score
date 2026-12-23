@@ -157,7 +157,12 @@
       <div class="rg-err" id="rgErr"></div>
       <button class="rg-pri" type="button" id="rgSend">利用を申請する</button>
       <p class="rg-small">よみはひらがなで入れてください。トーナメントでは苗字だけが表示されます。<br>申請は最初の1回だけです。承認されると、この画面は出なくなります。</p>
-      <button class="rg-link" type="button" id="rgxShopT">お店の端末として申請する</button>`, () => {
+      <button class="rg-link" type="button" id="rgxShopT">お店の端末として申請する</button>
+      <div class="rg-adm"><b style="display:block;margin:4px 0 6px">すでに承認されている方</b>
+        <p class="rg-small" style="margin:0 0 8px">LINEやブラウザで承認されたあと、ホーム画面のアプリなど別の場所で開くと、この画面が出ます。承認された方で「引き継ぎ番号」を出して、ここに入れてください。</p>
+        <input id="rgxCode" inputmode="numeric" maxlength="8" placeholder="引き継ぎ番号（8けた）"><div class="rg-err" id="rgxCodeErr"></div>
+        <button class="rg-pri" type="button" id="rgxCodeOk">番号で使えるようにする</button></div>`, () => {
+      document.getElementById("rgxCodeOk").onclick = claimCode;
       const t = document.getElementById("rgxShopT");
       t.onclick = () => { const box = document.getElementById("rgxShopBox"), per = document.getElementById("rgxPerson"); const on = box.hidden; box.hidden = !on; per.hidden = on; t.textContent = on ? "お客さんの名前で申請する" : "お店の端末として申請する"; };
       const send = async () => {
@@ -218,10 +223,56 @@
     };
   }
 
+  /* ---------- 引き継ぎ番号：承認された場所（LINEの中など）で番号を出し、別の場所（ホーム画面のアプリなど）で入れると承認済みになる ---------- */
+  const XFER_MIN = 15;
+  async function issueCode() {
+    const u = auth.currentUser; if (!u) return null;
+    let me = null; try { const d = await db.collection("devices").doc(u.uid).get(); me = d.exists ? d.data() : null; } catch (e) {}
+    if (!me && !isOwnerUser(u)) return null;
+    const code = String(Math.floor(10000000 + Math.random() * 90000000));
+    const rec = { name: (me && me.name) || LS.get("rgxName") || "管理者の端末", by: u.uid, at: ts(), exp: firebase.firestore.Timestamp.fromMillis(Date.now() + XFER_MIN * 60000) };
+    if (me && me.sei) { rec.sei = me.sei; rec.mei = me.mei; rec.yomi = me.yomi || ""; }
+    await db.collection("passes").doc(code).set(rec);
+    return code;
+  }
+  function xferPanel(code, err) {
+    mount(); shown = "xfer";
+    el.innerHTML = `<div class="rg-box"><h1>引き継ぎ番号</h1><div class="rg-app">${APP === "3C" ? "REST 3C SCORE" : "REST BILLIARD SCORE"}</div>
+      ${code ? `<p>ホーム画面のアプリなど、別の場所でこのアプリを開くと申請画面が出ます。その画面の「すでに承認されている方」に、この番号を入れてください。</p>
+      <div style="font:900 40px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-align:center;background:#eef3fb;border-radius:12px;padding:14px 0;margin:0 0 10px">${code.slice(0, 4)} ${code.slice(4)}</div>
+      <p class="rg-small">${XFER_MIN}分間有効・1回だけ使えます。人に教えないでください。</p>` : `<p>${esc(err || "番号を出せませんでした。通信を確認して、もう一度お試しください。")}</p>`}
+      <button class="rg-pri" type="button" id="rgxXClose">閉じる</button></div>`;
+    el.hidden = false;
+    document.getElementById("rgxXClose").onclick = () => { el.hidden = true; shown = ""; };
+  }
+  async function showCode() { try { const c = await issueCode(); xferPanel(c, c ? "" : "この端末はまだ承認されていません。"); } catch (e) { xferPanel(null); } }
+  async function claimCode() {
+    const inp = document.getElementById("rgxCode"), er = document.getElementById("rgxCodeErr"), b = document.getElementById("rgxCodeOk");
+    const code = String(inp.value || "").replace(/\D/g, "");
+    if (code.length !== 8) { er.textContent = "8けたの番号を入れてください"; return; }
+    const u = auth.currentUser; if (!u) { er.textContent = "通信を確認して、もう一度押してください"; return; }
+    b.disabled = true; er.textContent = "";
+    try {
+      const p = await db.collection("passes").doc(code).get();
+      const d = p.exists ? p.data() : null;
+      if (!d || (d.exp && d.exp.toMillis && d.exp.toMillis() < Date.now())) { er.textContent = "番号が違うか、期限が切れています。もう一度番号を出してください"; b.disabled = false; return; }
+      const doc = { name: String(d.name || "").slice(0, 30), app: APP, kind: (kind() + (standalone() ? "・ホーム画面" : "") + "・引き継ぎ").slice(0, 30), at: ts(), st: "ok", pass: code };
+      if (d.sei) { doc.sei = d.sei; doc.mei = d.mei; doc.yomi = d.yomi || ""; }
+      await db.collection("devices").doc(u.uid).set(doc);
+      LS.set("rgxName", doc.name); if (d.sei) { LS.set("rgxSei", d.sei); LS.set("rgxMei", d.mei); LS.set("rgxYomi", d.yomi || ""); }
+      db.collection("passes").doc(code).delete().catch(() => {});
+    } catch (e) { er.textContent = "使えるようにできませんでした（" + ((e && e.code) || "通信") + "）"; b.disabled = false; }
+  }
+  /* LINEの中で承認された人には、ホーム画面で使うための番号を最初に1回だけ案内する */
+  const inLine = () => /\bLine\//i.test(navigator.userAgent || "");
+  function maybeOfferInLine() { if (inLine() && !LS.get("rgxXferOffered")) { LS.set("rgxXferOffered", "1"); setTimeout(showCode, 800); } }
+  function wireXferButtons() { document.querySelectorAll("[data-rgx-xfer]").forEach((b) => { if (!b._rg) { b._rg = true; b.onclick = showCode; } b.hidden = false; }); }
+
   /* ---------- 判定 ---------- */
   let resolveReady; const ready = new Promise((r) => (resolveReady = r));
   let unsub = null, wasBlocked = false;
-  const open = (why) => { window.restGate.state = why; hide(); resolveReady(true); if (wasBlocked) { wasBlocked = false; location.reload(); } };
+  const open = (why) => { window.restGate.state = why; hide(); resolveReady(true); if (wasBlocked) { wasBlocked = false; location.reload(); return; }
+    if (why === "ok" || why === "owner") { const go = () => { wireXferButtons(); if (why === "ok") maybeOfferInLine(); }; if (document.body) go(); else document.addEventListener("DOMContentLoaded", go, { once: true }); } };
 
   auth.onAuthStateChanged(async (u) => {
     if (unsub) { unsub(); unsub = null; }
@@ -252,7 +303,7 @@
 
   /* ---------- 管理者用 ---------- */
   window.restGate = {
-    ready, state: "checking", app: APP,
+    ready, state: "checking", app: APP, showCode,
     /* 管理者がログアウトする前に呼ぶ：ログアウト後の新しい番号を自動で承認するための合い札 */
     async prepareSignOut() {
       if (!isOwnerUser(auth.currentUser)) return;
