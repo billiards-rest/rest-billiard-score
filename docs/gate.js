@@ -292,6 +292,7 @@
           <p class="hint">アプリを使えるのは、ここで承認した端末だけです。知らない名前は承認しないでください。ホーム画面に追加したアプリは、ブラウザとは別の端末として申請が来ます。</p>
           <div class="row" style="flex-wrap:wrap;gap:8px">${tab("wait", "申請中")}${tab("ok", "承認済み")}${tab("ng", "お断り")}</div>
           ${filter === "wait" && list.length > 1 ? `<div class="row"><button type="button" class="primary" data-rgall="1">申請中をまとめて承認（${list.length}件）</button></div>` : ""}
+          ${filter === "ok" ? `<div class="row"><button type="button" class="ghost danger" data-rgreset="1">承認をすべてリセット（お店の端末は残す）</button></div>` : ""}
           <div style="display:flex;flex-direction:column;gap:8px">${list.length ? list.map((r) => `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap">
             <div style="flex:1;min-width:160px"><b style="font-size:17px">${esc(r.name || "（名前なし）")}</b>${r.auto ? ` <span style="font-size:11px;font-weight:800;background:#2e9e5b;color:#fff;border-radius:999px;padding:2px 8px">自動承認</span>` : ""}${r.shop ? ` <span style="font-size:11px;font-weight:800;background:#0b3f8c;color:#fff;border-radius:999px;padding:2px 8px">お店の端末</span>` : r.yomi ? ` <small style="opacity:.7">（${esc(r.yomi)}）</small>` : ` <small style="color:#c2412d">よみなし</small>`}<div class="hint" style="margin:2px 0 0">${[r.app, r.kind, fmt(r.at)].filter(Boolean).map(esc).join("・")}</div></div>
             ${r.st !== "ok" ? `<button type="button" class="primary" data-rgok="${r.id}">承認</button>` : ""}
@@ -306,6 +307,17 @@
         else if (b.dataset.rgok) setSt(b.dataset.rgok, "ok");
         else if (b.dataset.rgng) { if (confirm(`${r ? r.name : ""}さんの端末を${r && r.st === "ok" ? "使えなくします" : "お断りします"}。よろしいですか？`)) setSt(b.dataset.rgng, "ng"); }
         else if (b.dataset.rgdel) { if (confirm(`${r ? r.name : ""}さんの端末をリストから消します。消すと、この端末はもう一度申請できるようになります。`)) db.collection("devices").doc(b.dataset.rgdel).delete().catch(fail); }
+        else if (b.dataset.rgreset) {
+          /* お客さんの承認・申請中をまとめて消す（お店の端末とお断りは残す）。消された端末は次に開いたとき申請画面に戻る */
+          const isShop = (x) => !!x.shop || /お店の端末/.test(x.name || "");
+          const del = rows.filter((x) => (x.st === "ok" || x.st === "wait") && !isShop(x));
+          if (!del.length) { alert("リセットする承認はありません"); return; }
+          if (confirm(`お客さんの承認と申請中、合わせて${del.length}件をすべてリセットします（お店の端末は残します）。\nリセットされた人は、次にアプリを開いたときにもう一度申請が必要になります。元には戻せません。よろしいですか？`)) {
+            const chunks = []; for (let i = 0; i < del.length; i += 400) chunks.push(del.slice(i, i + 400));
+            Promise.all(chunks.map((c) => { const bt = db.batch(); c.forEach((x) => bt.delete(db.collection("devices").doc(x.id))); return bt.commit(); }))
+              .then(() => alert(`${del.length}件をリセットしました`)).catch(fail);
+          }
+        }
         else if (b.dataset.rgall) {
           const w = rows.filter((x) => x.st === "wait");
           if (confirm(`申請中の${w.length}件をすべて承認します。知らない名前がないか確かめましたか？`)) { const bt = db.batch(); w.forEach((x) => bt.update(db.collection("devices").doc(x.id), { st: "ok" })); bt.commit().catch(fail); }
