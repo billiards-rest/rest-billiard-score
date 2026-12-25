@@ -343,7 +343,7 @@
       const who = () => { const u = auth.currentUser; return u ? (u.isAnonymous ? "匿名（管理者としてログインしていません）" : `${u.email || "?"}${u.emailVerified ? "" : "（メール未確認）"}`) : "ログインしていません"; };
       db.collection("devices").onSnapshot({ includeMetadataChanges: true }, (q) => {
           if (q.metadata && q.metadata.fromCache && !q.size) return;
-          rows = q.docs.map((d) => Object.assign({ id: d.id }, d.data())); draw(); syncPeople(); },
+          rows = q.docs.map((d) => Object.assign({ id: d.id }, d.data())); draw(); if (!(q.metadata && q.metadata.fromCache)) syncPeople(); },
         (e) => { box.innerHTML = `<h2>端末の承認</h2><p class="hint" style="color:#c2412d"><b>承認リストを読めませんでした</b>（${esc((e && e.code) || "通信")}）。<br>この端末のログイン：${esc(who())}<br>管理者としてログインし直すと読めるようになります。承認のデータは消えていません。</p>`; });
     },
   };
