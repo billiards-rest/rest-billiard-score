@@ -1556,7 +1556,9 @@ img,svg{-webkit-user-drag:none;user-drag:none}
     setTimeout(() => { if (!done) { done = true; res(); } }, 4000);
   });
   window.REST_OWNER_EMAIL = OWNER_EMAIL;
-  const ownerNow = () => !!(authUser && authUser.email && authUser.email.toLowerCase() === OWNER_EMAIL);
+  const isOwnerUser = (u) => !!(u && u.email && u.email.toLowerCase() === OWNER_EMAIL);
+  /* 今ログインしている人：authUser より auth.currentUser を優先（ログイン直後は authUser の更新が遅れることがある） */
+  const ownerNow = () => isOwnerUser((auth && auth.currentUser) || authUser);
   window.restAdmin = {
     ready: authReady,
     isOwner: ownerNow,
@@ -1567,14 +1569,15 @@ img,svg{-webkit-user-drag:none;user-drag:none}
       prov.setCustomParameters({ login_hint: OWNER_EMAIL });
       /* the page-redirect fallback was removed: with the sign-in helper on another domain (firebaseapp.com),
          Safari/Chrome drop the result on the way back, so it never logged in. Password sign-in covers those phones. */
-      await auth.signInWithPopup(prov);
-      if (!ownerNow()) { await auth.signOut(); throw new Error("not_owner"); }
+      const cred = await auth.signInWithPopup(prov);
+      /* 判定はログインで返ってきた人で行う（authUser の更新を待たない。承認制で先に匿名ログインしているため） */
+      if (!isOwnerUser(cred && cred.user)) { await auth.signOut(); throw new Error("not_owner"); }
       location.reload();
     },
     async signInPw(pw) {
       if (!auth) throw new Error("unavailable");
-      await auth.signInWithEmailAndPassword(OWNER_EMAIL, pw);
-      if (!ownerNow()) { await auth.signOut(); throw new Error("not_owner"); }
+      const cred = await auth.signInWithEmailAndPassword(OWNER_EMAIL, pw);
+      if (!isOwnerUser(cred && cred.user)) { await auth.signOut(); throw new Error("not_owner"); }
       location.reload();
     },
     /* the owner (signed in with Google) adds a password to the same account, so the account and its rights stay the same */
