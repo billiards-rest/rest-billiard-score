@@ -149,12 +149,13 @@
   async function tryAuto(uid, p) {
     if (!p.sei || p.shop) return false;
     const pid = pidOf(p), pref = db.collection("people").doc(pid);
-    let cur = null; try { const d = await pref.get(); cur = d.exists ? d.data() : null; } catch (e) { return false; }
+    /* 通信が悪いときに待ち続けないよう、4秒で見切って普通の申請にする */
+    let cur = null; try { const d = await Promise.race([pref.get(), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 4000))]); cur = d.exists ? d.data() : null; } catch (e) { return false; }
     const n = cur ? +(cur[cntKey] || 0) : 0;
     if (!cur || n < 1 || n >= PER_APP || cur.sei !== p.sei || cur.mei !== p.mei || cur.yomi !== p.yomi) return false;
     const doc = deviceDoc(p, "ok"); doc.auto = true; doc.pid = pid;
     const b = db.batch(); b.set(db.collection("devices").doc(uid), doc); b.update(pref, { [cntKey]: n + 1 });
-    try { await b.commit(); return true; } catch (e) { return false; }
+    try { await Promise.race([b.commit(), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 6000))]); return true; } catch (e) { return false; }
   }
   /* ルールが新しい形（姓・名・よみ）をまだ受け付けないときは、名前だけで申請する */
   async function writeDevice(ref, p, st) {
@@ -179,15 +180,19 @@
         const er = document.getElementById("rgErr"), b = document.getElementById("rgSend"), p = readPerson();
         if (!p.ok) { er.textContent = p.err; return; }
         const u = auth.currentUser; if (!u) { er.textContent = "通信を確認して、もう一度押してください"; return; }
-        b.disabled = true; savePerson(p);
+        b.disabled = true; b.textContent = "送信しています…"; er.textContent = ""; savePerson(p);
         try { if (!(await tryAuto(u.uid, p))) await writeDevice(db.collection("devices").doc(u.uid), p, "wait"); }
-        catch (e) { er.textContent = "申請できませんでした。通信を確認してもう一度押してください"; b.disabled = false; }
+        catch (e) { er.textContent = "申請できませんでした（" + ((e && e.code) || "通信") + "）。通信を確認してもう一度押してください"; b.disabled = false; b.textContent = "利用を申請する"; }
       };
       document.getElementById("rgSend").onclick = send;
     });
   }
-  const waitScreen = (d) => show("wait:" + (d.name || ""), `<p>申請しました。お店で承認されると、この画面のまま自動で使えるようになります。</p>
-    <div class="rg-who">${esc(d.name || "")} さん</div><div class="rg-wait"><span class="rg-dot"></span>承認を待っています</div>
+  const waitScreen = (d, pending) => show("wait:" + (d.name || "") + (pending ? ":p" : ""), pending
+    ? `<p>申請をお店に送っています。<b>この画面のまま</b>、電波やWi-Fiのよい場所でお待ちください。</p>
+    <div class="rg-who">${esc(d.name || "")} さん</div><div class="rg-wait"><span class="rg-dot"></span>まだお店に届いていません（送信中）</div>
+    <p class="rg-small">しばらくたっても変わらないときは、LINEの中ではなくSafariやChromeでこのページを開いて申請してください。</p>`
+    : `<p>申請しました。お店で承認されると、この画面のまま自動で使えるようになります。</p>
+    <div class="rg-who">${esc(d.name || "")} さん</div><div class="rg-wait"><span class="rg-dot"></span>お店に届きました・承認を待っています</div>
     <p class="rg-small">お店のスタッフに「申請しました」と声をかけてください。</p>`);
   const ngScreen = () => show("ng", `<p>この端末ではご利用いただけません。<br>ご不明な点はビリヤードRESTまでお問い合わせください。</p>`);
 
@@ -258,11 +263,11 @@
         db.collection("passes").doc(pass).delete().catch(() => {});
       } catch (e) {}
     }
-    unsub = ref.onSnapshot((s) => {
+    unsub = ref.onSnapshot({ includeMetadataChanges: true }, (s) => {
       const d = s.exists ? s.data() : null;
       if (d && d.st === "ok") return open("ok");
       wasBlocked = true; window.restGate.state = "blocked"; resolveReady(false);
-      if (!d) formScreen(); else if (d.st === "ng") ngScreen(); else waitScreen(d);
+      if (!d) formScreen(); else if (d.st === "ng") ngScreen(); else waitScreen(d, !!(s.metadata && s.metadata.hasPendingWrites));
     }, () => open("norules")); /* ルールがまだ公開されていない（devices を読めない）・通信なし：止めない */
   });
 
