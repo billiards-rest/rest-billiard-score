@@ -314,8 +314,8 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .clk.y .segs i.on{background:var(--y);box-shadow:0 0 8px rgba(242,194,48,.6)}
 .clk.r .segs i.on{background:var(--r);box-shadow:0 0 10px rgba(224,48,58,.8)}
 .clk b{flex:none;min-width:2.2em;text-align:right;font-weight:900;font-size:clamp(22px,min(4.4vh,2.6vw),40px);line-height:1;color:#9be22d}
-.clk.y b{color:var(--y)}.clk.r b{color:var(--r)}.ccw{display:none;flex:1;min-width:0;gap:10px;align-items:center}.clk.chessmode .clab,.clk.chessmode .segs,.clk.chessmode .num{display:none}.clk.chessmode .ccw{display:none}.clk.chessmode{justify-content:center}.clk.chessmode .ss{min-width:clamp(160px,22vw,280px);font-size:clamp(18px,2.2vw,26px)}#bMute{display:none!important}.ptm~.tap{display:none}
-.ptm{position:absolute;left:50%;bottom:clamp(10px,3vh,30px);transform:translateX(-50%);width:min(78%,420px);height:clamp(54px,9vh,92px);z-index:3;cursor:pointer}
+.clk.y b{color:var(--y)}.clk.r b{color:var(--r)}.ccw{display:none;flex:1;min-width:0;gap:10px;align-items:center}.clk.chessmode .clab,.clk.chessmode .segs,.clk.chessmode .num{display:none}.clk.chessmode .ccw{display:none}.clk.chessmode{flex-direction:column;justify-content:center;align-items:stretch;gap:6px;padding:6px}.clk.chessmode .ss{min-width:0;width:100%;flex:1;height:auto;min-height:36px;font-size:clamp(18px,2.2vw,26px)}.clk.chessmode .jkb{width:100%;justify-content:center;height:clamp(26px,3.6vh,36px)}#bMute{display:none!important}
+.ptm{display:none;position:relative;height:clamp(58px,10vh,100px);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}.sb.chess .ptm{display:block}.sb.chess #ptm0{grid-column:1;grid-row:2}.sb.chess #ptm1{grid-column:3;grid-row:2}.sb.chess .clk{grid-column:2;grid-row:2}.ptm.notr .ccf,.ptm.notr .ccb{transition:none!important}
 .ccf,.ccb{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:8px;border:2px solid rgba(255,255,255,.18);background:#13203a;transition:transform .28s ease-in .28s}
 .ccb{transform:scaleX(0);background:#0d1526;transition-delay:0s}.ptm.ccout .ccf{transform:scaleX(0);transition-delay:0s;transition-timing-function:ease-in}.ptm.ccout .ccb{transform:scaleX(1);transition-delay:.28s;transition-timing-function:ease-out}
 .ptm.ccrun .ccf,.ptm.ccrun .ccb{border-color:var(--cy);box-shadow:0 0 0 2px rgba(80,220,255,.35) inset}
@@ -324,7 +324,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .ccl{flex:none;font-family:"Inter Tight";font-weight:900;font-size:clamp(11px,1.4vw,16px);color:var(--cy);letter-spacing:.04em}
 .cct{margin-left:auto;font-family:"Inter Tight";font-variant-numeric:tabular-nums;font-weight:900;font-size:clamp(30px,min(7vh,4.2vw),68px);line-height:1;color:#9be22d}
 .ptm.cclow .ccf .cct{color:var(--y)}.ptm.cccrit .ccf .cct{color:var(--r)}.ptm:not(.ccrun) .cct{opacity:.55}
-.cch{position:absolute;left:0;right:0;bottom:-1.5em;text-align:center;color:#0b1220!important;font-size:12px;font-weight:700;color:#cfe;white-space:nowrap}
+.cch{flex:none;font-size:12px;font-weight:700;color:#cfe;white-space:nowrap}
 .ccsg{flex:1;min-width:20px;height:12px;border-radius:6px;background:#1b2740;overflow:hidden}.ccsg i{display:block;height:100%;width:100%;background:#9be22d;transition:width .2s linear}
 .ptm.ccsy .ccb .cct{color:var(--y)}.ptm.ccsy .ccsg i{background:var(--y)}.ptm.ccsr .ccb .cct{color:var(--r)}.ptm.ccsr .ccsg i{background:var(--r)}
 @media (prefers-reduced-motion:reduce){.ccf,.ccb{transition:none}}
@@ -336,7 +336,8 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .clk.off{display:none}
 .fxl{position:relative;pointer-events:none;z-index:3;overflow:hidden;border-radius:12px}
 #pp0,#fx0{grid-column:1;grid-row:1}.mid{grid-column:2;grid-row:1}#pp1,#fx1{grid-column:3;grid-row:1}.clk{grid-column:1/-1;grid-row:2}.gs{grid-row:3}
-@media(max-aspect-ratio:1/1){#pp0,#fx0{grid-column:1;grid-row:1}.mid{grid-column:1;grid-row:2}#pp1,#fx1{grid-column:1;grid-row:3}.clk{grid-row:4}.gs{grid-row:5}}
+@media(max-aspect-ratio:1/1){#pp0,#fx0{grid-column:1;grid-row:1}.mid{grid-column:1;grid-row:2}#pp1,#fx1{grid-column:1;grid-row:3}.clk{grid-row:4}.gs{grid-row:5}
+  .sb.chess #ptm0{grid-column:1;grid-row:2}.sb.chess .mid{grid-row:3}.sb.chess #pp1,.sb.chess #fx1{grid-row:4}.sb.chess #ptm1{grid-column:1;grid-row:5}.sb.chess .clk{grid-column:1;grid-row:6}.sb.chess .gs{grid-row:7}}
 .flash{position:absolute;inset:27% 0 0 0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:"Inter Tight";font-weight:900;font-size:clamp(32px,min(10vh,5.4vw),96px);color:#fff;-webkit-text-stroke:3px var(--blk);text-shadow:0 6px 0 var(--r),0 0 40px rgba(242,194,48,.9);animation:flashIn 1.8s ease-out forwards;white-space:nowrap}
 @keyframes flashIn{0%{opacity:0;transform:scale(.4) rotate(-6deg)}10%{opacity:1;transform:scale(1.15) rotate(-3deg)}20%{transform:scale(1) rotate(-3deg)}60%{transform:scale(1.04) rotate(-3deg)}85%{opacity:1}100%{opacity:0;transform:scale(1.08) rotate(-3deg)}}
 .flash{flex-direction:column}
@@ -655,7 +656,8 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
     </div>
     <div class="pp c1" id="pp1" role="button" aria-label="後攻に1点"></div>
     <div class="fxl" id="fx0"></div><div class="fxl" id="fx1"></div>
-    <div class="clk" id="clk" role="button" aria-label="ショットクロック（タップで一時停止）"><button class="mute" id="bMute" aria-label="ショットクロックの音声のON/OFF"></button><button class="ss" id="bSS">STOP</button><button class="jkb" id="bJk" hidden>JOKER<small>+40</small></button><span class="clab">SHOT<br>CLOCK</span><div class="segs" id="segs"></div><b class="num" id="clkN">40</b><div class="ccw" id="ccw"><div class="ccs k0" id="ccs0"><div class="ccf"><span class="ccn" id="ccn0"></span><span class="ccl">持ち時間</span><b class="cct" id="cct0">30:00</b><span class="cch" id="cch0"></span></div><div class="ccb"><span class="ccn" id="ccbn0"></span><span class="ccl">SHOT CLOCK</span><div class="ccsg"><i id="ccsb0"></i></div><b class="cct" id="ccst0">40</b></div></div><div class="ccs k1" id="ccs1"><div class="ccf"><span class="ccn" id="ccn1"></span><span class="ccl">持ち時間</span><b class="cct" id="cct1">30:00</b><span class="cch" id="cch1"></span></div><div class="ccb"><span class="ccn" id="ccbn1"></span><span class="ccl">SHOT CLOCK</span><div class="ccsg"><i id="ccsb1"></i></div><b class="cct" id="ccst1">40</b></div></div></div></div>
+    <div class="clk" id="clk" role="button" aria-label="ショットクロック（タップで一時停止）"><button class="mute" id="bMute" aria-label="ショットクロックの音声のON/OFF"></button><button class="ss" id="bSS">STOP</button><button class="jkb" id="bJk" hidden>JOKER<small>+40</small></button><span class="clab">SHOT<br>CLOCK</span><div class="segs" id="segs"></div><b class="num" id="clkN">40</b></div>
+    <div class="ptm k0 notr" id="ptm0" data-pt="0" role="button" aria-label="持ち時間（打ち終わったらタップして相手へ）"><div class="ccf"><span class="ccn" id="ccn0"></span><span class="ccl">持ち時間</span><b class="cct" id="cct0"></b><span class="cch" id="cch0"></span></div><div class="ccb"><span class="ccn" id="ccbn0"></span><span class="ccl">SHOT</span><b class="cct" id="ccst0"></b><div class="ccsg"><i id="ccsb0"></i></div></div></div><div class="ptm k1 notr" id="ptm1" data-pt="1" role="button" aria-label="持ち時間（打ち終わったらタップして相手へ）"><div class="ccf"><span class="ccn" id="ccn1"></span><span class="ccl">持ち時間</span><b class="cct" id="cct1"></b><span class="cch" id="cch1"></span></div><div class="ccb"><span class="ccn" id="ccbn1"></span><span class="ccl">SHOT</span><b class="cct" id="ccst1"></b><div class="ccsg"><i id="ccsb1"></i></div></div></div>
     <div class="gs" id="gs"></div>
     <div class="lgban" id="lgBan" hidden></div>
   </div>
@@ -1198,16 +1200,16 @@ function ccTick(c){const t=ccWhoI(),left=G.over?0:ccLeftOf(t),tot=G.cc.min*60000
     if(Date.now()-ccSaveAt>5000){ccSaveAt=Date.now();ccCommit();save()}}}
 /* 点数の下の持ち時間。切れた人はめくれて、その人のショットクロックになる */
 function ptmHTML(i){if(!G||!G.cc)return'';return `<div class="ptm${G.cc.over[i]?' ccout':''}" id="ptm${i}" data-pt="${i}" role="button" aria-label="持ち時間（打ち終わったらタップして相手へ）"><div class="ccf"><span class="ccl">持ち時間</span><b class="cct" id="cct${i}"></b><span class="cch" id="cch${i}"></span></div><div class="ccb"><span class="ccl">SHOT</span><b class="cct" id="ccst${i}"></b><div class="ccsg"><i id="ccsb${i}"></i></div></div></div>`}
-function ccDraw(){if(!G||!G.cc)return;const L=G.clock||40,w=ccWhoI();
+function ccDraw(){const sb=document.querySelector('.sb');if(sb)sb.classList.toggle('chess',!!(G&&G.cc));if(!G||!G.cc)return;const L=G.clock||40,w=ccWhoI();
   [0,1].forEach(i=>{const el=document.getElementById('ptm'+i);if(!el)return;const out=!!G.cc.over[i],mine=w===i&&!G.over,t=ccLeftOf(i),going=mine&&(out?!clkPaused:ccRun);
     el.classList.toggle('ccout',out);el.classList.toggle('ccrun',going);
     el.classList.toggle('cclow',t<=300000&&t>60000);el.classList.toggle('cccrit',t<=60000);
-    document.getElementById('cct'+i).textContent=ccFmt(t);
-    document.getElementById('cch'+i).textContent=G.over?'':going?'打ち終わったらタップ':'';
+    document.getElementById('cct'+i).textContent=ccFmt(t);const nm=G.p[i].name||(i?'後攻':'先攻');document.getElementById('ccn'+i).textContent=nm;document.getElementById('ccbn'+i).textContent=nm;if(el.classList.contains('notr'))requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.remove('notr')));
+    document.getElementById('cch'+i).textContent=G.over?'':going?'タップで相手へ':'';
     const sl=mine&&out?(G.started===false?L:clockLeft()):L;document.getElementById('ccst'+i).textContent=sl;
     document.getElementById('ccsb'+i).style.width=Math.min(100,sl/L*100).toFixed(1)+'%';el.classList.toggle('ccsy',sl<=20&&sl>10);el.classList.toggle('ccsr',sl<=10)})}
 function clockLeft(){const L=G&&G.clock||0;if(!L)return 0;if(clkPaused)return pausedLeft;return Math.max(0,L-Math.floor((Date.now()-shotStart)/1000))}
-function tickClock(){const c=document.getElementById('clk');if(!c||!G)return;jkBtn();if(ccOn()){ccTick(c);ccDraw();return}const L=G.clock||0;
+function tickClock(){const c=document.getElementById('clk');if(!c||!G)return;jkBtn();if(!G.cc){const sb=document.querySelector('.sb');if(sb&&sb.classList.contains('chess'))sb.classList.remove('chess')}if(ccOn()){ccTick(c);ccDraw();return}const L=G.clock||0;
   
   const segs=document.getElementById('segs');if(segs.childElementCount!==L)segs.innerHTML='<i></i>'.repeat(L);
   const left=G.over?0:G.started===false?L:clockLeft();
@@ -1280,7 +1282,7 @@ function renderGame(){
     const left=p.target-p.score,near=!G.over&&left>=1&&left<=3;
     const bc=ballOf(i);el.className=`pp c${bc} ${act?'act':''} ${!G.over&&!act?'idle':''} ${G.over&&r.w===i?'win':''} ${near?'near n'+left:''}`;
     el.innerHTML=`<div class="top"><div class="nm"><span class="ball ${bc?'yl':'w'}"></span>${p.name?`<span>${esc(p.name)}</span>${jkDots(i)}<span class="wl">${wl(p.name)}</span>`:'<span class="pick0">選手を選ぶ ▾</span>'}</div><div class="cellv tgc" data-tg="${i}"><span>持ち点</span><b class="num">${p.target}</b></div><div class="cellv"><span>HR</span><b class="num">${p.hr}</b></div><div class="cellv"><span>Avg</span><b class="num">${avg(p.score,p.inn)}</b></div></div>
-      <div class="sc num"><span class="ink">${p.score}</span></div>${ptmHTML(i)}${near?`<div class="mp">${left===1?'MATCH POINT':left+' MORE'}</div>`:''}
+      <div class="sc num"><span class="ink">${p.score}</span></div>${near?`<div class="mp">${left===1?'MATCH POINT':left+' MORE'}</div>`:''}
       ${act?`<div class="run"><span>Run</span><b class="num">${G.run}</b></div>${p.score===0&&p.inn===1?'<div class="tap">タップで＋1点</div>':''}`:''}
       ${st?`<div class="st ${cls}">${st}</div>`:''}`;
   });
@@ -1542,6 +1544,7 @@ $('bVoiceFix').onclick=()=>{ttsFails=0;ttsWarned=false;ttsPrime=true;avPrimed=fa
 $('oVoice').onchange=e=>{voice=e.target.checked;store.set('voice',voice);renderMute();if(voice)say('Nice run!')};
 $('bAppVoice').onclick=avInstall;
 $('bVoiceTest').onclick=()=>{const was=voice;voice=true;say('Three points. Nice run!');voice=was};
+[0,1].forEach(i=>{const el=$('ptm'+i);if(el)el.addEventListener('click',e=>{e.stopPropagation();ccHand(i)})});
 $('bJk').onclick=e=>{e.stopPropagation();jkUse()};
 $('oJk').onchange=e=>{setup.jk=+e.target.value;store.set('setup2',setup);$('oJkSecL').hidden=!setup.jk;if(G&&G.started===false){G.jk=jkNew();save();renderGame()}};
 $('oJkSec').onchange=e=>{setup.jkSec=+e.target.value;store.set('setup2',setup);if(G&&G.started===false){G.jk=jkNew();save();renderGame()}};
