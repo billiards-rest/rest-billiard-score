@@ -314,19 +314,19 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .clk.y .segs i.on{background:var(--y);box-shadow:0 0 8px rgba(242,194,48,.6)}
 .clk.r .segs i.on{background:var(--r);box-shadow:0 0 10px rgba(224,48,58,.8)}
 .clk b{flex:none;min-width:2.2em;text-align:right;font-weight:900;font-size:clamp(22px,min(4.4vh,2.6vw),40px);line-height:1;color:#9be22d}
-.clk.y b{color:var(--y)}.clk.r b{color:var(--r)}.ccw{display:none;flex:1;min-width:0;gap:10px;align-items:center}.clk.chessmode .clab,.clk.chessmode .segs,.clk.chessmode .num{display:none}.clk.chessmode .ccw{display:flex}
-.ccs{flex:1;min-width:0;position:relative;height:clamp(36px,5.2vh,52px)}
+.clk.y b{color:var(--y)}.clk.r b{color:var(--r)}.ccw{display:none;flex:1;min-width:0;gap:10px;align-items:center}.clk.chessmode .clab,.clk.chessmode .segs,.clk.chessmode .num{display:none}.clk.chessmode .ccw{display:none}.clk.chessmode{justify-content:center}.clk.chessmode .ss{min-width:clamp(160px,22vw,280px);font-size:clamp(18px,2.2vw,26px)}#bMute{display:none!important}.ptm~.tap{display:none}
+.ptm{position:absolute;left:50%;bottom:clamp(10px,3vh,30px);transform:translateX(-50%);width:min(78%,420px);height:clamp(54px,9vh,92px);z-index:3;cursor:pointer}
 .ccf,.ccb{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:8px;border:2px solid rgba(255,255,255,.18);background:#13203a;transition:transform .28s ease-in .28s}
-.ccb{transform:scaleX(0);background:#0d1526;transition-delay:0s}.ccs.ccout .ccf{transform:scaleX(0);transition-delay:0s;transition-timing-function:ease-in}.ccs.ccout .ccb{transform:scaleX(1);transition-delay:.28s;transition-timing-function:ease-out}
-.ccs.ccrun .ccf,.ccs.ccrun .ccb{border-color:var(--cy);box-shadow:0 0 0 2px rgba(80,220,255,.35) inset}
-.ccs.k0 .ccn{background:#fffdf3;color:#111}.ccs.k1 .ccn{background:var(--y);color:#111}
+.ccb{transform:scaleX(0);background:#0d1526;transition-delay:0s}.ptm.ccout .ccf{transform:scaleX(0);transition-delay:0s;transition-timing-function:ease-in}.ptm.ccout .ccb{transform:scaleX(1);transition-delay:.28s;transition-timing-function:ease-out}
+.ptm.ccrun .ccf,.ptm.ccrun .ccb{border-color:var(--cy);box-shadow:0 0 0 2px rgba(80,220,255,.35) inset}
+.ptm.k0 .ccn{background:#fffdf3;color:#111}.ptm.k1 .ccn{background:var(--y);color:#111}
 .ccn{flex:none;max-width:7.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900;font-size:clamp(11px,1.3vw,15px);padding:2px 8px;border-radius:6px}
-.ccl{flex:none;font-family:"Inter Tight";font-weight:900;font-size:clamp(10px,1.1vw,12px);color:var(--cy);letter-spacing:.04em}
-.cct{margin-left:auto;font-family:"Inter Tight";font-variant-numeric:tabular-nums;font-weight:900;font-size:clamp(22px,min(4.4vh,2.8vw),40px);line-height:1;color:#9be22d}
-.ccs.cclow .ccf .cct{color:var(--y)}.ccs.cccrit .ccf .cct{color:var(--r)}.ccs:not(.ccrun) .cct{opacity:.55}
-.cch{font-size:11px;font-weight:700;color:#cfe;white-space:nowrap}
+.ccl{flex:none;font-family:"Inter Tight";font-weight:900;font-size:clamp(11px,1.4vw,16px);color:var(--cy);letter-spacing:.04em}
+.cct{margin-left:auto;font-family:"Inter Tight";font-variant-numeric:tabular-nums;font-weight:900;font-size:clamp(30px,min(7vh,4.2vw),68px);line-height:1;color:#9be22d}
+.ptm.cclow .ccf .cct{color:var(--y)}.ptm.cccrit .ccf .cct{color:var(--r)}.ptm:not(.ccrun) .cct{opacity:.55}
+.cch{position:absolute;left:0;right:0;bottom:-1.5em;text-align:center;color:#0b1220!important;font-size:12px;font-weight:700;color:#cfe;white-space:nowrap}
 .ccsg{flex:1;min-width:20px;height:12px;border-radius:6px;background:#1b2740;overflow:hidden}.ccsg i{display:block;height:100%;width:100%;background:#9be22d;transition:width .2s linear}
-.ccs.ccsy .ccb .cct{color:var(--y)}.ccs.ccsy .ccsg i{background:var(--y)}.ccs.ccsr .ccb .cct{color:var(--r)}.ccs.ccsr .ccsg i{background:var(--r)}
+.ptm.ccsy .ccb .cct{color:var(--y)}.ptm.ccsy .ccsg i{background:var(--y)}.ptm.ccsr .ccb .cct{color:var(--r)}.ptm.ccsr .ccsg i{background:var(--r)}
 @media (prefers-reduced-motion:reduce){.ccf,.ccb{transition:none}}
 .clab small{display:block;margin-top:2px;font-size:10px;color:#cfe;letter-spacing:0;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
 .clk.r{animation:clkPulse .5s ease-in-out infinite alternate}
@@ -1167,42 +1167,47 @@ let clkLast=-1,shotStart=Date.now(),clkPaused=false,pausedLeft=0,clkTold=false,c
 function jkNew(){const n=setup.jk??2;return n?{n,sec:setup.jkSec||40,used:[0,0]}:null}
 const jkLeft=i=>G&&G.jk?Math.max(0,G.jk.n-(G.jk.used[i]||0)):0;
 function jkDots(i){if(!G||!G.jk)return'';const x=jkLeft(i);return `<span class="jk" title="ジョーカー 残り${x}枚">${x?'●'.repeat(x):'<s>●</s>'}</span>`}
-function jkUse(){if(!G||!G.jk||G.over||G.started===false||ccOn())return;const t=G.turn;if(!jkLeft(t)){toast('ジョーカーはもう残っていません');return}
+function jkUse(){if(!G||!G.jk||G.over||G.started===false||ccOn())return;const t=sOwner();if(!jkLeft(t)){toast('ジョーカーはもう残っていません');return}
   snap();G.jk.used[t]=(G.jk.used[t]||0)+1;const add=G.jk.sec;
   if(clkPaused)pausedLeft=clockLeft()+add;else shotStart+=add*1000;clkTold=false;clkLast=-1;clkN=-1;
   save();renderGame();tickClock();say(`Joker. Plus ${add} seconds.`,'clock');toast(`${G.p[t].name} ジョーカー使用（＋${add}秒）・残り${jkLeft(t)}枚`)}
 function jkBtn(){const b=document.getElementById('bJk');if(!b)return;const on=!!(G&&G.jk)&&!ccOn();b.hidden=!on;if(!on)return;
-  b.innerHTML=`JOKER<small>+${G.jk.sec}</small>`;b.disabled=!!G.over||G.started===false||!jkLeft(G.turn)}
-function ccNew(){if((setup.tmode||'shot')!=='chess')return null;const m=(setup.ccMin||30)*60000;return{min:setup.ccMin||30,left:[m,m],over:[false,false],said:[{},{}]}}
-let ccRun=false,ccAt=0,ccWho=0,ccSaveAt=0;
-const ccOn=()=>!!(G&&G.cc&&!G.cc.over[G.turn]);
-function ccLeftOf(i){if(!G||!G.cc)return 0;const b=G.cc.left[i];return ccRun&&ccWho===i&&!G.cc.over[i]&&G.started!==false&&!G.over?Math.max(0,b-(Date.now()-ccAt)):b}
-function ccCommit(){if(!G||!G.cc)return;const n=Date.now();if(ccRun&&!G.cc.over[ccWho]&&G.started!==false&&!G.over)G.cc.left[ccWho]=Math.max(0,G.cc.left[ccWho]-(n-ccAt));ccAt=n}
-function ccSync(){if(G&&G.cc&&ccWho!==G.turn){ccCommit();ccWho=G.turn;ccAt=Date.now()}}
+  b.innerHTML=`JOKER<small>+${G.jk.sec}</small>`;b.disabled=!!G.over||G.started===false||!jkLeft(sOwner())}
+function ccNew(){if((setup.tmode||'shot')!=='chess')return null;const m=(setup.ccMin||30)*60000;return{min:setup.ccMin||30,left:[m,m],over:[false,false],said:[{},{}],who:0}}
+/* 持ち時間制：時計は得点・攻守交代とは切り離して手で操作する（球が止まってから、自分の時間をタップして相手へ渡す） */
+let ccRun=false,ccAt=0,ccSaveAt=0;
+const ccWhoI=()=>G&&G.cc?(G.cc.who||0):0;
+const ccOn=()=>!!(G&&G.cc&&!G.cc.over[ccWhoI()]);
+const sOwner=()=>G&&G.cc?ccWhoI():G?G.turn:0;
+function ccLeftOf(i){if(!G||!G.cc)return 0;const b=G.cc.left[i];return ccRun&&ccWhoI()===i&&!G.cc.over[i]&&!G.over?Math.max(0,b-(Date.now()-ccAt)):b}
+function ccCommit(){if(!G||!G.cc)return;const n=Date.now(),w=ccWhoI();if(ccRun&&!G.cc.over[w]&&!G.over)G.cc.left[w]=Math.max(0,G.cc.left[w]-(n-ccAt));ccAt=n}
+function ccSync(){}
 const ccFmt=ms=>{const t=Math.ceil(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
-function resetClock(){if(G&&G.cc){ccSync();if(G.started!==false&&!G.over&&resetClock.auto&&!ccRun){ccRun=true;ccAt=Date.now()}}
-  resetClock.auto=false;shotStart=Date.now();clkTold=false;clkN=-1;clkPaused=true;pausedLeft=G&&G.clock||40;tickClock()}
-function ccTick(c){const t=G.turn,left=G.over?0:ccLeftOf(t),tot=G.cc.min*60000,sd=G.cc.said[t]||(G.cc.said[t]={});
-  const run=ccRun&&!G.over&&G.started!==false;const ss=document.getElementById('bSS');if(ss){ss.textContent=run?'STOP':'START';ss.classList.toggle('go',!run);ss.disabled=!!G.over}
+function resetClock(){resetClock.auto=false;shotStart=Date.now();clkTold=false;clkN=-1;clkPaused=true;pausedLeft=G&&G.clock||40;tickClock()}
+function ccStartFor(j){G.cc.who=j;if(G.cc.over[j]){ccRun=false;shotStart=Date.now();clkTold=false;clkN=-1;clkPaused=false;pausedLeft=G.clock||40}else{ccAt=Date.now();ccRun=true;clkPaused=true;pausedLeft=G.clock||40}}
+function ccHand(i){if(!G||!G.cc||G.over)return;if(G.started===false&&!ensureStart())return;const w=ccWhoI(),going=G.cc.over[w]?!clkPaused:ccRun;
+  ccCommit();if(going&&w===i)ccStartFor(1-i);else ccStartFor(i);save();clkN=-1;tickClock()}
+function ccTick(c){const t=ccWhoI(),left=G.over?0:ccLeftOf(t),tot=G.cc.min*60000,sd=G.cc.said[t]||(G.cc.said[t]={});
+  const run=ccRun&&!G.over;const ss=document.getElementById('bSS');if(ss){ss.textContent=run?'STOP':'START';ss.classList.toggle('go',!run);ss.disabled=!!G.over}
   c.className='clk chessmode'+(!run?' paused':'');
   if(run){
     if(left<=300000&&left>295000&&tot>300000&&!sd.m5){sd.m5=1;say('Five minutes left.','clock')}
     if(left<=60000&&left>55000&&tot>60000&&!sd.m1){sd.m1=1;say('One minute left.','clock')}
-    if(left<=0){ccCommit();G.cc.left[t]=0;G.cc.over[t]=true;save();say('Time out. Shot clock.','clock');toast(`${G.p[t].name} の持ち時間が切れました。ここから1ショットごとにショットクロック`);
+    if(left<=0){ccCommit();G.cc.left[t]=0;G.cc.over[t]=true;ccRun=false;save();say('Time out. Shot clock.','clock');toast(`${G.p[t].name} の持ち時間が切れました。ここから1ショットごとにショットクロック`);
       shotStart=Date.now();clkTold=false;clkN=-1;clkPaused=false;return}
     if(Date.now()-ccSaveAt>5000){ccSaveAt=Date.now();ccCommit();save()}}}
-/* 2人の持ち時間カード。切れた人のカードはめくれて、その人のショットクロックになる */
-function ccDraw(){if(!G||!G.cc)return;const L=G.clock||40,run=ccRun&&!G.over&&G.started!==false;
-  [0,1].forEach(i=>{const el=document.getElementById('ccs'+i);if(!el)return;const out=!!G.cc.over[i],mine=G.turn===i&&!G.over,t=ccLeftOf(i);
-    el.classList.toggle('ccout',out);el.classList.toggle('ccrun',mine&&(out?!clkPaused:run));
+/* 点数の下の持ち時間。切れた人はめくれて、その人のショットクロックになる */
+function ptmHTML(i){if(!G||!G.cc)return'';return `<div class="ptm${G.cc.over[i]?' ccout':''}" id="ptm${i}" data-pt="${i}" role="button" aria-label="持ち時間（打ち終わったらタップして相手へ）"><div class="ccf"><span class="ccl">持ち時間</span><b class="cct" id="cct${i}"></b><span class="cch" id="cch${i}"></span></div><div class="ccb"><span class="ccl">SHOT</span><b class="cct" id="ccst${i}"></b><div class="ccsg"><i id="ccsb${i}"></i></div></div></div>`}
+function ccDraw(){if(!G||!G.cc)return;const L=G.clock||40,w=ccWhoI();
+  [0,1].forEach(i=>{const el=document.getElementById('ptm'+i);if(!el)return;const out=!!G.cc.over[i],mine=w===i&&!G.over,t=ccLeftOf(i),going=mine&&(out?!clkPaused:ccRun);
+    el.classList.toggle('ccout',out);el.classList.toggle('ccrun',going);
     el.classList.toggle('cclow',t<=300000&&t>60000);el.classList.toggle('cccrit',t<=60000);
-    const nm=G.p[i].name||(i?'後攻':'先攻');document.getElementById('ccn'+i).textContent=nm;document.getElementById('ccbn'+i).textContent=nm;
     document.getElementById('cct'+i).textContent=ccFmt(t);
-    document.getElementById('cch'+i).textContent=G.over?'':mine?(run?'':'一時停止'):'相手の番';
+    document.getElementById('cch'+i).textContent=G.over?'':going?'打ち終わったらタップ':'';
     const sl=mine&&out?(G.started===false?L:clockLeft()):L;document.getElementById('ccst'+i).textContent=sl;
-    document.getElementById('ccsb'+i).style.width=(sl/L*100).toFixed(1)+'%';el.classList.toggle('ccsy',sl<=20&&sl>10);el.classList.toggle('ccsr',sl<=10)})}
+    document.getElementById('ccsb'+i).style.width=Math.min(100,sl/L*100).toFixed(1)+'%';el.classList.toggle('ccsy',sl<=20&&sl>10);el.classList.toggle('ccsr',sl<=10)})}
 function clockLeft(){const L=G&&G.clock||0;if(!L)return 0;if(clkPaused)return pausedLeft;return Math.max(0,L-Math.floor((Date.now()-shotStart)/1000))}
-function tickClock(){const c=document.getElementById('clk');if(!c||!G)return;ccSync();jkBtn();if(ccOn()){ccTick(c);ccDraw();return}const L=G.clock||0;
+function tickClock(){const c=document.getElementById('clk');if(!c||!G)return;jkBtn();if(ccOn()){ccTick(c);ccDraw();return}const L=G.clock||0;
   
   const segs=document.getElementById('segs');if(segs.childElementCount!==L)segs.innerHTML='<i></i>'.repeat(L);
   const left=G.over?0:G.started===false?L:clockLeft();
@@ -1275,7 +1280,7 @@ function renderGame(){
     const left=p.target-p.score,near=!G.over&&left>=1&&left<=3;
     const bc=ballOf(i);el.className=`pp c${bc} ${act?'act':''} ${!G.over&&!act?'idle':''} ${G.over&&r.w===i?'win':''} ${near?'near n'+left:''}`;
     el.innerHTML=`<div class="top"><div class="nm"><span class="ball ${bc?'yl':'w'}"></span>${p.name?`<span>${esc(p.name)}</span>${jkDots(i)}<span class="wl">${wl(p.name)}</span>`:'<span class="pick0">選手を選ぶ ▾</span>'}</div><div class="cellv tgc" data-tg="${i}"><span>持ち点</span><b class="num">${p.target}</b></div><div class="cellv"><span>HR</span><b class="num">${p.hr}</b></div><div class="cellv"><span>Avg</span><b class="num">${avg(p.score,p.inn)}</b></div></div>
-      <div class="sc num"><span class="ink">${p.score}</span></div>${near?`<div class="mp">${left===1?'MATCH POINT':left+' MORE'}</div>`:''}
+      <div class="sc num"><span class="ink">${p.score}</span></div>${ptmHTML(i)}${near?`<div class="mp">${left===1?'MATCH POINT':left+' MORE'}</div>`:''}
       ${act?`<div class="run"><span>Run</span><b class="num">${G.run}</b></div>${p.score===0&&p.inn===1?'<div class="tap">タップで＋1点</div>':''}`:''}
       ${st?`<div class="st ${cls}">${st}</div>`:''}`;
   });
@@ -1509,13 +1514,13 @@ async function full(){try{if(document.fullscreenElement)await document.exitFulls
 
 /* ---- events ---- */
 $('bStart').onclick=startGame;
-function toggleClock(){if(!G||G.over)return;if(ccOn()){if(G.started===false&&!ensureStart())return;if(ccRun){ccCommit();ccRun=false;save()}else{ccWho=G.turn;ccAt=Date.now();ccRun=true}clkN=-1;tickClock();return}if(!G.clock)return;if(G.started===false){if(!ensureStart())return;clkPaused=true;pausedLeft=G.clock}if(clkPaused){shotStart=Date.now()-(G.clock-pausedLeft)*1000;clkPaused=false}else{pausedLeft=clockLeft();clkPaused=true}clkN=-1;tickClock()}
+function toggleClock(){if(!G||G.over)return;if(ccOn()){if(G.started===false&&!ensureStart())return;if(ccRun){ccCommit();ccRun=false}else{ccAt=Date.now();ccRun=true}save();clkN=-1;tickClock();return}if(!G.clock)return;if(G.started===false){if(!ensureStart())return;clkPaused=true;pausedLeft=G.clock}if(clkPaused){shotStart=Date.now()-(G.clock-pausedLeft)*1000;clkPaused=false}else{pausedLeft=clockLeft();clkPaused=true}clkN=-1;tickClock()}
 $('clk').onclick=e=>{if(e.target.closest('#bHome'))return;toggleClock()};$('bSS').onclick=e=>{e.stopPropagation();toggleClock()};
 let lastTap=0,tapHandled=0;
 function panelTap(i){if(!G||G.over)return;const n=performance.now();if(n-lastTap<90)return;lastTap=n;const el=$('fx'+i);el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),90);if(G.turn===i)point();else miss()}
 [0,1].forEach(i=>{const el=$('pp'+i);
-  el.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button>0)return;if(e.target.closest('.tgc,.nm'))return;e.preventDefault();tapHandled=performance.now();panelTap(i)});
-  el.addEventListener('click',e=>{if(!G)return;if(e.target.closest('.tgc')){if(!G.over)openTgt(i);return}if(e.target.closest('.nm')){if(!G.over)openPick(i,true);return}if(performance.now()-tapHandled<800)return;panelTap(i)})});
+  el.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button>0)return;if(e.target.closest('.tgc,.nm,.ptm'))return;e.preventDefault();tapHandled=performance.now();panelTap(i)});
+  el.addEventListener('click',e=>{if(!G)return;if(e.target.closest('.ptm')){ccHand(i);return}if(e.target.closest('.tgc')){if(!G.over)openTgt(i);return}if(e.target.closest('.nm')){if(!G.over)openPick(i,true);return}if(performance.now()-tapHandled<800)return;panelTap(i)})});
 $('tgM').onclick=()=>{$('tgIn').value=Math.max(1,(+$('tgIn').value||1)-1)};$('tgP').onclick=()=>{$('tgIn').value=(+$('tgIn').value||0)+1};
 $('tgNo').onclick=()=>$('mTgt').classList.remove('on');
 $('tgOk').onclick=()=>{const v=Math.max(1,+$('tgIn').value||1);$('mTgt').classList.remove('on');const p=G.p[tgSide];if(v===p.target)return;if(v<=p.score){toast('今の得点より大きい数にしてください');return}snap();p.target=v;save();renderGame();toast(`${p.name} の持ち点を ${v} 点にしました`)};
