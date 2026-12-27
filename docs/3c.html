@@ -999,7 +999,7 @@ function point(){
 function minus(){
   if(!G||G.over)return;const p=G.p[G.turn];
   if(G.run<=0){toast('このイニングの得点はありません。前に戻すときは Back');return}
-  snap();p.score--;G.run--;p.hr=Math.max(0,G.run,...p.runs);save();renderGame();
+  snap();p.score--;G.run--;p.hr=Math.max(0,G.run,...p.runs);save();renderGame();say('Minus one');
 }
 function endTurn(reached){
   const t=G.turn,p=G.p[t];p.runs.push(G.run);G.run=0;acct();
@@ -1143,7 +1143,9 @@ function undo(){
   if(G&&G.over&&G.saved){needAdmin('終わった試合を戻すと、記録が取り消されます。',()=>{const h=store.get('hist',[]);const k=h.findIndex(x=>G.histId?x.id===G.histId:x.date===G.start);if(k>=0){cloudDelGame(h[k].id);h.splice(k,1);store.set('hist',h)}doUndo()});return}
   doUndo();
 }
-function doUndo(){resetClock();G=JSON.parse(undoStack.pop());save();show('vGame');renderGame();say('Reverse')}
+function doUndo(){resetClock();const was=G;G=JSON.parse(undoStack.pop());save();show('vGame');renderGame();
+  const lost=was&&was.p?was.p.reduce((n,p,i)=>n+Math.max(0,p.score-((G.p[i]||{}).score||0)),0):0;
+  say(lost===1&&was.turn===G.turn&&!was.over?'Minus one':'Reverse')}
 function result(){
   const [a,b]=G.p,ra=a.score/a.target,rb=b.score/b.target;
   const ha=a.score>=a.target,hb=b.score>=b.target;
