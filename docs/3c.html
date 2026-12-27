@@ -1058,7 +1058,7 @@ async function avSay(t){const my=++avSeq;avStop();const ctx=avCtxGet();
 async function avPreload(){if(!avReady)return;try{const c=await caches.open(AV_CACHE),ks=await c.keys();
   for(const q of ks){const k=decodeURIComponent(new URL(q.url).pathname.replace(/^.*\/v\//,''));if(!avMem.has(avKey(k)))try{await avBuf(k)}catch(e){}}
   for(const w of AV_WARM()){if(!avMem.has(avKey(w)))try{await avBuf(w);await new Promise(r=>setTimeout(r,50))}catch(e){break}}}catch(e){}}
-const AV_WARM=()=>[...Array.from({length:40},(_,i)=>nw(i+1)),'one more','two more','three more','Game!','Nice run!','Great run!','Excellent!','Amazing!','Incredible!','Players switched','Ten seconds','Time','turn.','one point.',...Array.from({length:29},(_,i)=>nw(i+2)+' points.'),'Minus one','Reverse','Two innings left.','Final inning.',...[1,2,3,4,5,6].map(k=>`Inning ${nw(k*10)}.`),'Sound check.'];
+const AV_WARM=()=>[...Array.from({length:40},(_,i)=>nw(i+1)),'one more','two more','three more','Game!','Nice run!','Great run!','Excellent!','Amazing!','Incredible!','Players switched','Ten seconds','Time','turn.','one point.',...Array.from({length:29},(_,i)=>nw(i+2)+' points.'),'Minus one','Reverse','Two innings left.','Last inning.',...[1,2,3,4,5,6].map(k=>`Inning ${nw(k*10)}.`),'Sound check.'];
 async function avInstall(){const st=$('appVoiceSt'),btn=$('bAppVoice');btn.disabled=true;
   try{st.textContent='準備中…';const lib=await avLoad();
     await lib.download(AV_ID,p=>{if(p&&p.total)st.textContent=`ダウンロード中 ${Math.round(p.loaded*100/p.total)}%`});
@@ -1152,7 +1152,7 @@ const ptime=i=>(G.p[i].time||0)+(!G.over&&G.turn===i?Date.now()-(G.turnStart||Da
 function wl(name){const r=allStats()[name];return`${r?r.w:0}W ${r?r.l:0}L`}
 function miss(){if(!G)return;if(G.over){renderResult();show('vResult');return}if($('bMiss').classList.contains('fin')&&!miss.ok){ask('試合を終了しますか？',`${G.p[1].name} の${G.last?'裏撞き':G.limit+'イニング目'}を終わりにして、結果を出します。`,()=>{miss.ok=true;miss();miss.ok=false},'終了する','まだ');return}if(!ensureStart())return;snap();resetClock();const r=G.run;const nx=G.turn===1&&!G.last&&!(G.limit&&G.p[1].inn>=G.limit)?G.p[0].inn+1:0;const ic=innCall(nx),call=ic?' '+ic:'';say((r===0?'turn.':r===1?'one point.':`${r} points.${tier(r)&&!G.lg?' '+tier(r):''}`)+call);if(call)toast(nx===G.limit?`ラストイニング（${nx}イニング目）`:G.limit&&nx===G.limit-1?`ラスト前（${nx}イニング目）`:`${nx}イニング目`);endTurn(false)}
 /* the caller announces innings 10 and 20 (every 10th with no limit), the one before the limit, and the last inning */
-function innCall(n){if(!n)return'';if(G.limit&&n===G.limit)return'Final inning.';if(G.limit&&n===G.limit-1)return'Two innings left.';if(G.limit?(n===10||n===20):n%10===0)return`Inning ${n}.`;return''}
+function innCall(n){if(!n)return'';if(G.limit&&n===G.limit)return'Last inning.';if(G.limit&&n===G.limit-1)return'Two innings left.';if(G.limit?(n===10||n===20):n%10===0)return`Inning ${n}.`;return''}
 function undo(){
   if(!undoStack.length){toast('これ以上戻せません');return}
   if(G&&G.over&&G.saved){needAdmin('終わった試合を戻すと、記録が取り消されます。',()=>{const h=store.get('hist',[]);const k=h.findIndex(x=>G.histId?x.id===G.histId:x.date===G.start);if(k>=0){cloudDelGame(h[k].id);h.splice(k,1);store.set('hist',h)}doUndo()});return}
