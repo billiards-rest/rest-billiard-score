@@ -312,7 +312,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .clk.y .segs i.on{background:var(--y);box-shadow:0 0 8px rgba(242,194,48,.6)}
 .clk.r .segs i.on{background:var(--r);box-shadow:0 0 10px rgba(224,48,58,.8)}
 .clk b{flex:none;min-width:2.2em;text-align:right;font-weight:900;font-size:clamp(22px,min(4.4vh,2.6vw),40px);line-height:1;color:#9be22d}
-.clk.y b{color:var(--y)}.clk.r b{color:var(--r)}
+.clk.y b{color:var(--y)}.clk.r b{color:var(--r)}.clk.cc b{min-width:3.6em}.clab small{display:block;margin-top:2px;font-size:10px;color:#cfe;letter-spacing:0;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
 .clk.r{animation:clkPulse .5s ease-in-out infinite alternate}
 @keyframes clkPulse{to{border-color:var(--r);box-shadow:0 0 18px rgba(224,48,58,.6)}}
 .clk.zero{background:var(--r)}.clk.zero b{color:#fff}
@@ -683,6 +683,12 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
       </label>
       </div></div>
       <div class="sgrp"><h3>試合のルール</h3><div class="sdark">
+      <label>タイム制
+        <select id="oTmode"><option value="shot">ショットクロックのみ</option><option value="chess">持ち時間制（切れたらショットクロック）</option></select>
+      </label>
+      <label id="oCcMinL">持ち時間（1人あたり）
+        <select id="oCcMin"><option value="10">10分</option><option value="15">15分</option><option value="20">20分</option><option value="25">25分</option><option value="30">30分</option><option value="40">40分</option><option value="45">45分</option><option value="60">60分</option></select>
+      </label>
       <label>ショットクロック
         <select id="oClock"><option value="30">30秒</option><option value="40">40秒</option><option value="45">45秒</option><option value="50">50秒</option><option value="60">60秒</option></select>
       </label>
@@ -925,7 +931,7 @@ function renderSetup(){
     <button type="button" class="pickbtn" data-pick="${i}">${setup.names[i]?esc(setup.names[i]):'選手を選ぶ'}<small>一覧から ▾</small></button>
     <label>持ち点（この試合）<div class="step"><button type="button" data-t="${i}" data-d="-1">−</button><input id="t${i}" type="number" inputmode="numeric" min="1" max="200" value="${setup.targets[i]}"><button type="button" data-t="${i}" data-d="1">＋</button></div></label>
   </div>`).join('');
-  $('oLimit').value=String(setup.limit);$('oLimRule').value=setup.limRule||'none';$('oClock').value=String(setup.clock??40);$('oTable').value=String(setup.table||1);renderLock();$('oEq').checked=setup.eq;
+  $('oLimit').value=String(setup.limit);$('oLimRule').value=setup.limRule||'none';$('oClock').value=String(setup.clock??40);$('oTmode').value=setup.tmode||'shot';$('oCcMin').value=String(setup.ccMin||30);$('oCcMinL').hidden=(setup.tmode||'shot')!=='chess';$('oTable').value=String(setup.table||1);renderLock();$('oEq').checked=setup.eq;
 }
 let pickSide=0,pickGame=false;
 const otherName=()=>pickGame?G.p[pickSide?0:1].name:setup.names[pickSide?0:1];
@@ -974,19 +980,19 @@ function startGame(){
   if(lockInfo())go();else ask(`${TB(setup.table)}で始めますか？`,'この端末は台が固定されていません。台番が合っているか確認してください。\n（台の欄の「この端末に固定」で、毎回の確認なしにできます）',go);
 }
 function begin(names,targets,limit,eq,limRule){
-  G={limRule:limRule||setup.limRule||'none',p:names.map((n,i)=>({name:n,target:targets[i],score:0,inn:0,hr:0,runs:[],time:0})),turn:0,run:0,turnStart:Date.now(),limit,eq,clock:setup.clock??40,table:(lockInfo()?lockInfo().table:setup.table)||1,last:false,over:false,started:false,start:Date.now()};
+  G={limRule:limRule||setup.limRule||'none',p:names.map((n,i)=>({name:n,target:targets[i],score:0,inn:0,hr:0,runs:[],time:0})),turn:0,run:0,turnStart:Date.now(),limit,eq,clock:setup.clock??40,cc:ccNew(),table:(lockInfo()?lockInfo().table:setup.table)||1,last:false,over:false,started:false,start:Date.now()};
   G.p[0].inn=1;undoStack=[];save();show('vGame');renderGame();resetClock();
 }
 const regT=n=>{const p=players.find(x=>x.name===n);return p?p.target:20};
 function newBoard(keep){const names=keep&&G?G.p.map(p=>p.name):['',''];const targets=keep&&G?G.p.map(p=>p.target):[20,20];begin(names,targets,setup.limit,setup.eq)}
 function ensureStart(){if(G.started)return true;
   const miss=G.p.findIndex(p=>!p.name);if(miss>=0){toast('先に選手を選んでください');openPick(miss,true);return false}
-  G.started=true;G.start=Date.now();G.turnStart=Date.now();G.table=(lockInfo()?lockInfo().table:setup.table)||1;resetClock();wake();
+  G.started=true;G.start=Date.now();G.turnStart=Date.now();G.table=(lockInfo()?lockInfo().table:setup.table)||1;resetClock.auto=true;resetClock();wake();
   if(!lockInfo())toast(`${TB(G.table)}で記録します（台は設定タブで固定できます）`);return true}
 /* 保存は画面を描いたあとにまとめて行う（タップ直後の引っかかりを減らす） */
 let saveT=0;function flushSave(){if(saveT){cancelAnimationFrame(saveT);saveT=0}store.set('game',G);store.set('undo',undoStack.slice(-200))}
 function save(){if(saveT)return;saveT=requestAnimationFrame(()=>setTimeout(()=>{if(!saveT)return;saveT=0;store.set('game',G);store.set('undo',undoStack.slice(-200))},0))}
-addEventListener('pagehide',()=>{if(saveT)flushSave()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)flushSave()});
+addEventListener('pagehide',()=>{ccCommit();flushSave()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)flushSave()});
 function snap(){undoStack.push(JSON.stringify(G));if(undoStack.length>200)undoStack.shift()}
 
 /* ---- game logic ---- */
@@ -1134,9 +1140,31 @@ function swapOrder(){if(!canOrder()){toast('先攻・後攻の交代は、1イ�
 function swapBall(){if(!G||G.over)return;snap();G.ballSwap=!G.ballSwap;save();renderGame();
   toast(`${G.p[0].name}：${ballOf(0)?'黄玉':'白玉'}　${G.p[1].name}：${ballOf(1)?'黄玉':'白玉'}`)}
 let clkLast=-1,shotStart=Date.now(),clkPaused=false,pausedLeft=0,clkTold=false,clkN=-1;
-function resetClock(){shotStart=Date.now();clkTold=false;clkN=-1;clkPaused=true;pausedLeft=G&&G.clock||40;tickClock()}
+/* ---- 持ち時間制：手番の人の持ち時間が減る（得点しても止まらない）。攻守交代で自動で相手へ。切れた人は1ショットごとにショットクロック ---- */
+function ccNew(){if((setup.tmode||'shot')!=='chess')return null;const m=(setup.ccMin||30)*60000;return{min:setup.ccMin||30,left:[m,m],over:[false,false],said:[{},{}]}}
+let ccRun=false,ccAt=0,ccWho=0,ccSaveAt=0;
+const ccOn=()=>!!(G&&G.cc&&!G.cc.over[G.turn]);
+function ccLeftOf(i){if(!G||!G.cc)return 0;const b=G.cc.left[i];return ccRun&&ccWho===i&&!G.cc.over[i]&&G.started!==false&&!G.over?Math.max(0,b-(Date.now()-ccAt)):b}
+function ccCommit(){if(!G||!G.cc)return;const n=Date.now();if(ccRun&&!G.cc.over[ccWho]&&G.started!==false&&!G.over)G.cc.left[ccWho]=Math.max(0,G.cc.left[ccWho]-(n-ccAt));ccAt=n}
+function ccSync(){if(G&&G.cc&&ccWho!==G.turn){ccCommit();ccWho=G.turn;ccAt=Date.now()}}
+const ccFmt=ms=>{const t=Math.ceil(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
+function resetClock(){if(G&&G.cc){ccSync();if(G.started!==false&&!G.over&&resetClock.auto&&!ccRun){ccRun=true;ccAt=Date.now()}}
+  resetClock.auto=false;shotStart=Date.now();clkTold=false;clkN=-1;clkPaused=true;pausedLeft=G&&G.clock||40;tickClock()}
+function ccTick(c){const L=G.clock||40,t=G.turn,left=G.over?0:ccLeftOf(t),tot=G.cc.min*60000,o=1-t,sd=G.cc.said[t]||(G.cc.said[t]={});
+  const segs=document.getElementById('segs');if(segs.childElementCount!==L)segs.innerHTML='<i></i>'.repeat(L);
+  const on=Math.ceil(left/tot*L);[...segs.children].forEach((e,k)=>e.classList.toggle('on',k>=L-on));
+  document.getElementById('clkN').textContent=G.over?'–':ccFmt(left);
+  document.querySelector('#clk .clab').innerHTML=`持ち時間<br><small>${esc(G.p[o].name||'相手')} ${G.cc.over[o]?'切れ':ccFmt(ccLeftOf(o))}</small>`;
+  const run=ccRun&&!G.over&&G.started!==false;const ss=document.getElementById('bSS');if(ss){ss.textContent=run?'STOP':'START';ss.classList.toggle('go',!run);ss.disabled=!!G.over}
+  c.className='clk cc '+(G.over?'':left<=60000?'r':left<=300000?'y':'g')+(!run?' paused':'');
+  if(run){
+    if(left<=300000&&left>295000&&tot>300000&&!sd.m5){sd.m5=1;say('Five minutes left.','clock')}
+    if(left<=60000&&left>55000&&!sd.m1){sd.m1=1;say('One minute left.','clock')}
+    if(left<=0){ccCommit();G.cc.left[t]=0;G.cc.over[t]=true;save();say('Time out. Shot clock.','clock');toast(`${G.p[t].name} の持ち時間が切れました。ここから1ショットごとにショットクロック`);
+      shotStart=Date.now();clkTold=false;clkN=-1;clkPaused=false;document.querySelector('#clk .clab').innerHTML='SHOT<br>CLOCK';return}
+    if(Date.now()-ccSaveAt>5000){ccSaveAt=Date.now();ccCommit();save()}}}
 function clockLeft(){const L=G&&G.clock||0;if(!L)return 0;if(clkPaused)return pausedLeft;return Math.max(0,L-Math.floor((Date.now()-shotStart)/1000))}
-function tickClock(){const c=document.getElementById('clk');if(!c||!G)return;const L=G.clock||0;
+function tickClock(){const c=document.getElementById('clk');if(!c||!G)return;ccSync();if(ccOn()){ccTick(c);return}{const lb=document.querySelector('#clk .clab');if(lb&&lb.textContent!=='SHOTCLOCK')lb.innerHTML='SHOT<br>CLOCK'}const L=G.clock||0;
   
   const segs=document.getElementById('segs');if(segs.childElementCount!==L)segs.innerHTML='<i></i>'.repeat(L);
   const left=G.over?0:G.started===false?L:clockLeft();
@@ -1443,7 +1471,7 @@ async function full(){try{if(document.fullscreenElement)await document.exitFulls
 
 /* ---- events ---- */
 $('bStart').onclick=startGame;
-function toggleClock(){if(!G||G.over||!G.clock)return;if(G.started===false){if(!ensureStart())return;clkPaused=true;pausedLeft=G.clock}if(clkPaused){shotStart=Date.now()-(G.clock-pausedLeft)*1000;clkPaused=false}else{pausedLeft=clockLeft();clkPaused=true}clkN=-1;tickClock()}
+function toggleClock(){if(!G||G.over)return;if(ccOn()){if(G.started===false&&!ensureStart())return;if(ccRun){ccCommit();ccRun=false;save()}else{ccWho=G.turn;ccAt=Date.now();ccRun=true}clkN=-1;tickClock();return}if(!G.clock)return;if(G.started===false){if(!ensureStart())return;clkPaused=true;pausedLeft=G.clock}if(clkPaused){shotStart=Date.now()-(G.clock-pausedLeft)*1000;clkPaused=false}else{pausedLeft=clockLeft();clkPaused=true}clkN=-1;tickClock()}
 $('clk').onclick=e=>{if(e.target.closest('#bHome'))return;toggleClock()};$('bSS').onclick=e=>{e.stopPropagation();toggleClock()};
 let lastTap=0,tapHandled=0;
 function panelTap(i){if(!G||G.over)return;const n=performance.now();if(n-lastTap<90)return;lastTap=n;const el=$('fx'+i);el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),90);if(G.turn===i)point();else miss()}
@@ -1471,6 +1499,8 @@ $('bVoiceFix').onclick=()=>{ttsFails=0;ttsWarned=false;ttsPrime=true;avPrimed=fa
 $('oVoice').onchange=e=>{voice=e.target.checked;store.set('voice',voice);renderMute();if(voice)say('Nice run!')};
 $('bAppVoice').onclick=avInstall;
 $('bVoiceTest').onclick=()=>{const was=voice;voice=true;say('Three points. Nice run!');voice=was};
+$('oTmode').onchange=e=>{setup.tmode=e.target.value;store.set('setup2',setup);$('oCcMinL').hidden=setup.tmode!=='chess';if(G&&G.started===false){G.cc=ccNew();save();resetClock()}toast(setup.tmode==='chess'?'持ち時間制にしました（次の試合から）':'ショットクロックのみにしました（次の試合から）')};
+$('oCcMin').onchange=e=>{setup.ccMin=+e.target.value;store.set('setup2',setup);if(G&&G.started===false){G.cc=ccNew();save();resetClock()}};
 $('oClock').onchange=e=>{setup.clock=+e.target.value;store.set('setup2',setup);if(G&&!G.over){G.clock=setup.clock;save();resetClock()}};
 $('oLimRule').onchange=e=>{setup.limRule=e.target.value;store.set('setup2',setup);if(G&&!G.started){G.limRule=setup.limRule;save()}};
 $('oEq').onchange=e=>{setup.eq=e.target.checked;store.set('setup2',setup);if(G&&!G.started){G.eq=setup.eq;save()}};
