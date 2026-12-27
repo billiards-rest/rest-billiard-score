@@ -278,8 +278,11 @@
     /* 端末の承認リスト（管理者だけ）。box の中に描いて、変わるたびに描き直す */
     mountAdmin(box) {
       if (!box || box._rg) return; box._rg = true;
-      let rows = [], filter = "wait";
-      const fmt = (t) => { const d = t && t.toDate ? t.toDate() : null; return d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : ""; };
+      let rows = [], filter = "wait", stale = false;
+      /* the last list this admin device read is kept here and shown at once, then replaced when the server answers */
+      const CK = "rg_admin_rows";
+      try { const c = JSON.parse(localStorage.getItem(CK) || "null"); if (c && c.length) { rows = c; stale = true; } } catch (e) {}
+      const fmt = (t) => { const d = t && t.toDate ? t.toDate() : t && t.seconds ? new Date(t.seconds * 1000) : null; return d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : ""; };
       const fail = (e) => alert("変更できませんでした：" + ((e && (e.code || e.message)) || ""));
       const setSt = (id, st) => db.collection("devices").doc(id).update({ st }).catch(fail);
       const draw = () => {
@@ -288,7 +291,7 @@
         const byYomi = (a, b) => (a.shop ? 0 : 1) - (b.shop ? 0 : 1) || String(a.yomi || a.name || "").localeCompare(String(b.yomi || b.name || ""), "ja");
         const list = rows.filter((r) => r.st === filter).sort(filter === "ok" ? byYomi : byTime);
         const tab = (k, l) => `<button type="button" class="${filter === k ? "primary" : "ghost"}" data-rgf="${k}">${l}（${cnt[k] || 0}）</button>`;
-        box.innerHTML = `<h2>端末の承認</h2>
+        box.innerHTML = `<h2>端末の承認${stale ? ' <small style="font-size:12px;font-weight:700;opacity:.6">最新に更新中…</small>' : ""}</h2>
           <p class="hint">アプリを使えるのは、ここで承認した端末だけです。知らない名前は承認しないでください。ホーム画面に追加したアプリは、ブラウザとは別の端末として申請が来ます。</p>
           <div class="row" style="flex-wrap:wrap;gap:8px">${tab("wait", "申請中")}${tab("ok", "承認済み")}${tab("ng", "お断り")}</div>
           ${filter === "wait" && list.length > 1 ? `<div class="row"><button type="button" class="primary" data-rgall="1">申請中をまとめて承認（${list.length}件）</button></div>` : ""}
@@ -324,7 +327,7 @@
         }
       });
       /* 読み込みが終わるまでは「読み込み中」と出す（空の一覧を「0人」と見せない） */
-      box.innerHTML = `<h2>端末の承認</h2><p class="hint">承認リストを読み込んでいます…</p>`;
+      if (rows.length) draw(); else box.innerHTML = `<h2>端末の承認</h2><p class="hint">承認リストを読み込んでいます…</p>`;
       /* 承認済みの人ごとに、アプリ別の承認された場所の数を people/ に書く（自動承認の判断に使う） */
       let lastPeople = "";
       const syncPeople = () => {
@@ -342,8 +345,10 @@
       };
       const who = () => { const u = auth.currentUser; return u ? (u.isAnonymous ? "匿名（管理者としてログインしていません）" : `${u.email || "?"}${u.emailVerified ? "" : "（メール未確認）"}`) : "ログインしていません"; };
       db.collection("devices").onSnapshot({ includeMetadataChanges: true }, (q) => {
-          if (q.metadata && q.metadata.fromCache && !q.size) return;
-          rows = q.docs.map((d) => Object.assign({ id: d.id }, d.data())); draw(); if (!(q.metadata && q.metadata.fromCache)) syncPeople(); },
+          const fromCache = !!(q.metadata && q.metadata.fromCache);
+          if (fromCache && (!q.size || stale)) return;
+          rows = q.docs.map((d) => Object.assign({ id: d.id }, d.data())); stale = fromCache; draw();
+          if (!fromCache) { syncPeople(); try { localStorage.setItem(CK, JSON.stringify(rows.map((r) => Object.assign({}, r, { at: r.at && r.at.seconds ? { seconds: r.at.seconds } : null })))); } catch (e) {} } },
         (e) => { box.innerHTML = `<h2>端末の承認</h2><p class="hint" style="color:#c2412d"><b>承認リストを読めませんでした</b>（${esc((e && e.code) || "通信")}）。<br>この端末のログイン：${esc(who())}<br>管理者としてログインし直すと読めるようになります。承認のデータは消えていません。</p>`; });
     },
   };
