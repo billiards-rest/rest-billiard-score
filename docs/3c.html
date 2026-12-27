@@ -903,10 +903,12 @@ function withMonths(yms,el,again){const need=yms.filter(ym=>ym<LIVE_FROM&&ym>=FI
   loadingPast.then(()=>again());return false}
 /* per-player figures of a set of games: wins/losses, and per table (all, 1-5, 0 = no table) games, wins, points, innings, HR, best game */
 const cell0=()=>({g:0,w:0,s:0,i:0,hr:0,hrD:0,bg:-1,bgD:0,bgS:''});
+/* ペアマッチの試合はBG・HRに入れない */
+const isPairGame=x=>!!(x&&x.lg&&(x.lg.pair||((typeof leagues!=='undefined'&&leagues.find(L=>L.id===x.lg.id))||{}).team==='pair'));
 function sumGames(games){const P={};
-  for(const x of games){if(x.abort||!okGame(x))continue;x.p.forEach((p,k)=>{const r=P[p.name]||(P[p.name]={w:0,l:0,t:{}});if(x.w>=0){x.w===k?r.w++:r.l++}else if(x.w===-2)r.l++
+  for(const x of games){if(x.abort||!okGame(x))continue;const pg=isPairGame(x);x.p.forEach((p,k)=>{const r=P[p.name]||(P[p.name]={w:0,l:0,t:{}});if(x.w>=0){x.w===k?r.w++:r.l++}else if(x.w===-2)r.l++
     for(const key of ['all',String(x.table>=1&&x.table<=6?x.table:0)]){const c=r.t[key]||(r.t[key]=cell0());
-      c.g++;if(x.w===k)c.w++;c.s+=p.score;c.i+=p.inn;if(p.hr>c.hr){c.hr=p.hr;c.hrD=x.date}const a=p.inn?p.score/p.inn:0;if(a>c.bg){c.bg=a;c.bgD=x.date;c.bgS=`${p.score}点/${p.inn}イニング`}}})}
+      c.g++;if(x.w===k)c.w++;c.s+=p.score;c.i+=p.inn;if(!pg&&p.hr>c.hr){c.hr=p.hr;c.hrD=x.date}const a=p.inn?p.score/p.inn:0;if(!pg&&a>c.bg){c.bg=a;c.bgD=x.date;c.bgS=`${p.score}点/${p.inn}イニング`}}})}
   return P}
 function mergeSum(A,B){for(const n in B){const b=B[n],a=A[n]||(A[n]={w:0,l:0,t:{}});a.w+=b.w;a.l+=b.l;
     for(const k in b.t){const y=b.t[k],c=a.t[k]||(a.t[k]=cell0());c.g+=y.g;c.w+=y.w;c.s+=y.s;c.i+=y.i;if(y.hr>c.hr){c.hr=y.hr;c.hrD=y.hrD}if(y.bg>c.bg){c.bg=y.bg;c.bgD=y.bgD;c.bgS=y.bgS}}}return A}
@@ -1353,10 +1355,10 @@ function reportData(key){
   const Y=key<10000?key:Math.floor(key/100),M=key<10000?0:key%100;
   const h=gamesAll().filter(x=>{if(x.abort)return false;const d=new Date(x.date);return d.getFullYear()===Y&&(!M||d.getMonth()+1===M)});
   const rows={};let bg=null,hr=null;
-  for(const x of h)x.p.forEach(p=>{const r=rows[p.name]||(rows[p.name]={name:p.name,t:Array.from({length:TBL.length},()=>({s:0,i:0,g:0})),g:0,s:0,i:0,hr:0,hrD:0,bg:0,bgD:0,up:0});
-    r.g++;if(p.score>=p.target)r.up++;r.s+=p.score;r.i+=p.inn;if(p.hr>r.hr){r.hr=p.hr;r.hrD=x.date}if(p.inn&&p.score>=p.target&&(!r.bg||p.inn<r.bg)){r.bg=p.inn;r.bgD=x.date}if(x.table>=1&&x.table<=6){const c=r.t[x.table-1];c.s+=p.score;c.i+=p.inn;c.g++}
-    const noAw=noAward(p.name);const a=p.inn?p.score/p.inn:0;if(!noAw&&p.inn&&p.score>=p.target&&(!bg||p.inn<bg.inn||(p.inn===bg.inn&&p.target>bg.target)))bg={a,date:x.date,name:p.name,inn:p.inn,target:p.target,score:p.score};
-    const q=p.target?p.hr/p.target:0;if(!noAw&&p.hr&&(!hr||q>hr.q||(q===hr.q&&p.hr>hr.hr)))hr={q,date:x.date,name:p.name,hr:p.hr,target:p.target}});
+  for(const x of h){const pg=isPairGame(x);x.p.forEach(p=>{const r=rows[p.name]||(rows[p.name]={name:p.name,t:Array.from({length:TBL.length},()=>({s:0,i:0,g:0})),g:0,s:0,i:0,hr:0,hrD:0,bg:0,bgD:0,up:0});
+    r.g++;if(p.score>=p.target)r.up++;r.s+=p.score;r.i+=p.inn;if(!pg&&p.hr>r.hr){r.hr=p.hr;r.hrD=x.date}if(!pg&&p.inn&&p.score>=p.target&&(!r.bg||p.inn<r.bg)){r.bg=p.inn;r.bgD=x.date}if(x.table>=1&&x.table<=6){const c=r.t[x.table-1];c.s+=p.score;c.i+=p.inn;c.g++}
+    const noAw=pg||noAward(p.name);const a=p.inn?p.score/p.inn:0;if(!noAw&&p.inn&&p.score>=p.target&&(!bg||p.inn<bg.inn||(p.inn===bg.inn&&p.target>bg.target)))bg={a,date:x.date,name:p.name,inn:p.inn,target:p.target,score:p.score};
+    const q=p.target?p.hr/p.target:0;if(!noAw&&p.hr&&(!hr||q>hr.q||(q===hr.q&&p.hr>hr.hr)))hr={q,date:x.date,name:p.name,hr:p.hr,target:p.target}})}
   const list=Object.values(rows).sort((a,b)=>regT(b.name)-regT(a.name)||a.name.localeCompare(b.name,'ja'));
   const top={t:TBL.map((_,k)=>k).map(k=>Math.max(0,...list.map(r=>r.t[k].i?r.t[k].s/r.t[k].i:0))),all:Math.max(0,...list.map(r=>r.i?r.s/r.i:0)),hr:Math.max(0,...list.map(r=>r.hr)),bg:Math.min(Infinity,...list.filter(r=>r.bg).map(r=>r.bg)),up:Math.max(0,...list.map(r=>r.up))};
   return{Y,M,list,bg,hr,games:h.length,top};
@@ -1373,7 +1375,7 @@ function reportHTML(d){
   const box=(title,heads,vals)=>`<table style="border-collapse:collapse;display:inline-table;margin:0 16px 8px 0;vertical-align:top"><tr><th rowspan="2" style="${th};font-size:15px;padding:8px 14px">${title}</th>${heads.map(x=>`<th style="${th}">${x}</th>`).join('')}</tr><tr>${vals.map(x=>`<td style="${td};font-size:15px;font-weight:bold">${x}</td>`).join('')}</tr></table>`;
   t+=box('BG賞',['日付','達成者','イニング','持ち点'],d.bg?[md2(d.bg.date),esc(d.bg.name),d.bg.inn,d.bg.target]:['-','-','-','-']);
   t+=box('HR賞',['日付','達成者','HR/持ち点','%'],d.hr?[md2(d.hr.date),esc(d.hr.name),`${d.hr.hr}/${d.hr.target}`,d.hr.q.toFixed(3)]:['-','-','-','-']);
-  return t+`<p style="font-size:12px;color:#666">REST 3C Score　（${d.games}試合・数字はアベレージと台ごとのゲーム数／名前が「バンド」「フリー」で始まる選手はBG賞・HR賞の対象外／黄色＝各列のAvg1位、緑＝上がり回数1位、赤＝HR1位、青＝BG（持ち点に届いた最少イニング）1位／BG賞＝持ち点に最も少ないイニングで到達、HR賞＝持ち点に対するハイランの割合が最も高い）</p></div>`;
+  return t+`<p style="font-size:12px;color:#666">REST 3C Score　（${d.games}試合・数字はアベレージと台ごとのゲーム数／名前が「バンド」「フリー」で始まる選手とペアマッチの試合はBG・HRの対象外／黄色＝各列のAvg1位、緑＝上がり回数1位、赤＝HR1位、青＝BG（持ち点に届いた最少イニング）1位／BG賞＝持ち点に最も少ないイニングで到達、HR賞＝持ち点に対するハイランの割合が最も高い）</p></div>`;
 }
 function reportText(d){
   const L=[`【REST スリークッション ${d.Y}年${d.M?d.M+'月':'（年間）'} Average】`,'NAME / 持ち点 / A B C D E（Avg・ゲーム数）/ 総ゲーム数'];
@@ -1426,7 +1428,7 @@ function reportXlsx(d){
   const box=(r0,title,heads,vals)=>{put(r0,XB,title,11);put(r0+1,XB,'',11);merges.push(`${col(XB)}${r0}:${col(XB)}${r0+1}`);heads.forEach((h,i)=>put(r0,XB+1+i,h,12));vals.forEach((v,i)=>put(r0+1,XB+1+i,v,typeof v==='number'&&!Number.isInteger(v)?14:13));hts[r0+1]=20};
   box(3,'BG賞',['日付','達成者','イニング','持ち点'],d.bg?[md2(d.bg.date),d.bg.name,d.bg.inn,d.bg.target]:['-','-','-','-']);
   box(6,'HR賞',['日付','達成者','HR/持ち点','%'],d.hr?[md2(d.hr.date),d.hr.name,`${d.hr.hr}/${d.hr.target}`,+d.hr.q.toFixed(3)]:['-','-','-','-']);
-  put(5+Math.max(d.list.length,1),0,`REST 3C Score　${d.games}試合（中止は除く）　名前が「バンド」「フリー」で始まる選手はBG賞・HR賞の対象外／黄色＝各列のAvg1位、緑＝上がり回数1位、赤＝HR1位、青＝BG（持ち点に届いた最少イニング）1位／BG賞＝持ち点に最も少ないイニングで到達／HR賞＝持ち点に対するハイランの割合が最も高い`,15);
+  put(5+Math.max(d.list.length,1),0,`REST 3C Score　${d.games}試合（中止は除く）　名前が「バンド」「フリー」で始まる選手とペアマッチの試合はBG・HRの対象外／黄色＝各列のAvg1位、緑＝上がり回数1位、赤＝HR1位、青＝BG（持ち点に届いた最少イニング）1位／BG賞＝持ち点に最も少ないイニングで到達／HR賞＝持ち点に対するハイランの割合が最も高い`,15);
   const widths=[12,7,...TBL.flatMap(k=>[k.length>1?9:7,5.5]),10,7,9,6,6,3,8,9,12,10,8];
   const sd=Object.keys(rows).map(Number).sort((a,b)=>a-b).map(r=>`<row r="${r}"${hts[r]?` ht="${hts[r]}" customHeight="1"`:''}>`+Object.keys(rows[r]).map(Number).sort((a,b)=>a-b).map(c=>{const {v,st}=rows[r][c],ref=col(c)+r;
     return typeof v==='number'?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`}).join('')+'</row>').join('');
@@ -1724,7 +1726,7 @@ function printResults(L){const res=lgResults(L),done=lgAllDone(L,res);
   let ps=document.getElementById('pgLand');if(!ps){ps=document.createElement('style');ps.id='pgLand';ps.textContent='@page{size:A4 landscape;margin:8mm}';document.head.appendChild(ps)}
   const fin=()=>{document.body.classList.remove('printing','printing-res');pa.innerHTML='';const x=document.getElementById('pgLand');if(x)x.remove();window.removeEventListener('afterprint',fin)};
   window.addEventListener('afterprint',fin);setTimeout(()=>{try{window.print()}catch(e){toast('この画面では印刷できません');fin()}},80)}
-function lgStart(L,m,a,b,label){const go=()=>{begin([a.name,b.name],[lgHC(L,a),lgHC(L,b)],L.limit,L.eq,L.limRule||'none');const t=myTable();G.lg={id:L.id,m,label,t};save();setLive(L,t,m,label);renderGame();toast(label+' を始めます')};
+function lgStart(L,m,a,b,label){const go=()=>{begin([a.name,b.name],[lgHC(L,a),lgHC(L,b)],L.limit,L.eq,L.limRule||'none');const t=myTable();G.lg={id:L.id,m,label,t};if(L.team==='pair')G.lg.pair=true;save();setLive(L,t,m,label);renderGame();toast(label+' を始めます')};
   if(G&&G.started&&!G.over){ask('今の試合を中止して始めますか？','今の試合は「中止」として記録に残ります。',()=>{G.abort=true;acct();const was=G;finish();go()});return}
   ask(`${a.name} 対 ${b.name}`,`${label}\n${a.name}・持ち点 ${lgHC(L,a)}\n${b.name}・持ち点 ${lgHC(L,b)}\n${L.limit?L.limit+'イニング制限・':''}${L.eq?'裏撞き有':'裏撞き無'}\n先攻・後攻はバンキングで決めて、スコアボードの「先攻⇄後攻」で入れ替えてください。\nこの台で始めますか？`,go,'この台で始める','やめる')}
 /* the league's LINE text is offered once every group match (and the knockout, if any) is over */
