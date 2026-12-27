@@ -13,6 +13,7 @@
     appId: "1:97108297064:web:83c0fdb71bcf1a0063c2dd",
   };
   const OWNER = () => String(window.REST_OWNER_EMAIL || "").toLowerCase();
+  const GATE_VER = "12/27-2";
   const APP = /3c(\.html)?$/i.test(location.pathname) ? "3C" : "9ボール";
   const LS = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -172,12 +173,13 @@
       <div id="rgxShopBox" hidden><p style="font-weight:800;margin:0 0 12px">お店の端末として申請します（名前の入力はいりません）。</p></div>
       <div class="rg-err" id="rgErr"></div>
       <button class="rg-pri" type="button" id="rgSend">利用を申請する</button>
-      <p class="rg-small">よみはひらがなで入れてください。トーナメントでは苗字だけが表示されます。<br>申請は最初の1回だけです。承認されると、この画面は出なくなります。</p>
+      <p class="rg-small">よみはひらがなで入れてください。トーナメントでは苗字だけが表示されます。<br>申請は最初の1回だけです。承認されると、この画面は出なくなります。<br><span style="opacity:.5">版 ${GATE_VER}</span></p>
       <button class="rg-link" type="button" id="rgxShopT">お店の端末として申請する</button>`, () => {
       const t = document.getElementById("rgxShopT");
       t.onclick = () => { const box = document.getElementById("rgxShopBox"), per = document.getElementById("rgxPerson"); const on = box.hidden; box.hidden = !on; per.hidden = on; t.textContent = on ? "お客さんの名前で申請する" : "お店の端末として申請する"; };
       const send = async () => {
-        const er = document.getElementById("rgErr"), b = document.getElementById("rgSend"), p = readPerson();
+        const er = document.getElementById("rgErr"), b = document.getElementById("rgSend");
+        let p; try { p = readPerson(); } catch (e) { er.textContent = "入力を読めませんでした（" + (e && e.message) + "）"; return; }
         if (!p.ok) { er.textContent = p.err; return; }
         const u = auth.currentUser; if (!u) { er.textContent = "通信を確認して、もう一度押してください"; return; }
         b.disabled = true; b.textContent = "送信しています…"; er.textContent = ""; savePerson(p);
