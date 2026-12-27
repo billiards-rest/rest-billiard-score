@@ -312,7 +312,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 .clk.y .segs i.on{background:var(--y);box-shadow:0 0 8px rgba(242,194,48,.6)}
 .clk.r .segs i.on{background:var(--r);box-shadow:0 0 10px rgba(224,48,58,.8)}
 .clk b{flex:none;min-width:2.2em;text-align:right;font-weight:900;font-size:clamp(22px,min(4.4vh,2.6vw),40px);line-height:1;color:#9be22d}
-.clk.y b{color:var(--y)}.clk.r b{color:var(--r)}.clk.cc b{min-width:3.6em}.clab small{display:block;margin-top:2px;font-size:10px;color:#cfe;letter-spacing:0;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.clk.y b{color:var(--y)}.clk.r b{color:var(--r)}.clk.cc b{min-width:3.6em}.clk.flip{animation:clkFlip .9s ease-in-out}@keyframes clkFlip{0%{transform:perspective(700px) rotateX(0)}45%{transform:perspective(700px) rotateX(90deg)}55%{transform:perspective(700px) rotateX(-90deg)}100%{transform:perspective(700px) rotateX(0)}}.clab small{display:block;margin-top:2px;font-size:10px;color:#cfe;letter-spacing:0;white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
 .clk.r{animation:clkPulse .5s ease-in-out infinite alternate}
 @keyframes clkPulse{to{border-color:var(--r);box-shadow:0 0 18px rgba(224,48,58,.6)}}
 .clk.zero{background:var(--r)}.clk.zero b{color:#fff}
@@ -1161,7 +1161,7 @@ function ccTick(c){const L=G.clock||40,t=G.turn,left=G.over?0:ccLeftOf(t),tot=G.
     if(left<=300000&&left>295000&&tot>300000&&!sd.m5){sd.m5=1;say('Five minutes left.','clock')}
     if(left<=60000&&left>55000&&!sd.m1){sd.m1=1;say('One minute left.','clock')}
     if(left<=0){ccCommit();G.cc.left[t]=0;G.cc.over[t]=true;save();say('Time out. Shot clock.','clock');toast(`${G.p[t].name} の持ち時間が切れました。ここから1ショットごとにショットクロック`);
-      shotStart=Date.now();clkTold=false;clkN=-1;clkPaused=false;document.querySelector('#clk .clab').innerHTML='SHOT<br>CLOCK';return}
+      shotStart=Date.now();clkTold=false;clkN=-1;clkPaused=false;document.querySelector('#clk .clab').innerHTML='SHOT<br>CLOCK';c.classList.remove('flip');void c.offsetWidth;c.classList.add('flip');setTimeout(()=>c.classList.remove('flip'),950);return}
     if(Date.now()-ccSaveAt>5000){ccSaveAt=Date.now();ccCommit();save()}}}
 function clockLeft(){const L=G&&G.clock||0;if(!L)return 0;if(clkPaused)return pausedLeft;return Math.max(0,L-Math.floor((Date.now()-shotStart)/1000))}
 function tickClock(){const c=document.getElementById('clk');if(!c||!G)return;ccSync();if(ccOn()){ccTick(c);return}{const lb=document.querySelector('#clk .clab');if(lb&&lb.textContent!=='SHOTCLOCK')lb.innerHTML='SHOT<br>CLOCK'}const L=G.clock||0;
@@ -1171,7 +1171,7 @@ function tickClock(){const c=document.getElementById('clk');if(!c||!G)return;ccS
   if(left===10&&clkLast!==10&&G.started!==false&&!G.over&&!clkPaused&&L>10)say('Ten seconds','clock');clkLast=left;
   if(left!==clkN){clkN=left;[...segs.children].forEach((e,k)=>e.classList.toggle('on',k>=L-left));document.getElementById('clkN').textContent=G.over?'–':left}
   const ss=document.getElementById('bSS');if(ss){const run=!clkPaused&&!G.over&&G.started!==false;ss.textContent=run?'STOP':'START';ss.classList.toggle('go',!run);ss.disabled=!!G.over}
-  c.className='clk '+(G.over?'':left<=10?'r':left<=20?'y':'g')+(left===0&&!G.over?' zero':'')+(clkPaused?' paused':'');
+  c.className='clk '+(G.over?'':left<=10?'r':left<=20?'y':'g')+(left===0&&!G.over?' zero':'')+(clkPaused?' paused':'')+(c.classList.contains('flip')?' flip':'');
   if(left===0&&!G.over&&G.started!==false&&!clkTold&&!clkPaused){clkTold=true;say('Time','clock')}
 }
 setInterval(tickClock,200);
