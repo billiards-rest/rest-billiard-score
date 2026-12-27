@@ -1040,10 +1040,25 @@ async function avLoad(){if(!avLib)avLib=await import('https://cdn.jsdelivr.net/n
 async function avClip(part){const c=await caches.open(AV_CACHE),key='/v/'+encodeURIComponent(part.toLowerCase());let r=await c.match(key);
   if(!r){const lib=await avLoad();const wav=await lib.predict({text:part,voiceId:AV_ID});await c.put(key,new Response(wav,{headers:{'Content-Type':'audio/wav'}}));r=await c.match(key)}
   return URL.createObjectURL(await r.blob())}
-async function avSay(t){const my=++avSeq;try{if(avAudio){avAudio.pause();avAudio=null}
-  for(const part of avParts(t)){const url=await avClip(part);if(my!==avSeq)return;
-    await new Promise(res=>{const a=new Audio(url);avAudio=a;a.onended=a.onerror=()=>{URL.revokeObjectURL(url);res()};a.play().catch(res)});if(my!==avSeq)return}}catch(e){}}
-const AV_WARM=()=>[...Array.from({length:40},(_,i)=>nw(i+1)),'one more','two more','three more','Game!','Nice run!','Great run!','Excellent!','Amazing!','Incredible!','Players switched','Ten seconds','Time','Three points.'];
+/* 速く喋るため、作った声はメモリに読み込んでおき、Web Audioで即座に鳴らす */
+let avCtx=null,avSrc=[];const avMem=new Map();
+const avKey=p=>String(p).toLowerCase().trim().replace(/[.!?]+$/,'');
+function avCtxGet(){if(!avCtx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{avCtx=new C()}catch(e){return null}}if(avCtx.state==='suspended')avCtx.resume().catch(()=>{});return avCtx}
+async function avBuf(part){const k=avKey(part);if(avMem.has(k))return avMem.get(k);const ctx=avCtxGet();if(!ctx)return null;
+  const c=await caches.open(AV_CACHE);let r=await c.match('/v/'+encodeURIComponent(k))||await c.match('/v/'+encodeURIComponent(String(part).toLowerCase().trim()));
+  if(!r){const lib=await avLoad();const wav=await lib.predict({text:part,voiceId:AV_ID});await c.put('/v/'+encodeURIComponent(k),new Response(wav,{headers:{'Content-Type':'audio/wav'}}));r=await c.match('/v/'+encodeURIComponent(k))}
+  const b=await new Promise((ok,ng)=>{r.arrayBuffer().then(ab=>ctx.decodeAudioData(ab,ok,ng)).catch(ng)});avMem.set(k,b);return b}
+function avStop(){avSrc.forEach(x=>{try{x.stop()}catch(e){}});avSrc=[];if(avAudio){try{avAudio.pause()}catch(e){}avAudio=null}}
+async function avSay(t){const my=++avSeq;avStop();const ctx=avCtxGet();
+  if(!ctx){try{for(const part of avParts(t)){const url=await avClip(part);if(my!==avSeq)return;await new Promise(res=>{const a=new Audio(url);avAudio=a;a.onended=a.onerror=()=>{URL.revokeObjectURL(url);res()};a.play().catch(res)});if(my!==avSeq)return}}catch(e){}return}
+  try{const parts=avParts(t);let at=ctx.currentTime+0.01;
+    for(const part of parts){const b=await avBuf(part);if(my!==avSeq)return;if(!b)continue;at=Math.max(at,ctx.currentTime+0.01);
+      const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(at);avSrc.push(s);at+=b.duration+0.06}}catch(e){}}
+/* 起動後、入れてある声をメモリへ。足りない定番のことばは空き時間に作っておく */
+async function avPreload(){if(!avReady)return;try{const c=await caches.open(AV_CACHE),ks=await c.keys();
+  for(const q of ks){const k=decodeURIComponent(new URL(q.url).pathname.replace(/^.*\/v\//,''));if(!avMem.has(avKey(k)))try{await avBuf(k)}catch(e){}}
+  for(const w of AV_WARM()){if(!avMem.has(avKey(w)))try{await avBuf(w);await new Promise(r=>setTimeout(r,50))}catch(e){break}}}catch(e){}}
+const AV_WARM=()=>[...Array.from({length:40},(_,i)=>nw(i+1)),'one more','two more','three more','Game!','Nice run!','Great run!','Excellent!','Amazing!','Incredible!','Players switched','Ten seconds','Time','turn.','one point.',...Array.from({length:29},(_,i)=>nw(i+2)+' points.'),'Minus one','Reverse','Two innings left.','Final inning.',...[1,2,3,4,5,6].map(k=>`Inning ${nw(k*10)}.`),'Sound check.'];
 async function avInstall(){const st=$('appVoiceSt'),btn=$('bAppVoice');btn.disabled=true;
   try{st.textContent='準備中…';const lib=await avLoad();
     await lib.download(AV_ID,p=>{if(p&&p.total)st.textContent=`ダウンロード中 ${Math.round(p.loaded*100/p.total)}%`});
@@ -1062,7 +1077,7 @@ document.addEventListener('pointerdown',ttsWake,true);document.addEventListener(
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){ttsPrime=true;ttsReset()}});
 window.addEventListener('pageshow',()=>{ttsPrime=true});
 const AV_SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';let avPrimed=false;
-function avWake(){if(avPrimed)return;avPrimed=true;try{const a=new Audio(AV_SILENT);a.play().catch(()=>{avPrimed=false})}catch(e){avPrimed=false}}
+function avWake(){avCtxGet();if(avPrimed)return;avPrimed=true;if(!avPreload.done){avPreload.done=true;setTimeout(avPreload,300)}try{const a=new Audio(AV_SILENT);a.play().catch(()=>{avPrimed=false})}catch(e){avPrimed=false}}
 document.addEventListener('pointerdown',()=>{if(voiceChoice()==='app')avWake()},true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')avPrimed=false});
 function sysSay(t,retry){if(!enVoices().length&&avReady){avSay(t);return}if(!enVoices().length&&!warnedVoice){warnedVoice=true;toast('この端末には英語の声がありません（設定タブを見てください）')}
