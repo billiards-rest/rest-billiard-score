@@ -1173,7 +1173,7 @@ function jkUse(){if(!G||!G.jk||G.over||G.started===false||ccOn())return;const t=
   snap();G.jk.used[t]=(G.jk.used[t]||0)+1;const add=G.jk.sec;
   if(clkPaused)pausedLeft=clockLeft()+add;else shotStart+=add*1000;clkTold=false;clkLast=-1;clkN=-1;
   save();renderGame();tickClock();say(`Joker. Plus ${add} seconds.`,'clock');toast(`${G.p[t].name} ジョーカー使用（＋${add}秒）・残り${jkLeft(t)}枚`)}
-function jkBtn(){const b=document.getElementById('bJk');if(!b)return;const on=!!(G&&G.jk)&&!ccOn();b.hidden=!on;if(!on)return;
+function jkBtn(){const b=document.getElementById('bJk');if(!b)return;if(G&&!G.jk&&!G.over&&(setup.jk??2)){G.jk=jkNew();save();renderGame()}const on=!!(G&&G.jk)&&!ccOn();b.hidden=!on;if(!on)return;
   b.innerHTML=`JOKER<small>+${G.jk.sec}</small>`;b.disabled=!!G.over||G.started===false||!jkLeft(sOwner())}
 function ccNew(){if((setup.tmode||'shot')!=='chess')return null;const m=(setup.ccMin||30)*60000;return{min:setup.ccMin||30,left:[m,m],over:[false,false],said:[{},{}],who:0}}
 /* 持ち時間制：時計は得点・攻守交代とは切り離して手で操作する（球が止まってから、自分の時間をタップして相手へ渡す） */
@@ -1546,8 +1546,8 @@ $('bAppVoice').onclick=avInstall;
 $('bVoiceTest').onclick=()=>{const was=voice;voice=true;say('Three points. Nice run!');voice=was};
 [0,1].forEach(i=>{const el=$('ptm'+i);if(el)el.addEventListener('click',e=>{e.stopPropagation();ccHand(i)})});
 $('bJk').onclick=e=>{e.stopPropagation();jkUse()};
-$('oJk').onchange=e=>{setup.jk=+e.target.value;store.set('setup2',setup);$('oJkSecL').hidden=!setup.jk;if(G&&G.started===false){G.jk=jkNew();save();renderGame()}};
-$('oJkSec').onchange=e=>{setup.jkSec=+e.target.value;store.set('setup2',setup);if(G&&G.started===false){G.jk=jkNew();save();renderGame()}};
+$('oJk').onchange=e=>{setup.jk=+e.target.value;store.set('setup2',setup);$('oJkSecL').hidden=!setup.jk;if(G&&!G.over){const u=G.jk?G.jk.used:[0,0];G.jk=jkNew();if(G.jk)G.jk.used=u;save();renderGame()}};
+$('oJkSec').onchange=e=>{setup.jkSec=+e.target.value;store.set('setup2',setup);if(G&&G.jk&&!G.over){G.jk.sec=setup.jkSec;save();renderGame()}};
 $('oTmode').onchange=e=>{setup.tmode=e.target.value;store.set('setup2',setup);$('oCcMinL').hidden=setup.tmode!=='chess';if(G&&G.started===false){G.cc=ccNew();save();resetClock()}toast(setup.tmode==='chess'?'持ち時間制にしました（次の試合から）':'ショットクロックのみにしました（次の試合から）')};
 $('oCcMin').onchange=e=>{setup.ccMin=+e.target.value;store.set('setup2',setup);if(G&&G.started===false){G.cc=ccNew();save();resetClock()}};
 $('oClock').onchange=e=>{setup.clock=+e.target.value;store.set('setup2',setup);if(G&&!G.over){G.clock=setup.clock;save();resetClock()}};
