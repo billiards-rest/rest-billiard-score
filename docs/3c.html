@@ -1062,7 +1062,7 @@ const AV_WARM=()=>[...Array.from({length:40},(_,i)=>nw(i+1)),'one more','two mor
 async function avInstall(){const st=$('appVoiceSt'),btn=$('bAppVoice');btn.disabled=true;
   try{st.textContent='準備中…';const lib=await avLoad();
     await lib.download(AV_ID,p=>{if(p&&p.total)st.textContent=`ダウンロード中 ${Math.round(p.loaded*100/p.total)}%`});
-    const W=AV_WARM();for(let i=0;i<W.length;i++){st.textContent=`声を作成中 ${i+1}/${W.length}`;URL.revokeObjectURL(await avClip(W[i]))}
+    const W=AV_WARM();let ng=0;for(let i=0;i<W.length;i++){st.textContent=`声を作成中 ${i+1}/${W.length}`;let ok=false;for(let k=0;k<3&&!ok;k++){try{URL.revokeObjectURL(await avClip(W[i]));ok=true}catch(e){await new Promise(r=>setTimeout(r,800))}}if(!ok&&++ng>8)throw new Error('gen')}
     avReady=true;store.set('appVoice',true);store.set('voiceName','app');st.textContent='入りました（読み上げをアプリ内の声に切り替えました）';fillVoices();avSay('Three points. Nice run!')}
   catch(e){st.textContent='失敗しました（Wi-Fiを確認して、もう一度押してください）'}btn.disabled=false}
 /* 端末の読み上げ（iPad/Androidの声）。読み上げが途中で黙ってしまう不具合への対策つき：
