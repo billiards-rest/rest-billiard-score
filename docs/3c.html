@@ -98,7 +98,7 @@ input,select{background:#fff;color:#0b1c38;border:2px solid rgba(10,15,28,.15);b
 .gs td.hrc{color:var(--y)}
 .gs td.off,.gs th.off{opacity:.3}
 .gs tr:last-child td{border-bottom:0}
-.jk{flex:none;font-size:.38em;letter-spacing:.08em;color:#e0303a;line-height:1;align-self:center}.jk s{text-decoration:none;opacity:.25}
+.jk{flex:none;display:inline-flex;flex-direction:column;align-items:center;gap:.15em;color:#e0303a;line-height:1;align-self:center}.jkd{display:flex;gap:.08em}.jkd i{width:.3em;height:.3em;border-radius:50%;box-sizing:border-box}.jkd .jf{background:#e0303a}.jkd .je{border:max(2px,.035em) dashed #e0303a}.jkt{font-size:.2em;font-weight:900;letter-spacing:.04em;white-space:nowrap}
 .jkb{flex:none;min-height:0;height:clamp(32px,4.4vh,44px);padding:0 10px;border-radius:8px;font-family:"Inter Tight";font-weight:900;font-size:clamp(13px,1.4vw,16px);letter-spacing:.04em;background:#7b3fe4;color:#fff;border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;gap:4px}.jkb small{font-size:.8em;opacity:.9}.jkb:disabled{opacity:.35}
 .wl{position:absolute;right:10px;top:6px;font-family:"Inter Tight";font-size:clamp(11px,min(2.2vh,1.3vw),18px);font-weight:800;letter-spacing:0;opacity:.75}
 .tap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;opacity:.55;font-weight:700}
@@ -1168,7 +1168,7 @@ let clkLast=-1,shotStart=Date.now(),clkPaused=false,pausedLeft=0,clkTold=false,c
 /* ---- ジョーカー（ショットクロックの延長）：1試合に2〜3枚、使うとそのショットの残り時間に＋○秒 ---- */
 function jkNew(){const n=setup.jk??2;return n?{n,sec:setup.jkSec||40,used:[0,0]}:null}
 const jkLeft=i=>G&&G.jk?Math.max(0,G.jk.n-(G.jk.used[i]||0)):0;
-function jkDots(i){if(!G||!G.jk)return'';const x=jkLeft(i);return `<span class="jk" title="ジョーカー 残り${x}枚">${x?'●'.repeat(x):'<s>●</s>'}</span>`}
+function jkDots(i){if(!G||!G.jk)return'';const x=jkLeft(i),u=Math.max(0,G.jk.n-x);return `<span class="jk" title="ジョーカー 残り${x}枚"><span class="jkd">${'<i class="jf"></i>'.repeat(x)}${'<i class="je"></i>'.repeat(u)}</span><span class="jkt">ジョーカー</span></span>`}
 function jkUse(){if(!G||!G.jk||G.over||G.started===false||ccOn())return;const t=sOwner();if(!jkLeft(t)){toast('ジョーカーはもう残っていません');return}
   snap();G.jk.used[t]=(G.jk.used[t]||0)+1;const add=G.jk.sec;
   if(clkPaused)pausedLeft=clockLeft()+add;else shotStart+=add*1000;clkTold=false;clkLast=-1;clkN=-1;
