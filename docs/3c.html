@@ -983,7 +983,10 @@ function ensureStart(){if(G.started)return true;
   const miss=G.p.findIndex(p=>!p.name);if(miss>=0){toast('先に選手を選んでください');openPick(miss,true);return false}
   G.started=true;G.start=Date.now();G.turnStart=Date.now();G.table=(lockInfo()?lockInfo().table:setup.table)||1;resetClock();wake();
   if(!lockInfo())toast(`${TB(G.table)}で記録します（台は設定タブで固定できます）`);return true}
-function save(){store.set('game',G);store.set('undo',undoStack.slice(-200))}
+/* 保存は画面を描いたあとにまとめて行う（タップ直後の引っかかりを減らす） */
+let saveT=0;function flushSave(){if(saveT){cancelAnimationFrame(saveT);saveT=0}store.set('game',G);store.set('undo',undoStack.slice(-200))}
+function save(){if(saveT)return;saveT=requestAnimationFrame(()=>setTimeout(()=>{if(!saveT)return;saveT=0;store.set('game',G);store.set('undo',undoStack.slice(-200))},0))}
+addEventListener('pagehide',()=>{if(saveT)flushSave()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)flushSave()});
 function snap(){undoStack.push(JSON.stringify(G));if(undoStack.length>200)undoStack.shift()}
 
 /* ---- game logic ---- */
@@ -1069,7 +1072,7 @@ function sysSay(t,retry){if(!enVoices().length&&avReady){avSay(t);return}if(!enV
     if(!retry){setTimeout(()=>sysSay(t,true),150);return}
     if(avReady){avSay(t);return}
     if(ttsFails>=2&&!ttsWarned){ttsWarned=true;toast('読み上げが止まりました。画面をどこか一度タップすると直ります（直らないときは設定の「声を直す」）')}};
-  try{const v=pickVoice();ttsReset();
+  try{const v=pickVoice();if(sy.speaking||sy.pending)sy.cancel();if(sy.paused)sy.resume();
     const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=1;u.pitch=1.1;
     u.onstart=()=>{done=true;ttsFails=0;ttsWarned=false};
     u.onerror=e=>{const c=e&&e.error;if(c==='interrupted'||c==='canceled')return;stuck()};
@@ -1134,13 +1137,13 @@ const ptime=i=>(G.p[i].time||0)+(!G.over&&G.turn===i?Date.now()-(G.turnStart||Da
 function wl(name){const r=allStats()[name];return`${r?r.w:0}W ${r?r.l:0}L`}
 function miss(){if(!G)return;if(G.over){renderResult();show('vResult');return}if($('bMiss').classList.contains('fin')&&!miss.ok){ask('試合を終了しますか？',`${G.p[1].name} の${G.last?'裏撞き':G.limit+'イニング目'}を終わりにして、結果を出します。`,()=>{miss.ok=true;miss();miss.ok=false},'終了する','まだ');return}if(!ensureStart())return;snap();resetClock();const r=G.run;const nx=G.turn===1&&!G.last&&!(G.limit&&G.p[1].inn>=G.limit)?G.p[0].inn+1:0;const ic=innCall(nx),call=ic?' '+ic:'';say((r===0?'turn.':r===1?'one point.':`${r} points.${tier(r)&&!G.lg?' '+tier(r):''}`)+call);if(call)toast(nx===G.limit?`ラストイニング（${nx}イニング目）`:G.limit&&nx===G.limit-1?`ラスト前（${nx}イニング目）`:`${nx}イニング目`);endTurn(false)}
 /* the caller announces innings 10 and 20 (every 10th with no limit), the one before the limit, and the last inning */
-function innCall(n){if(!n)return'';if(G.limit&&n===G.limit)return'Last inning.';if(G.limit&&n===G.limit-1)return'Second to last inning.';if(G.limit?(n===10||n===20):n%10===0)return`Inning ${n}.`;return''}
+function innCall(n){if(!n)return'';if(G.limit&&n===G.limit)return'Final inning.';if(G.limit&&n===G.limit-1)return'Two innings left.';if(G.limit?(n===10||n===20):n%10===0)return`Inning ${n}.`;return''}
 function undo(){
   if(!undoStack.length){toast('これ以上戻せません');return}
   if(G&&G.over&&G.saved){needAdmin('終わった試合を戻すと、記録が取り消されます。',()=>{const h=store.get('hist',[]);const k=h.findIndex(x=>G.histId?x.id===G.histId:x.date===G.start);if(k>=0){cloudDelGame(h[k].id);h.splice(k,1);store.set('hist',h)}doUndo()});return}
   doUndo();
 }
-function doUndo(){resetClock();G=JSON.parse(undoStack.pop());save();show('vGame');renderGame()}
+function doUndo(){resetClock();G=JSON.parse(undoStack.pop());save();show('vGame');renderGame();say('Reverse')}
 function result(){
   const [a,b]=G.p,ra=a.score/a.target,rb=b.score/b.target;
   const ha=a.score>=a.target,hb=b.score>=b.target;
