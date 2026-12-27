@@ -13,7 +13,7 @@
     appId: "1:97108297064:web:83c0fdb71bcf1a0063c2dd",
   };
   const OWNER = () => String(window.REST_OWNER_EMAIL || "").toLowerCase();
-  const GATE_VER = "12/27-2";
+  const GATE_VER = "12/27-3";
   const APP = /3c(\.html)?$/i.test(location.pathname) ? "3C" : "9ボール";
   const LS = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -156,7 +156,8 @@
     if (!cur || n < 1 || n >= PER_APP || cur.sei !== p.sei || cur.mei !== p.mei || cur.yomi !== p.yomi) return false;
     const doc = deviceDoc(p, "ok"); doc.auto = true; doc.pid = pid;
     const b = db.batch(); b.set(db.collection("devices").doc(uid), doc); b.update(pref, { [cntKey]: n + 1 });
-    try { await Promise.race([b.commit(), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 6000))]); return true; } catch (e) { return false; }
+    /* 送信に時間がかかっているだけのときは、普通の申請で上書きしない（届けば自動で承認される） */
+    try { await Promise.race([b.commit(), new Promise((ok) => setTimeout(ok, 8000))]); return true; } catch (e) { return false; }
   }
   /* ルールが新しい形（姓・名・よみ）をまだ受け付けないときは、名前だけで申請する */
   async function writeDevice(ref, p, st) {
@@ -267,9 +268,11 @@
     }
     unsub = ref.onSnapshot({ includeMetadataChanges: true }, (s) => {
       const d = s.exists ? s.data() : null;
-      if (d && d.st === "ok") return open("ok");
+      const pending = !!(s.metadata && s.metadata.hasPendingWrites);
+      /* 自動承認は、お店（サーバー）に届いて確定してから開く。まだ送信中にページを読み直すと申請が消えてしまうため */
+      if (d && d.st === "ok" && !pending) return open("ok");
       wasBlocked = true; window.restGate.state = "blocked"; resolveReady(false);
-      if (!d) formScreen(); else if (d.st === "ng") ngScreen(); else waitScreen(d, !!(s.metadata && s.metadata.hasPendingWrites));
+      if (!d) formScreen(); else if (d.st === "ng") ngScreen(); else waitScreen(d, pending);
     }, () => open("norules")); /* ルールがまだ公開されていない（devices を読めない）・通信なし：止めない */
   });
 
