@@ -904,7 +904,7 @@ function withMonths(yms,el,again){const need=yms.filter(ym=>ym<LIVE_FROM&&ym>=FI
 /* per-player figures of a set of games: wins/losses, and per table (all, 1-5, 0 = no table) games, wins, points, innings, HR, best game */
 const cell0=()=>({g:0,w:0,s:0,i:0,hr:0,hrD:0,bg:-1,bgD:0,bgS:''});
 /* ペアマッチの試合はBG・HRに入れない */
-const isPairGame=x=>!!(x&&x.lg&&(x.lg.pair||((typeof leagues!=='undefined'&&leagues.find(L=>L.id===x.lg.id))||{}).team==='pair'));
+const isPairGame=x=>!!(x&&x.lg&&(x.lg.pair||/ペア/.test(x.lg.label||'')||(x.p||[]).every(p=>String(p.name||'').includes('・'))||((typeof leagues!=='undefined'&&leagues.find(L=>L.id===x.lg.id))||{}).team==='pair'));
 function sumGames(games){const P={};
   for(const x of games){if(x.abort||!okGame(x))continue;const pg=isPairGame(x);x.p.forEach((p,k)=>{const r=P[p.name]||(P[p.name]={w:0,l:0,t:{}});if(x.w>=0){x.w===k?r.w++:r.l++}else if(x.w===-2)r.l++
     for(const key of ['all',String(x.table>=1&&x.table<=6?x.table:0)]){const c=r.t[key]||(r.t[key]=cell0());
