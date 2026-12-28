@@ -113,6 +113,8 @@ service cloud.firestore {
     match /posSales/{id}   { allow read, delete: if isPos(); allow create, update: if isPos() && okPos(); }
     match /posPunches/{id} { allow read, delete: if isPos(); allow create, update: if isPos() && okPos(); }
     match /posImages/{id}  { allow read, delete: if isPos(); allow create, update: if isPos() && okPos(); }
+    // スリークッションのアプリが読む料金表（料金と日ごとの平日／土日祝だけ。POSが書く）
+    match /posPublic/{id}  { allow read: if approved() || isPos(); allow create, update: if isPos() && okPos(); allow delete: if isPos(); }
 
     // ===== ユニフォームのデザイン投票・コメント（rest-uniform）：匿名ログインした端末なら誰でも =====
     match /uniformVotes/{uid} {
