@@ -1707,7 +1707,9 @@ const fmtMinJ=m=>m>=60?`${Math.floor(m/60)}時間${m%60?m%60+'分':''}`:`${m}分
 function feeCalc(cat,dt,min){const P=feeP(),T='スリークッション',h=(P.hourlyBy&&P.hourlyBy[dt]&&P.hourlyBy[dt][cat]&&P.hourlyBy[dt][cat][T])??(P.hourly[cat]&&P.hourly[cat][T]);
   if(h==null)return{price:0,label:'料金未設定'};const u=Math.max(1,P.unitMin||10),norm=m=>feeRnd(h*Math.ceil(m/u)*u/60);
   const m=Math.max(min,P.minMin||0),n=norm(m),pk=P.pack&&P.pack[dt]&&P.pack[dt][cat]&&P.pack[dt][cat][T];
-  if(P.packOn&&pk){const ext=min>P.packMin?norm(min-P.packMin):0,opt=pk+ext;if(opt<n)return{price:opt,label:fmtMinJ(P.packMin)+'パック'+(ext?'＋延長'+fmtMinJ(min-P.packMin):'')}}
+  if(P.packOn&&pk){let best=null;const maxK=Math.max(1,Math.ceil(min/P.packMin));/* POSと同じ：パックは何周でも。一番安い組み合わせ */
+    for(let k=1;k<=maxK;k++){const rest=min-P.packMin*k,ext=rest>0?norm(rest):0,opt=pk*k+ext;if(!best||opt<best.opt)best={opt,k,rest,ext}}
+    if(best.opt<n)return{price:best.opt,label:fmtMinJ(P.packMin)+'パック'+(best.k>1?'×'+best.k:'')+(best.ext?'＋延長'+fmtMinJ(best.rest):'')}}
   return{price:n,label:`1時間${h.toLocaleString()}円${min<(P.minMin||0)?'（最低'+P.minMin+'分）':''}`}}
 function feeDayType(L){const d=L.date||'';if(posPub&&posPub.days&&posPub.days[d])return posPub.days[d];const t=d?new Date(d+'T12:00:00'):new Date();return t.getDay()===0||t.getDay()===6?'土日祝':'平日'}
 function feeRows(L,res){const map={},teams={};L.groups.forEach(g=>g.players.forEach(p=>{if(p.mem&&p.mem.length)teams[p.name]=p.mem.map(m=>m.name)}));
