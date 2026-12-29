@@ -520,8 +520,10 @@ function priceCalc(cat,type,dt,min){
   if(h==null)return{price:0,label:'（料金未設定）',missing:true};
   const m=Math.max(min,P.minMin||0);const n=normalPrice(h,m);
   const pk=P.pack[dt]?.[cat]?.[type];
-  if(P.packOn&&pk){const ext=min>P.packMin?normalPrice(h,min-P.packMin):0;const opt=pk+ext;
-    if(opt<n)return{price:opt,label:fmtMin(P.packMin)+'パック'+(ext?'＋延長'+fmtMin(min-P.packMin):''),pack:true,normal:n};}
+  /* パックは何周でも使える：1周・2周…＋残りは通常料金 を全部比べて一番安いもの（同額なら周回の少ない方） */
+  if(P.packOn&&pk){let best=null;const maxK=Math.max(1,Math.ceil(min/P.packMin));
+    for(let k=1;k<=maxK;k++){const rest=min-P.packMin*k,ext=rest>0?normalPrice(h,rest):0,opt=pk*k+ext;if(!best||opt<best.opt)best={opt,k,rest,ext};}
+    if(best.opt<n)return{price:best.opt,label:fmtMin(P.packMin)+'パック'+(best.k>1?'×'+best.k:'')+(best.ext?'＋延長'+fmtMin(best.rest):''),pack:true,packs:best.k,normal:n};}
   return{price:n,label:'通常 1時間'+yen(h)};
 }
 function billMs(s,now){
@@ -847,7 +849,7 @@ const tname=tp=>tp==='ポケット'?'ポケット':'スリー';
 function pCalc(p,tid,now){const t=tableOf(tid);
   const parts=(p.segs||[]).map(g=>Object.assign({},g)).concat([{type:t.type,tableName:t.name,start:p.start,end:null,minutes:pMin(p,now),dayType:dayType(p.start),current:true}]).filter((x,k,arr)=>x.minutes>0||arr.length===1||!x.current);
   const blocks=[];parts.forEach(x=>{let b=blocks.find(b=>b.type===x.type);if(!b){b={type:x.type,parts:[],minutes:0,dayType:x.dayType};blocks.push(b);}b.parts.push(x);b.minutes+=x.minutes;});
-  blocks.forEach(b=>{const r=priceCalc(p.cat,b.type,b.dayType,b.minutes);b.price=r.price;b.rate=r.label;b.pack=!!r.pack;});
+  blocks.forEach(b=>{const r=priceCalc(p.cat,b.type,b.dayType,b.minutes);b.price=r.price;b.rate=r.label;b.pack=!!r.pack;b.packs=r.packs||0;});
   const charge=blocks.reduce((a,b)=>a+b.price,0),orderTotal=(p.orders||[]).reduce((a,o)=>a+o.price*o.qty,0);
   return{blocks,charge,minutes:blocks.reduce((a,b)=>a+b.minutes,0),orderTotal,total:charge+orderTotal};}
 function sessCalc(tid,now,pids,withShared){const s=S.sessions[tid];if(!s)return null;
@@ -983,7 +985,7 @@ function refreshLive(){
   if(!$('#mlive'))return;
   c.ps.forEach(x=>{const id=x.p.id,q=k=>document.querySelector(`[data-${k}="${id}"]`);
     if(q('ptot'))q('ptot').textContent=yen(x.total);if(q('pfee'))q('pfee').textContent=yen(x.charge);
-    if(q('pfl'))q('pfl').textContent=x.blocks.map(b=>tname(b.type)+' '+fmtMin(b.minutes)+(b.pack?'（パック）':'')).join('・');});
+    if(q('pfl'))q('pfl').textContent=x.blocks.map(b=>tname(b.type)+' '+fmtMin(b.minutes)+(b.pack?'（パック'+(b.packs>1?'×'+b.packs:'')+'）':'')).join('・');});
   $('#mlive').innerHTML=(c.shared?`<div class="l"><span>注文</span><span class="num">${yen(c.shared)}</span></div>`:'')
     +`<div class="l tot"><span>現在の合計</span><span class="num">${yen(c.total)}</span></div>`;
 }
@@ -1470,7 +1472,7 @@ function pRate(){
     <div class="setrow"><div class="grow"><b>計算の単位</b><div class="d">この分数ごとに料金が上がります</div></div><input class="inp num" style="width:90px" type="number" value="${P.unitMin}" onchange="S.pricing.unitMin=Math.max(1,+this.value||10);save();pRate()"><span>分</span></div>
     <div class="setrow"><div class="grow"><b>料金の単位</b><div class="d">端数をこの単位にそろえます</div></div><select class="inp" style="width:auto" onchange="S.pricing.roundUnit=+this.value;save();pRate()">${[100,50,10].map(u=>`<option value="${u}" ${P.roundUnit===u?'selected':''}>${u}円単位</option>`).join('')}</select><select class="inp" style="width:auto" onchange="S.pricing.round=this.value;save();pRate()">${[['round','四捨五入'],['ceil','切り上げ'],['floor','切り捨て'],['yen','端数そのまま']].map(([k,l])=>`<option value="${k}" ${P.round===k?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="setrow"><div class="grow"><b>最低料金の時間</b><div class="d">0なら最低料金なし（例：30にすると30分未満でも30分ぶん）</div></div><input class="inp num" style="width:90px" type="number" value="${P.minMin}" onchange="S.pricing.minMin=Math.max(0,+this.value||0);save();pRate()"><span>分</span></div>
-    <div class="setrow"><div class="grow"><b>パックの時間</b><div class="d">超えた分は通常料金で延長</div></div><input class="inp num" style="width:90px" type="number" value="${P.packMin}" onchange="S.pricing.packMin=Math.max(10,+this.value||180);save();pRate()"><span>分</span></div>
+    <div class="setrow"><div class="grow"><b>パックの時間</b><div class="d">超えた分は、通常料金の延長か2周目以降のパックの安い方</div></div><input class="inp num" style="width:90px" type="number" value="${P.packMin}" onchange="S.pricing.packMin=Math.max(10,+this.value||180);save();pRate()"><span>分</span></div>
    </div>
   </div></div>
   <p class="muted" style="font-size:12.5px">10分ごとの金額は「早見表」タブで見られます。開始した日が土日・祝日（またはカレンダーで「土日祝料金」にした日）なら土日祝のパックを使います。区分（一般・学生・女性）は「設定」で増やせます。</p>`;
