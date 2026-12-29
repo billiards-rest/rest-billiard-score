@@ -365,6 +365,73 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
 #burst i{position:absolute;top:-20px;width:12px;height:20px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{top:110vh;transform:rotate(720deg) translateX(60px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#burst{display:none}}
+/* 縦向き：操作ボタンの段に高さを確保（文字が切れない・押しやすい） */
+@media(max-aspect-ratio:1/1){.sb.chess{grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr) auto auto auto}.small{grid-template-rows:60px 44px 44px;grid-auto-rows:44px}}
+@media(max-aspect-ratio:1/1) and (min-width:601px){.cellv b{font-size:clamp(18px,3vh,34px)}.sb.chess .nm{font-size:min(3.4vh,6vw)}.sb.chess .cellv{flex-direction:row;gap:8px;padding:0 4px}.sb.chess .cellv span{font-size:12px;margin:0}.sb.chess .cellv b{font-size:min(2.4vh,30px)}.sb.chess .sc{font-size:min(17vh,40vw)}}
+/* スマホ（縦・横）：狭い画面で文字や数字が重ならない専用の配置。iPadには効かない */
+@media (max-aspect-ratio:1/1) and (max-width:600px),(min-aspect-ratio:1/1) and (max-height:500px){
+  .pp{--th:max(31%,66px);container-type:size;grid-template-rows:var(--th) minmax(0,1fr)}
+  .top{grid-template-rows:minmax(0,1fr) minmax(0,1.12fr);border-bottom-width:2px}
+  .nm{font-size:clamp(18px,min(11cqh,8cqw),34px);padding:0 8px;border-bottom-width:2px}
+  .nm .wl{font-size:11px;top:3px;right:6px}
+  .cellv{padding:0 3px;border-right-width:2px}
+  .cellv span{font-size:clamp(9px,4cqh,12px);line-height:1.1;margin:0;white-space:nowrap}
+  .cellv b{font-size:clamp(18px,min(10.5cqh,7.4cqw),32px);line-height:1}
+  .sc{padding:28px 0 20px;font-size:max(44px,min(90cqh - 70px,130cqh - 162px,68cqw))}
+  .sc.d3{font-size:max(44px,min(90cqh - 70px,130cqh - 162px,46cqw))}
+  .st{top:calc(var(--th) + 6px);left:6px;font-size:13px;padding:3px 8px}
+  .st.win{font-size:17px;padding:2px 10px}
+  .run{top:calc(var(--th) + 6px);right:6px;padding:3px 10px;box-shadow:2px 2px 0 rgba(0,0,0,.25)}
+  .run span{font-size:11px;line-height:1.2}.run b{font-size:26px}
+  .tap{bottom:2px;font-size:11px;line-height:1.2}
+  .mp{bottom:3px;font-size:13px;line-height:1.2;padding:1px 12px;box-shadow:none}
+  .small .cell:not(#bUndo){font-size:13px;padding:0 2px;line-height:1.1;overflow:hidden}
+  .pair2{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:6px}.pair2 .cell{gap:1px}.pair2 .ic{font-size:1.1em}
+  .b-home{gap:0}.b-home svg{width:17px;height:17px;flex:none}
+  .b-home span{font-size:12px;line-height:1.1}
+  .sw{padding:3px 2px;gap:2px;overflow:hidden}.sw span{font-size:11px;line-height:1.2}
+  .sw svg{flex:0 1 auto;min-height:0}
+  .gs td.nmc{font-size:11px;padding:0 4px;text-overflow:clip}.gs th.nmh{padding:0 4px}
+}
+@media (max-aspect-ratio:1/1) and (max-width:600px){
+  .small{grid-template-rows:54px 42px 42px}
+  .swaps{height:0;min-height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+  .mid{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.5fr)}
+  .end{min-height:0}
+  .sb.chess .ptm{height:52px}
+  .gs th.nmh,.gs td.nmc{width:15%}.gs th{font-size:8px;letter-spacing:-.04em}
+}
+/* 縦向きで高さの少ないスマホ（ブラウザのバーが出ている時・小さい機種・持ち時間あり） */
+@media (max-aspect-ratio:1/1) and (max-width:600px) and (max-height:700px){
+  .sb{gap:6px}.small{grid-template-rows:36px 32px 32px;gap:6px}.swaps{gap:6px}
+  .pair2 .cell{flex-direction:row}.b-home svg{display:none}
+  .sw svg{max-height:58%}
+  .pp{--th:max(31%,54px)}.cellv{flex-direction:row;gap:5px}.cellv b{font-size:18px}
+  .sc{font-size:max(44px,min(130cqh - 144px,68cqw))}
+  .sb.chess .ptm{height:40px}
+}
+@media (max-aspect-ratio:1/1) and (max-width:600px) and (max-height:600px){.sb.chess .gs{display:none}.sb.chess .run b{font-size:20px}}
+@media (min-aspect-ratio:1/1) and (max-height:500px){
+  #vGame{padding:6px}
+  .sb{gap:6px;height:calc(100dvh - 12px);min-height:300px;grid-template-columns:minmax(0,1fr) minmax(168px,.46fr) minmax(0,1fr)}
+  .mid{gap:6px;grid-template-rows:minmax(0,1.75fr) minmax(0,1.15fr) minmax(0,2.9fr)}
+  .inn{flex-direction:row!important;flex-wrap:wrap;align-items:baseline!important;justify-content:center!important;align-content:space-between;column-gap:6px;padding-bottom:2px!important}
+  .inn .ibar span{font-size:11px!important;line-height:1.2;padding:1px 8px!important}
+  .inn>span{font-size:12px!important}
+  .inn>b{font-size:clamp(20px,44cqh,44px)!important;line-height:.85!important}
+  .inn em{font-size:clamp(13px,22cqh,22px)!important;margin:0;line-height:1!important}
+  .inn .tm{margin-top:0!important;padding-top:1px!important;border-top-width:1px}
+  .inn .tm small{font-size:10px!important}.inn .tm b{font-size:clamp(13px,20cqh,20px)!important}
+  .swaps,.small{gap:6px}
+  .sw svg{max-height:60%}
+  .small{grid-template-rows:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+  #bUndo{font-size:20px}
+  .pair2 .cell{flex-direction:row;gap:3px}
+  .b-home{flex-direction:row;gap:1px}.b-home svg{width:12px;height:12px}.b-home span{font-size:11px}
+  .run{display:flex;align-items:center;gap:6px;padding:1px 8px}.run b{font-size:22px}
+  .clk{padding:3px 8px}
+  .sb.chess .ptm{height:56px}
+}
 /* league */
 .lg-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
 .lg-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:color-mix(in srgb,var(--cink) 7%,transparent);color:var(--cink);padding:12px 16px;min-height:64px}
@@ -1289,7 +1356,7 @@ function renderGame(){
     const left=p.target-p.score,near=!G.over&&left>=1&&left<=3;
     const bc=ballOf(i);el.className=`pp c${bc} ${act?'act':''} ${!G.over&&!act?'idle':''} ${G.over&&r.w===i?'win':''} ${near?'near n'+left:''}`;
     el.innerHTML=`<div class="top"><div class="nm"><span class="ball ${bc?'yl':'w'}"></span>${p.name?`<span>${esc(p.name)}</span>${jkDots(i)}<span class="wl">${wl(p.name)}</span>`:'<span class="pick0">選手を選ぶ ▾</span>'}</div><div class="cellv tgc" data-tg="${i}"><span>持ち点</span><b class="num">${p.target}</b></div><div class="cellv"><span>HR</span><b class="num">${p.hr}</b></div><div class="cellv"><span>Avg</span><b class="num">${avg(p.score,p.inn)}</b></div></div>
-      <div class="sc num"><span class="ink">${p.score}</span></div>${near?`<div class="mp">${left===1?'MATCH POINT':left+' MORE'}</div>`:''}
+      <div class="sc num${p.score>99?' d3':''}"><span class="ink">${p.score}</span></div>${near?`<div class="mp">${left===1?'MATCH POINT':left+' MORE'}</div>`:''}
       ${act?`<div class="run"><span>Run</span><b class="num">${G.run}</b></div>${p.score===0&&p.inn===1?'<div class="tap">タップで＋1点</div>':''}`:''}
       ${st?`<div class="st ${cls}">${st}</div>`:''}`;
   });
