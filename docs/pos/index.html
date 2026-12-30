@@ -255,7 +255,20 @@ main.homep{padding:10px 12px 10px}
   .sum3{grid-template-columns:1fr 1fr}
   main{padding:12px}
   nav button{font-size:10px}
+  header{flex-wrap:wrap;gap:8px 10px;padding:10px 12px}
+  header h1{white-space:nowrap;font-size:18px}
+  .fsbtn,.cchip,.clock{flex:none;white-space:nowrap}
+  #hdr:empty{display:none}
   .grid3{grid-template-columns:1fr 1fr}
+}
+/* スマホの幅：見出しを2段に、下のメニューも2段にして全部見えるようにする */
+@media (max-width:600px){
+  #hdr{order:9;width:100%;flex-wrap:wrap}
+  .fsbtn span{display:none}
+  nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+  nav button{padding:3px 0;white-space:nowrap}
+  nav button .nb{width:30px;height:30px}nav button .nb .ic{width:22px;height:22px}
+  .row>.muted.grow{flex-basis:100%}
 }
 /* 台の文字サイズを縦・横で統一 */
 .floor .tb:not(.ctr) .tn{font-size:calc(var(--c)*1.45)!important;letter-spacing:-.02em}
