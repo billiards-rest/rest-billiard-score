@@ -209,6 +209,7 @@ input,select{background:#fff;color:#0b1c38;border:2px solid rgba(10,15,28,.15);b
 .dt td.num{font-size:20px}
 .dt tr.all td{background:color-mix(in srgb,var(--y) 25%,transparent);font-weight:900}
 .dt td.none{text-align:left;opacity:.45}
+.lastaw{margin:10px 0 12px}.awh{font-weight:900;font-size:14px;margin-bottom:6px}.awrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.aw{background:#fff8e1;border:2px solid #f0c24b;border-radius:12px;padding:10px 12px;color:#111}.awt{font-weight:900;color:#b7791f;font-size:13px}.aw b{display:block;font-size:20px;margin:2px 0}.aw span{font-size:12px;color:#555}@media(max-width:560px){.awrow{grid-template-columns:1fr}}
 .mbar{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
 .mbar label{color:color-mix(in srgb,var(--cink) 70%,transparent);min-width:180px}
 .mbar select{border:2px solid color-mix(in srgb,var(--cink) 20%,transparent)}
@@ -754,6 +755,7 @@ body.solo .homeb,body.solo #bHome{display:none!important}body.solo .small{grid-t
   <div class="card mcard">
     <h2>アベレージ</h2>
     <p style="margin:0">試合の記録から、アベレージ（得点 ÷ イニング）を自動で集計します。年を選んで、年間の一覧（台別）と月ごとのAvgを切り替えて見られます。中止した試合は入りません。</p>
+    <div class="lastaw" id="lastAw"></div>
     <div class="mbar"><label>年<select id="mYear"></select></label><label>表示<select id="mView"><option value="year">年間の一覧（台別Avg・BG賞・HR賞）</option><option value="month">月ごとのAvg</option></select></label><label>並び順<select id="mSort"><option value="year">年間Avgの高い順</option><option value="last">最新月のAvgの高い順</option><option value="name">名前順</option></select></label></div>
     <div class="scroll" id="mWrap"><table class="mt" id="mTable"></table></div>
     <div id="yWrap"><p class="swipe">← 表は横にスライドできます →</p><div id="yBody"></div><div class="tools"><button class="pri" id="yXlsx">年間の一覧をExcelで保存</button><button class="sec" id="yCopy">表をコピー（メールに貼り付け）</button></div></div>
@@ -1529,7 +1531,15 @@ $('rCopy').onclick=async()=>{const d=reportData(+$('rMonth').value),html=reportH
   try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast('表をコピーしました。メールの本文に貼り付けてください')}
   catch(e){try{await navigator.clipboard.writeText(txt);toast('文字だけでコピーしました')}catch(e2){toast('コピーできませんでした')}}};
 $('rText').onclick=async()=>{try{await navigator.clipboard.writeText(reportText(reportData(+$('rMonth').value)));toast('コピーしました')}catch(e){toast('コピーできませんでした')}};
-function renderMonthly(){
+/* 先月のBG賞・HR賞（Avgの画面の上に出す） */
+const awMd=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()}`};
+function renderLastAw(){const el=$('lastAw');if(!el)return;const n=new Date(),pm=new Date(n.getFullYear(),n.getMonth()-1,1),key=pm.getFullYear()*100+pm.getMonth()+1;
+  if(!withMonths([key],el,renderLastAw))return;const d=reportData(key),M=pm.getMonth()+1;
+  const card=(t,ic,body)=>`<div class="aw"><div class="awt">${ic} ${t}</div>${body}</div>`;
+  el.innerHTML=`<div class="awh">${pm.getFullYear()}年${M}月（先月）の表彰</div><div class="awrow">`+
+    card('BG賞','🏆',d.bg?`<b>${esc(d.bg.name)}</b><span>${d.bg.inn}イニングで上がり（持ち点${d.bg.target}）・${awMd(d.bg.date)}</span>`:'<span>該当なし</span>')+
+    card('HR賞','🔥',d.hr?`<b>${esc(d.hr.name)}</b><span>ハイラン ${d.hr.hr}／持ち点${d.hr.target}（${d.hr.q.toFixed(3)}）・${awMd(d.hr.date)}</span>`:'<span>該当なし</span>')+`</div>`}
+function renderMonthly(){renderLastAw();
   const h=gamesAll().filter(x=>!x.abort);
   const years=[...new Set([...h.map(x=>new Date(x.date).getFullYear()),...pastMonths().map(ym=>Math.floor(ym/100))])].sort((a,b)=>b-a);
   const now=new Date().getFullYear();if(!years.includes(now))years.unshift(now);
